@@ -892,9 +892,36 @@ date was left out.
   with valid long sleeps. A dash on its own means no usable reading. Zero means
   sleep records but no reported naps. Gaps in wear or an incomplete
   export can lower the total.
-* **Preview year card** shows only the year and count. Anyone with the PNG can
+* **Preview annual nap card (PNG)** shows only the year and count. Anyone with the PNG can
   see both. The link to the empty tool carries neither. Close the nap window to
   clear its results. A saved sleep report and the nightly CSV have no nap records.
+
+### How much did I sleep including naps and split nights?
+
+Open [Naps](https://maximemichaud.github.io/oura-dashboard/#naps) with your **original Oura ZIP or sleep CSV**.
+Choose the year, expand **Sleep including naps and split nights (beta)**, then pick the
+whole year or a month. Use the year at the top of the nap window, even when you already
+have a different year open in the main report.
+
+For example, two long sleeps of 4 h and 3 h 30 and a nap of 20 min on one Oura date
+give **7 h 50**. The main report keeps 4 h. The new subtotal separates the longest
+`long_sleep` on each date, the other long sleeps and the naps. It adds time asleep
+in seconds, even when an interval spans a clock change. The date comes from `day`.
+
+**Dates set aside** tells you what to check. The combined subtotal leaves out the
+whole date if any sleep has a missing or invalid duration or interval, conflicting
+versions of an ID or an overlap. An overlap across two dates excludes both.
+More than 24 hours of recorded sleep on one date also needs review.
+The nap count above can still include a valid nap from a date set aside here.
+Only dates with a recognized sleep record and a valid day enter the count.
+Gaps and unreadable rows can make this a partial total.
+
+**Daily sleep with naps (CSV)** is private. The three parts and their sum are in
+seconds. A blank part means no such sleep was counted. Check `status` before using a row.
+Only `ok` rows carry durations. Other rows give one reason for review
+(`incomplete`, `conflict`, `overlap` or `over_24h`). Keep your original export
+to repeat the calculation. This CSV and the main sleep report cannot recreate the
+individual intervals.
 
 ## Count nights on a sleep calendar
 

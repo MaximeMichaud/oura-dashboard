@@ -958,10 +958,38 @@ le lecteur les a toutes écartées pour cette date.
   de sommeils longs valides. Un tiret seul indique l’absence de relevé utilisable.
   Un zéro indique un mois avec des relevés de sommeil et aucune sieste signalée. Un export incomplet ou une période
   sans bague peut réduire le total.
-* **Aperçu de la carte annuelle PNG** montre uniquement l’année et le nombre de siestes.
+* **Carte annuelle des siestes (PNG)** montre uniquement l’année et le nombre de siestes.
   Toute personne avec l’image voit ces deux éléments. Le lien vers l’outil vide
   n’en contient aucun. Fermez la fenêtre des siestes pour effacer le résultat.
   Le bilan HTML enregistré et le CSV des nuits ne contiennent aucune sieste distincte.
+
+### Combien ai-je dormi avec mes siestes et mes nuits fractionnées ?
+
+Ouvrez [Siestes](https://maximemichaud.github.io/oura-dashboard/?lang=fr#naps) avec **le ZIP Oura ou le CSV de sommeil d’origine**.
+Choisissez l’année, dépliez **Sommeil avec siestes et nuits fractionnées (bêta)** puis
+sélectionnez l’année entière ou un mois. L’année choisie en haut de cette fenêtre
+peut différer de celle du bilan principal.
+
+Par exemple, deux sommeils longs de 4 h et de 3 h 30 et une sieste de 20 min à la même
+date Oura donnent **7 h 50**. Le bilan principal retient 4 h. Le sous-total distingue le
+plus long `long_sleep` de chaque date, les autres sommeils longs et les siestes.
+Il additionne les secondes de sommeil, même lors d’un changement d’heure.
+La date vient de la colonne `day`.
+
+**Dates écartées** indique les points à vérifier. Le calcul laisse de côté la date
+entière si un sommeil a une durée ou un intervalle manquant ou invalide, si deux versions
+d’un identifiant diffèrent ou si des périodes se chevauchent. Un chevauchement entre deux
+dates écarte les deux. Le lecteur écarte aussi les dates avec plus de 24 h de sommeil.
+Le compteur de siestes au-dessus peut inclure une sieste valide d’une date écartée ici.
+Seules les dates valides avec un type de sommeil reconnu entrent dans le décompte.
+Une absence de relevés ou une ligne illisible peut réduire le total.
+
+Gardez le **CSV du sommeil avec siestes par date** privé. Les trois durées et leur somme
+sont en secondes. Une case vide indique qu’aucun sommeil de ce type n’a été compté.
+Vérifiez la colonne `status`. Seules les lignes `ok` donnent des durées. Pour les autres,
+le fichier indique un motif de vérification (`incomplete`, `conflict`, `overlap` ou
+`over_24h`). Conservez l’export d’origine pour refaire le calcul. Ni ce CSV ni le bilan
+principal ne permettent de retrouver chaque intervalle.
 
 ## Compter les nuits sur un calendrier
 

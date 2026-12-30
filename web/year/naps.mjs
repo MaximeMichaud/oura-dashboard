@@ -9,9 +9,27 @@ export const NapTotals = (() => {
   const timed = row => row.end > row.start && row.end - row.start <= 86400;
   const empty = day => ({ day, count: 0, seconds: 0, missing: 0, conflict: 0, overlap: 0 });
 
+  // Keep the original nap count independent. A single disputed interval
+  // rules out the entire date for the combined total, even its good rows.
+  function include(days, row, nap, conflict, clash) {
+    const { day, sleep } = row;
+    if (!days.has(day)) days.set(day, { day, main: 0, other: 0, naps: 0, status: "ok" });
+    const d = days.get(day);
+    // Report the same reason whichever version was read first.
+    if (conflict) d.status = "conflict";
+    else if (clash && d.status !== "conflict") d.status = "overlap";
+    else if (!measured(row) && d.status === "ok") d.status = "incomplete";
+    if (d.status !== "ok") return;
+    if (nap) d.naps += sleep;
+    else {
+      d.other += Math.min(sleep, d.main);
+      d.main = Math.max(sleep, d.main);
+    }
+  }
+
   function summarize(records) {
     const ids = new Map(), seen = new Map(), days = new Map();
-    const windows = [], uncertain = new Set();
+    const windows = [], uncertain = new Set(), sessions = new Map();
     let skipped = 0, copies = 0, rows = 0;
     for (const row of records) {
       if (++rows > 200000) throw error("LIMIT");
@@ -60,6 +78,7 @@ export const NapTotals = (() => {
     for (const { row, key, ids: names, nap, clash } of windows) {
       if (!row.day) continue;
       const conflict = names.some(name => ids.get(name) !== key);
+      include(sessions, row, nap, conflict, clash);
       if (!nap && (!row.sleep || conflict)) {
         skipped++;
         continue;
@@ -75,7 +94,7 @@ export const NapTotals = (() => {
         day.seconds += row.sleep;
       }
     }
-    if (!days.size) throw error("EMPTY");
+    if (!sessions.size) throw error("EMPTY");
     const dates = [...days.values()].sort((a, b) => a.day < b.day ? -1 : 1);
     // An interval without usable times cannot be checked against a nap on
     // the next or previous Oura day. Keep that nap and flag it for review.
@@ -87,8 +106,13 @@ export const NapTotals = (() => {
         if (nearby(-1) || nearby(1)) date.checkNearby = true;
       }
     }
-    const years = [...new Set(dates.map(d => Number(d.day.slice(0, 4))))].reverse();
-    return { dates, years, skipped, copies };
+    const all = [...sessions.values()].sort((a, b) => a.day < b.day ? -1 : 1).map(d => {
+      const seconds = d.main + d.other + d.naps;
+      if (d.status === "ok" && seconds > 86400) d.status = "over_24h";
+      return d.status === "ok" ? { ...d, seconds } : { day: d.day, status: d.status };
+    });
+    const years = [...new Set(all.map(d => Number(d.day.slice(0, 4))))].reverse();
+    return { dates, years, skipped, copies, all };
   }
 
   function year(report, y) {
@@ -105,6 +129,24 @@ export const NapTotals = (() => {
     }
     const months = Array.from({ length: 12 }, (_, i) => sum(dates.filter(d => Number(d.day.slice(5, 7)) === i + 1)));
     return { y, ...sum(dates), months, dates: dates.filter(d => d.count || d.missing || d.conflict || d.overlap) };
+  }
+
+  function combined(report, y, month = 0) {
+    const period = month ? y + "-" + String(month).padStart(2, "0") : String(y);
+    const dates = report.all.filter(d => d.day.startsWith(period + "-"));
+    const result = { dates, period, count: 0, main: 0, other: 0, naps: 0, seconds: 0 };
+    for (const date of dates) {
+      if (date.status !== "ok") continue;
+      result.count++;
+      for (const key of ["main", "other", "naps", "seconds"]) result[key] += date[key];
+    }
+    return result;
+  }
+
+  function combinedCsv({ dates }) {
+    const lines = ["day,main_sleep_seconds,other_long_sleep_seconds,nap_sleep_seconds,total_sleep_seconds,status"];
+    for (const d of dates) lines.push([d.day, d.main || "", d.other || "", d.naps || "", d.seconds, d.status].join(","));
+    return lines.join("\n") + "\n";
   }
 
   function csv({ dates }) {
@@ -126,7 +168,7 @@ export const NapTotals = (() => {
     return summarize(rows);
   }
 
-  return { read, summarize, year, csv };
+  return { read, summarize, year, csv, combined, combinedCsv };
 })();
 
 // The nap count is independent from the main report. Only aggregated days
@@ -166,6 +208,56 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
     get("warnings").hidden = !warnings.length;
   }
 
+  const period = get("period");
+  function combined() {
+    return report && NapTotals.combined(report, Number(select.value), Number(period.value));
+  }
+
+  function showCombined() {
+    const result = combined();
+    if (!result) return;
+    const { dates, count, main, other, naps, seconds } = result;
+    const total = get("total"), issues = get("issues");
+    total.replaceChildren();
+    const checked = dates.length - count;
+    if (count) {
+      total.append(node("strong", SleepTotals.duration(seconds, format())));
+      const list = node("dl", "");
+      for (const [label, value] of [
+        [t("Longest main sleep per date", "Plus long sommeil principal par date"), main],
+        [t("Other main sleep", "Autres sommeils principaux"), other],
+        [t("Naps", "Siestes"), naps],
+      ]) list.append(node("dt", label), node("dd", SleepTotals.clock(value || null)));
+      total.append(list);
+    } else total.append(node("strong", dates.length
+      ? t("No dates counted", "Aucune date retenue") : t("No records", "Aucun relevé")));
+    if (dates.length) total.append(node("span",
+      t("Dates counted in the file", "Dates du fichier retenues") + " · " + count + " / " + dates.length));
+    const reasons = {
+      overlap: t("Overlap", "Chevauchement"),
+      incomplete: t("Check times or duration", "Horaires ou durée à vérifier"),
+      conflict: t("Conflicting versions", "Versions en conflit"),
+      over_24h: t("Over 24 h", "Plus de 24 h"),
+    };
+    const review = get("review");
+    review.open = false;
+    review.hidden = !checked;
+    get("review-label").textContent = t("Dates set aside", "Dates écartées") + " · " + checked;
+    issues.replaceChildren();
+    for (const d of dates) {
+      if (d.status !== "ok") issues.append(node("li", d.day + " · " + reasons[d.status]));
+    }
+    get("all-csv").hidden = !dates.length;
+  }
+
+  period.onchange = showCombined;
+  get("all-csv").onclick = () => {
+    const result = combined();
+    if (!result?.dates.length) return;
+    download(new Blob([NapTotals.combinedCsv(result)], { type: "text/csv;charset=utf-8" }),
+      "oura-sleep-with-naps-" + result.period + ".csv");
+  };
+
   function render() {
     const year = report && NapTotals.year(report, Number(select.value));
     if (!year) return;
@@ -180,6 +272,11 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
     );
     get("poster").hidden = !count;
     notes(year);
+    const chosen = period.value || "0";
+    period.replaceChildren(new Option(t("Year ", "Année ") + year.y, "0"),
+      ...format().months.map((m, i) => new Option(m + " " + year.y, i + 1)));
+    period.value = chosen;
+    showCombined();
     months.replaceChildren();
     const list = get("list");
     list.replaceChildren();
@@ -245,6 +342,7 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
       clear() {
         select.replaceChildren();
         report = null;
+        for (const id of ["period", "total", "issues", "review-label"]) get(id).replaceChildren();
         dates.replaceChildren();
         months.replaceChildren();
         get("list").replaceChildren();

@@ -1483,7 +1483,7 @@
  <p class="overline" data-fr="Export Oura · Siestes">Oura export · Naps</p>
  <h2 id="naps-title" autofocus tabindex="-1" data-fr="Combien de siestes cette année ?">How many naps this year?</h2>
  <div id="naps-start">
-  <p data-fr="Ouvrez votre ZIP Oura ou le fichier sleepmodel.csv. Retrouvez vos siestes par mois et le temps que vous avez passé à dormir pendant ces siestes.">Open your Oura ZIP or sleepmodel.csv. See your nap count by month and how much time you spent asleep during those naps.</p>
+  <p data-fr="Ouvrez votre ZIP Oura ou le fichier sleepmodel.csv. Retrouvez le nombre et la durée de vos siestes par mois ou additionnez les nuits et les siestes.">Open your Oura ZIP or sleepmodel.csv. See nap counts and durations by month or add up your nights and naps.</p>
   <input type="file" accept=".zip,.csv" id="naps-picker" hidden>
   <button id="naps-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="naps-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou le CSV de sommeil">Open ZIP or sleep CSV</span></button>
@@ -1503,6 +1503,17 @@
   </div>
   <p id="naps-warnings" hidden></p>
   <p id="naps-caption" class="hint" data-fr="Le lecteur compte les sommeils courts confirmés. Une partie de nuit fractionnée peut en faire partie.">Counts confirmed short sleeps. These can include part of a split night.</p>
+  <details id="naps-all">
+   <summary data-fr="Sommeil avec siestes et nuits fractionnées (bêta)">Sleep including naps and split nights (beta)</summary>
+   <label><span data-fr="Période">Period</span><select id="naps-period" autocomplete="off"></select></label>
+   <div id="naps-total" aria-live="polite" aria-atomic="true"></div>
+   <p class="hint" data-fr="Sous-total des dates du fichier. Une durée ou un horaire incertain, un conflit, un chevauchement ou plus de 24 h de sommeil écarte la date entière. Une date sans relevé reste inconnue.">Subtotal for dates in the file. An uncertain duration or time, a conflict, an overlap or over 24 h of sleep sets the whole date aside. Missing dates stay unknown.</p>
+   <details id="naps-review" hidden>
+    <summary id="naps-review-label"></summary>
+    <ul id="naps-issues"></ul>
+   </details>
+   <button type="button" class="secondary" id="naps-all-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV du sommeil avec siestes par date">Daily sleep with naps (CSV)</span></button>
+  </details>
   <div class="naps-scroll" role="region" aria-label="Monthly naps" tabindex="0">
   <table id="naps-months" class="annual-months" aria-describedby="naps-method">
    <thead><tr>
@@ -1534,7 +1545,7 @@
    <button class="secondary" id="naps-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV des siestes par date">Save nap dates as CSV</span></button>
   </details>
   <div class="days-actions">
-   <button class="primary" id="naps-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu de la carte annuelle PNG">Preview year card (PNG)</span></button>
+   <button class="primary" id="naps-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Carte annuelle des siestes (PNG)">Preview annual nap card (PNG)</span></button>
    <button class="secondary" id="naps-clear" data-fr="Effacer et ouvrir un autre fichier">Clear and open another file</button>
   </div>
  </div>

@@ -123,6 +123,59 @@ test("the duration is checked against elapsed seconds even if the clocks go back
   assert.deepEqual([result.count, result.seconds], [1, 1500]);
 });
 
+const split = "f;long_sleep;2026-12-31;2026-12-31T07:00:00-05:00;2026-12-31T10:30:00-05:00;11400;";
+const allSleep = async (rows, year = 2026, month) => NapTotals.combined(await read(file(rows)), year, month);
+
+test("combined sleep separates the longest main interval, other long sleeps and naps on each Oura date", async () => {
+  const rows = [...sample, split, split.replace("f;", "another;"), noon.replace("b;sleep", "g;late_nap")];
+  const report = await read(file(rows));
+  const y = NapTotals.combined(report, 2026);
+  assert.deepEqual([y.count, y.main, y.other, y.naps, y.seconds], [2, 52880, 11400, 4207, 68487]);
+  const head = "day,main_sleep_seconds,other_long_sleep_seconds,nap_sleep_seconds,total_sleep_seconds,status\n";
+  const december = "2026-12-31,26310,11400,4207,41917,ok\n";
+  assert.equal(NapTotals.combinedCsv(y), head + "2026-01-02,26570,,,26570,ok\n" + december);
+  assert.equal(NapTotals.combinedCsv(await allSleep([...rows].reverse())), NapTotals.combinedCsv(y));
+  assert.equal(NapTotals.combinedCsv(await allSleep(rows, 2026, 12)), head + december);
+  assert.equal(NapTotals.combinedCsv(await allSleep(rows, 2027, 1)), head + "2027-01-01,,,2380,2380,ok\n");
+  assert.equal((await allSleep(rows, 2026, 2)).dates.length, 0);
+  assert.equal(NapTotals.year(report, 2026).seconds, 4207);
+  assert.doesNotMatch(JSON.stringify(report), /another|secret|private|T07:00/);
+});
+
+test("combined sleep sets the whole date aside, without a partial sum, even across years", async () => {
+  for (const [rows, reason] of [
+    [[split.replace("T07:00:00", "T06:59:59")], "overlap"],
+    [[split, split.replace("11400", "11000")], "conflict"],
+    [[split, split.replace("long_sleep", "deleted")], "conflict"],
+    [[split.replace("11400", "")], "incomplete"],
+    [[noon.replace("1607", "1801")], "incomplete"],
+    [[noon.replace("-05:00", "")], "incomplete"],
+  ]) {
+    for (const order of [[blank, main, ...rows], [blank, main, ...rows].reverse()]) {
+      const y = await allSleep(order);
+      assert.deepEqual([y.count, y.main, y.other, y.naps, y.seconds], [1, 26570, 0, 0, 26570]);
+      assert.equal(NapTotals.combinedCsv(y).split("\n")[2], "2026-12-31,,,,," + reason);
+    }
+  }
+  const collision = late.replace("2027-01-01;", "2026-12-31;").replace("d;", "another;");
+  for (const year of [2026, 2027]) {
+    const y = await allSleep([main, collision, late], year);
+    assert.equal(y.count, 0);
+    assert.match(NapTotals.combinedCsv(y), /,,,,,overlap\n$/);
+  }
+});
+
+test("combined sleep uses elapsed seconds, keeps leap days, and flags dates with over 24 h recorded", async () => {
+  const leap = "q;long_sleep;2024-02-29;2024-02-29T00:00:00Z;2024-03-01T00:00:00Z;86400;";
+  const plus = "z;sleep;2024-02-29;2024-03-01T00:00:00Z;2024-03-01T01:00:00Z;1;";
+  assert.equal((await allSleep([leap], 2024, 2)).seconds, 86400);
+  assert.match(NapTotals.combinedCsv(await allSleep([leap, plus], 2024)), /2024-02-29,,,,,over_24h\n$/);
+  const dst = "i;sleep;2026-11-01;2026-11-01T01:50:00-04:00;2026-11-01T01:15:00-05:00;1500;";
+  assert.equal((await allSleep([dst])).seconds, 1500);
+  const noDuration = blank.replace("26570", "");
+  assert.match(NapTotals.combinedCsv(await allSleep([noDuration])), /2026-01-02,,,,,incomplete\n$/);
+});
+
 const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
   test(engine + " counts Oura naps offline and shares only the year and count on the card", async t => {
@@ -154,11 +207,28 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     };
     const text = id => page.innerText("#naps-" + id);
     const file = rows => ({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(csv(rows)) });
-    await open(ouraZip({ "sleepmodel.csv": csv(sample) }));
+    await open(ouraZip({ "sleepmodel.csv": csv([...sample, split]) }));
     assert.equal(await page.inputValue("#naps-year"), "2027");
     assert.match(await text("summary"), /1 sieste.*39\s*min\s*40\s*s/s);
     await page.selectOption("#naps-year", "2026");
     assert.match(await text("summary"), /2 siestes.*1 jour.*1\s*h\s*10\s*min\s*7\s*s/s);
+    const combined = page.locator("#naps-all > summary");
+    await combined.press("Enter");
+    assert.match(await text("total"), /19\s*h\s*1\s*min\s*27\s*s/);
+    await page.selectOption("#naps-period", "12");
+    assert.match(await text("total"), /11\s*h\s*38\s*min\s*37\s*s/);
+    assert.deepEqual(await page.locator("#naps-total dd").allTextContents(), ["7:18:30", "3:10:00", "1:10:07"]);
+    const withNaps = await download("#naps-all-csv", "oura-sleep-with-naps-2026-12.csv");
+    assert.equal(withNaps.toString().split("\n")[1], "2026-12-31,26310,11400,4207,41917,ok");
+    await page.selectOption("#naps-period", "2");
+    assert.match(await text("total"), /Aucun relevé/);
+    assert.ok(await page.isHidden("#naps-all-csv"));
+    await page.selectOption("#naps-period", "1");
+    await page.selectOption("#naps-year", "2027");
+    assert.deepEqual(await page.locator("#naps-total dd").allTextContents(), ["–", "–", "0:39:40"]);
+    assert.match(await page.locator("#naps-period option:checked").innerText(), /2027/);
+    await page.selectOption("#naps-year", "2026");
+    await combined.press("Enter");
     const months = page.locator("#naps-months tbody tr");
     assert.equal(await months.count(), 12);
     assert.deepEqual(await months.first().locator("td").allTextContents(), ["0", "0", "0:00:00"]);
@@ -223,6 +293,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const d = document.querySelector("#naps-dialog");
       return d.scrollWidth <= d.clientWidth + 1 && innerWidth >= document.documentElement.scrollWidth;
     }));
+    await page.locator("#naps-clear").press("Enter");
+    await open(file([main, split.replace("T07:00:00", "T06:59:59")]));
+    await combined.press("Enter");
+    assert.equal(await page.inputValue("#naps-period"), "0");
+    assert.match(await text("total"), /Aucune date retenue/);
+    await page.locator("#naps-review-label").press("Enter");
+    assert.match(await text("issues"), /2026-12-31 · Chevauchement/);
+    const review = await download("#naps-all-csv", "oura-sleep-with-naps-2026.csv");
+    assert.equal(review.toString().split("\n")[1], "2026-12-31,,,,,overlap");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#naps-period").options.length);
+    for (const id of ["total", "review-label", "issues"]) assert.equal(await page.textContent("#naps-" + id), "");
     assert.deepEqual(errors, []);
   });
 }

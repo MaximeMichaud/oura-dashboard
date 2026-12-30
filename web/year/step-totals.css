@@ -27,7 +27,7 @@
 .steps-lead label, :is(#steps-summary, #naps-summary, #crowns-summary) span { color: var(--sub); font-size: .9rem; }
 #poster-period-row { flex-wrap: wrap; }
 #poster-period { max-width: 100%; }
-#poster-period, :is(#steps-year, #naps-year, #crowns-year) {
+#poster-period, :is(#steps-year, #naps-year, #naps-period, #crowns-year) {
   display: block;
   min-height: 44px;
   padding: .5rem;
@@ -88,6 +88,24 @@
   .annual-months tr > :nth-child(3) { width: 33%; padding-left: 2%; }
 }
 
+#naps-all { border-bottom: 1px solid var(--line); margin-bottom: .8rem; }
+#naps-all[open] { padding-bottom: 1rem; }
+#naps-period { max-width: 100%; }
+#naps-total { margin-top: 1rem; }
+#naps-total strong { color: var(--mint); font-size: 1.35rem; }
+#naps-total dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .5rem 1rem;
+}
+#naps-total dt { color: var(--sub); }
+#naps-total dd { margin: 0; text-align: end; }
+#naps-review-label { color: #fdd094; }
+#naps-issues { margin: 0 0 1rem; padding-left: 1.3rem; }
+@container (max-width: 17rem) {
+  #naps-total dl { display: block; }
+  #naps-total dd { text-align: start; margin-bottom: .5rem; }
+}
 .naps-scroll { overflow-x: auto; }
 #naps-excluded { color: #fdd094; }
 #naps-months tr > :nth-child(3) { width: 32%; }
