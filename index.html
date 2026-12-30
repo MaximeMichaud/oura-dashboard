@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NVXyHhoxMvvwDZh3zfuxrNg8celt4mIJvUyxGtxOMxs='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VytNUSuKdjRVOWP8Os2K0r+yL9gceQarbnyTNROo+s0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6222,7 +6222,8 @@ SOFTWARE.
      <p class="hint" data-fr="De janvier à décembre, chaque barre représente le nombre de nuits retenues dans le mois. Vérifiez les saisons avant de comparer deux années.">From January to December, each bar shows how many nights count that month. Check which seasons you’re comparing.</p>
      <div id="trend-match" hidden>
       <p class="hint" data-fr="Pour comparer les mêmes dates, choisissez une mesure et deux années dans le bilan, puis cochez « Garder les dates mesurées les deux années ».">To compare the same dates, choose a measure and two years in the report, then check “Only dates measured in both years”.</p>
-      <button id="trend-report" class="learn" data-fr="Choisir l’année du bilan">Choose report year</button>
+      <p class="hint" id="trend-report-filters" data-fr="Le bilan ne reprend aucun filtre des tendances. Il inclut tous les jours de la semaine. Une même date peut tomber un jour différent.">The report drops all trend filters and includes every day of the week. The same date can fall on different weekdays.</p>
+      <button id="trend-report" class="learn" aria-describedby="trend-report-filters" data-fr="Choisir l’année du bilan">Choose report year</button>
      </div>
      <ol id="trend-annual"></ol>
     </section>
@@ -14052,18 +14053,29 @@ const OuraYear = (() => {
         boundary,
         to,
       );
+    } else if (paired) {
+      // Use the same pairs for the medians and the displayed dates. The
+      // calendar is chronological even if the source file was in reverse.
+      const a = [], b = [];
+      for (const { day, row } of data.valid) {
+        const other = model.days.get(baseYear + day.slice(4));
+        if (other?.[key] == null) continue;
+        a.push(other);
+        b.push(row);
+      }
+      const matched = (rows) => select(rows, rows[0]?.day ?? null, rows.at(-1)?.day ?? null);
+      earlier = matched(a);
+      selected = matched(b);
     } else {
       const pick = (y) =>
         model.byYear.get(y).filter((r) => r.day.slice(4) >= first.slice(4) && r.day.slice(4) <= last.slice(4));
-      const common = (list, y) =>
-        paired ? list.filter((r) => model.days.get(y + r.day.slice(4))?.[key] != null) : list;
       const edges = (day) => {
         const date = baseYear + day.slice(4);
         // A nonexistent Feb 29 has no label or substitute in the other year.
         return iso(Date.parse(date)) === date ? date : null;
       };
-      earlier = select(common(pick(baseYear), year), edges(first), edges(last));
-      selected = select(common(pick(year), baseYear), first, last);
+      earlier = select(pick(baseYear), edges(first), edges(last));
+      selected = select(pick(year), first, last);
     }
     return compareGroups(key, earlier, selected);
   }
@@ -20812,9 +20824,10 @@ function compare() {
     [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to, history), earlier],
     [yearMode ? String(data.year) : fmt.span(selected.from, selected.to, history), selected],
   ]);
-  const interval = fmt.span(data.first, data.last);
+  const interval = both && selected.count ? fmt.span(selected.from, selected.to) : fmt.span(data.first, data.last);
   const caption = both
-    ? t("Medians for matching dates only", "Médianes des dates communes")
+    ? t("Medians for matching dates only. Weekdays may differ",
+        "Médianes des dates communes. Les jours de la semaine peuvent différer")
     : t(
         "All readings in this span. The dates may differ",
         "Toutes les mesures de la période. Les dates peuvent différer",
