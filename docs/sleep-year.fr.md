@@ -1950,6 +1950,9 @@ le nombre de nuits mesurées. Par exemple, 35 / 52 le lundi signifie que 35 des
 52 lundis de l’année ont une mesure. Une nuit sans mesure n’a pas de point.
 Les points de même valeur peuvent se superposer. L’échelle va de la plus petite
 à la plus grande valeur de l’année. Agrandir un mois ne change pas cette période.
+Au Nouvel An, le raccourci au-dessus des points permet de passer tout le bilan
+à l’autre année proposée. Son décompte inclut toutes les nuits enregistrées cette
+année-là, même celles qui n’ont pas la mesure choisie.
 
 La date du bilan détermine le jour. Si Oura date du lundi la nuit de dimanche
 à lundi, elle figure au lundi. Pour les **Pas de la veille** et les **Calories

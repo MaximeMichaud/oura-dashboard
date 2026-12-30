@@ -28,7 +28,24 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.waitForSelector("#week-days li");
     assert.ok(await focus());
     assert.match(await page.innerText("#week-days li:nth-child(4)"), /Thursday.*7 h 30.*2\s*\/\s*53/s);
+    assert.match(await page.textContent("#week-note"), /Sunday night into Monday/);
+    assert.equal(await page.isHidden("#week-other-year"), true);
     await page.click("#clear");
+
+    await open("\n2027-01-01,long_sleep,21600,54");
+    await page.waitForSelector("#week-days li");
+    assert.match(await page.textContent("#week-title"), /2027/);
+    await page.keyboard.press("Tab");
+    const shortcut = page.locator("#week-other-year");
+    assert.ok(await shortcut.evaluate(button => button === document.activeElement));
+    assert.equal(await shortcut.textContent(), "View 2026 · 2 nights");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.inputValue("#year"), "2026");
+    assert.equal(await shortcut.textContent(), "View 2027 · 1 night");
+    assert.match(await page.innerText("#week-days li:nth-child(4)"), /Thursday.*7 h 30/s);
+    assert.equal(await page.locator("#week-days i").count(), 2);
+    await page.click("#clear");
+    assert.equal(await shortcut.textContent(), "");
     await page.goto(viewer.href + "?lang=fr#sleep-by-weekday");
     await open("\n2026-01-09,long_sleep,invalid,40");
     assert.ok(!await focus());
@@ -44,6 +61,20 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.locator("#tools-list [data-tool=weekday]").press("Enter");
     await page.waitForSelector("#week-days li");
     assert.match(await page.innerText("#week-days li:nth-child(4)"), /Jeudi.*52 ms/s);
+    assert.match(await page.textContent("#week-note"), /dimanche à lundi/);
+    await page.emulateMedia({ forcedColors: "active" });
+    if (await page.evaluate(() => matchMedia("(forced-colors: active)").matches)) {
+      const visible = await page.locator(".week-line").evaluateAll(lines => {
+        const palette = document.createElement("span");
+        palette.style.background = "Canvas";
+        document.body.append(palette);
+        const canvas = getComputedStyle(palette).backgroundColor;
+        palette.remove();
+        return lines.every(line => getComputedStyle(line).backgroundImage !== "none" &&
+          [...line.children].every(mark => getComputedStyle(mark).backgroundColor !== canvas));
+      });
+      assert.ok(visible);
+    }
     assert.equal(await page.textContent("#public-address"), publicSite + "#sleep-by-weekday");
     await page.click("#clear");
     assert.equal(await page.locator("#week-days li").count(), 0);

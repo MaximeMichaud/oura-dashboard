@@ -2822,6 +2822,18 @@ th {
     forced-color-adjust: none;
     outline: 1px solid CanvasText;
   }
+  .week-line {
+    forced-color-adjust: none;
+    background-image: linear-gradient(GrayText, GrayText);
+  }
+  #week-days li .week-line i {
+    background: CanvasText;
+    opacity: 1;
+  }
+  .week-line strong {
+    background: CanvasText;
+    box-shadow: 0 0 0 1px Canvas;
+  }
   #months i,
   #gap::before {
     forced-color-adjust: none;

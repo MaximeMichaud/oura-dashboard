@@ -366,10 +366,11 @@ function showWeekdays() {
   put("week-title", fmt.metricLabels[key] + " · " + year);
   const when = key === "steps" || key === "burn"
     ? t("Monday shows Sunday’s activity. ", "Le lundi indique l’activité du dimanche. ")
-    : t("Grouped by report date. ", "Classement par date du bilan. ");
+    : t("By report date. Monday usually means Sunday night into Monday. ",
+        "Par date du bilan. Le lundi correspond en général à la nuit de dimanche à lundi. ");
   put("week-note", when + t(
-    "One dot per night. The white line marks the median. Counts show how many Mondays, Tuesdays and so on had readings that year.",
-    "Chaque point représente une nuit et le trait blanc, la médiane. Les comptes indiquent combien de lundis, mardis, etc. ont une mesure dans l’année.",
+    "One dot per night. The vertical line marks the median. Counts show how many Mondays, Tuesdays and so on had readings that year.",
+    "Chaque point représente une nuit et le trait vertical, la médiane. Les comptes indiquent combien de lundis, mardis, etc. ont une mesure dans l’année.",
   ));
   if (min === max) axis.append(node("span", fmt.value(key, min)));
   else axis.append(node("span", fmt.value(key, min)), node("span", fmt.value(key, max)));
@@ -861,7 +862,7 @@ el("night-download").onclick = () => {
   download(file, prefix + "-nights-" + data.year + ".csv");
 };
 
-const yearShortcuts = ["other-year", "totals-other-year", "calendar-other-year"];
+const yearShortcuts = ["other-year", "totals-other-year", "calendar-other-year", "week-other-year"];
 function clearYearContext() {
   el("year-context").hidden = true;
   put("file-count", "");
@@ -886,7 +887,10 @@ function renderYearContext() {
     const next = id === "other-year" ? target : other[0];
     el(id).hidden = false;
     put(id, t("View ", "Voir ") + next + " · " + fmt.nights(count(next)));
-    el(id).onclick = () => selectYear(next);
+    el(id).onclick = () => {
+      selectYear(next);
+      if (id === "week-other-year") el("week-profile").scrollIntoView({ block: "start" });
+    };
   }
 }
 

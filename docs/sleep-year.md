@@ -1815,6 +1815,9 @@ number of nights with a reading. For example, 35 / 52 on Monday means 35 of
 the 52 Mondays in the report year have a reading. A missing night has no dot.
 Dots at the same value can overlap. The scale runs from the year's lowest
 to its highest reading. Zooming in on a month leaves this view on the whole year.
+If your file spans New Year, use the year shortcut above the dots to switch
+the entire report to the other year shown. The night count on the shortcut
+includes all nights recorded that year, even those without the selected reading.
 
 The weekday follows the date on the report. Check Monday for a Sunday night
 that Oura dated Monday. For **Previous day’s steps** and **Previous day’s
