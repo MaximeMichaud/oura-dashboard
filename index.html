@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-10HZ/CrPkg4kEO5JVhqjeg9dnzqcVWRjGAteJny090s='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8NB3u2lUK+oH6Vig9uPIhURjBAaUoz3N1lmL7cRtn4g='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -262,6 +262,12 @@ footer svg {
 #choose {
   scroll-margin-block: 12px;
 }
+#start-year .lead a {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+#start-year .lead a:hover { text-decoration-thickness: 2px; }
 [id^="start-"]:not(#start-year) a {
   display: inline-flex;
   align-items: center;
@@ -5197,7 +5203,9 @@ SOFTWARE.
     <p class="overline feature" data-fr="Pour votre bague Oura">For your Oura Ring</p>
     <div id="start-year">
      <h1><span data-fr="Votre année">Your year</span><br><em data-fr="de sommeil.">in sleep.</em></h1>
-     <p class="lead" data-fr="Une première nuit suffit. Retrouvez vos heures de sommeil du mois ou comparez les mêmes dates d’une année à l’autre.">Start with one night. Add up a month of sleep or compare the same dates across two years.</p>
+     <p class="lead"><span data-fr="Une nuit suffit.">Start with one night.</span>
+      <a href="#sleep-totals" data-fr="Voyez le total par mois">See monthly totals</a>
+      <span data-fr="ou comparez les mêmes dates sur deux ans.">or compare the same dates across two years.</span></p>
     </div>
     <div id="start-report" hidden>
      <h1><span data-fr="Rouvrir">Reopen</span><br><em data-fr="mon bilan.">my report.</em></h1>
@@ -20382,7 +20390,7 @@ function repeatLink(event, hash) {
   event.preventDefault();
   showGuide();
 }
-for (const link of all(".questions a[href^='#'], #days-shortcut, #reopen-start, a[href='#welcome']"))
+for (const link of all(".questions a[href^='#'], #start-year a, #days-shortcut, #reopen-start, a[href='#welcome']"))
   link.addEventListener("click", event => repeatLink(event, link.hash));
 document.addEventListener("close", resumeGuide, true);
 window.addEventListener("hashchange", showGuide);
