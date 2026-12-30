@@ -139,6 +139,21 @@
   margin-top: 8px;
   font-size: .88rem;
 }
+#trace-awake {
+  min-height: 44px;
+  padding-inline: 5px;
+  font-size: inherit;
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.trace-guide { display: grid; }
+.trace-guide > span { grid-area: 1 / 1; }
+@media (any-hover: none) {
+  #trace-help span:first-child { display: none; }
+}
+#trace-hover { color: var(--mint); }
+#trace-hover:not(:empty) + #trace-help { opacity: 0; }
 #trace-prev svg { transform: rotate(180deg); }
 #trace-near {
   border-top: 1px solid var(--line);

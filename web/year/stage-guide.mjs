@@ -67,8 +67,8 @@ ${sharing}
   </li>
   <li><h3>${t("Find the time", "Repérez l’heure")}</h3>
    <p>${t(
-    'Choose <b>Stages</b>, then <b>See times by sleep stage</b> and <b>Awake</b>. Pick a start time to see that stretch on the chart. Awake can include time before you fell asleep and after you woke up.',
-    'Choisissez <b>Phases</b>, puis <b>Voir les horaires par phase</b> et <b>Éveil</b>. Touchez une heure de début pour situer la plage. L’éveil peut inclure le temps avant de vous endormir et après votre réveil.',
+    'Choose <b>Awake times</b> if Oura recorded any. Pick a start time to find that stretch on the chart, or hover over a stage to see its start and end. Awake can include time before you fell asleep and after you woke up.',
+    'Choisissez <b>Plages d’éveil</b> si Oura en a enregistré. Touchez une heure de début pour situer la plage ou survolez une phase pour lire son début et sa fin. L’éveil peut inclure le temps avant de vous endormir et après votre réveil.',
    )}</p>
   </li>
   <li><h3>${t("Choose what to save", "Choisissez les relevés à garder")}</h3>

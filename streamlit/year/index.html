@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-E7C/+GYAUalTcu/OJ78kv9Ek1EGtRBxWF10ST1R74wM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gjWWoq/w7AO7R9SyGV/azN9KLyIPteNegVV7X6gOp40='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3362,6 +3362,21 @@ th {
   margin-top: 8px;
   font-size: .88rem;
 }
+#trace-awake {
+  min-height: 44px;
+  padding-inline: 5px;
+  font-size: inherit;
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.trace-guide { display: grid; }
+.trace-guide > span { grid-area: 1 / 1; }
+@media (any-hover: none) {
+  #trace-help span:first-child { display: none; }
+}
+#trace-hover { color: var(--mint); }
+#trace-hover:not(:empty) + #trace-help { opacity: 0; }
 #trace-prev svg { transform: rotate(180deg); }
 #trace-near {
   border-top: 1px solid var(--line);
@@ -7064,8 +7079,12 @@ SOFTWARE.
   <button class="round" id="trace-prev"><svg aria-hidden="true"><use href="#forward"/></svg></button>
   <span id="trace-index"></span>
   <button class="round" id="trace-next"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+  <button id="trace-awake" class="learn" hidden data-fr="Plages d’éveil">Awake times</button>
  </div>
- <p class="hint" id="trace-help" data-fr="Touchez le graphique, glissez de gauche à droite ou utilisez les flèches.">Tap or drag across the chart, or use the arrows to step through readings or stages.</p>
+ <p class="hint trace-guide">
+  <span id="trace-hover" aria-hidden="true"></span>
+  <span id="trace-help"><span data-fr="Survolez le graphique pour lire les horaires.">Hover to check times.</span> <span data-fr="Touchez, glissez ou utilisez les flèches pour sélectionner.">Tap, drag or use the arrows to select a reading or stage.</span></span>
+ </p>
  <details id="trace-near">
   <summary data-fr="Chercher une heure précise">Look up a time</summary>
   <div class="near-pick">
@@ -9310,6 +9329,7 @@ const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel
     };
     const runs = NightTrace.runs(trace);
     state = { trace, day, labels, names, clock, runs, elapsed, anchor };
+    el("trace-awake").hidden = !runs.some(row => row.stage === "4");
     resetTime();
     put("near-label", elapsed ? t("Time since bedtime", "Durée depuis le coucher") : t("Time on the chart", "Heure du graphique"));
     put("near-help", elapsed
@@ -9579,6 +9599,8 @@ const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel
   }
 
   function pick(index, anchor) {
+    state.preview = undefined;
+    put("trace-hover", "");
     const { rows, series, value, clock, labels, trace } = state;
     state.index = index = Math.max(0, Math.min(index, rows.length - 1));
     const { at, end, value: reading, stage } = rows[index];
@@ -9634,6 +9656,15 @@ const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel
     if (table.open && !body.firstChild) drawTable();
   };
   filter.onchange = drawTable;
+  el("trace-awake").onclick = () => {
+    if (!state || el("trace-awake").hidden) return;
+    choose("phases");
+    filter.value = "4";
+    table.open = true;
+    drawTable();
+    filter.focus({ preventScroll: true });
+    dialog.scrollTop += table.getBoundingClientRect().top - dialog.getBoundingClientRect().top - 16;
+  };
 
   function drawTable() {
     if (!state || !table.open) return;
@@ -9752,6 +9783,13 @@ const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel
         prev = stage;
       }
     }
+    const preview = state.preview;
+    if (preview) {
+      if (preview.end != null) {
+        g.fillStyle = "#ffffff30";
+        g.fillRect(x(preview.at), height - pane, Math.max(1, x(preview.end) - x(preview.at)), pane);
+      } else line(x(preview.at), 0, x(preview.at), pane, "#91f2d8");
+    }
     const current = rows[index];
     const bar = x(series || state.anchor >= current.end ? current.at : state.anchor);
     if (!series) {
@@ -9780,13 +9818,40 @@ const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel
     event.preventDefault();
     move(jumps[event.key]);
   };
-  function hit(event) {
-    if (!state) return;
-    const rect = canvas.getBoundingClientRect();
-    const { trace, rows, series } = state;
+  function chartTime(event, rect) {
+    const { trace } = state;
     const x = event.clientX - rect.left - 5;
     const scale = trace.length / (rect.width - 10);
-    const at = Math.max(0, Math.min(trace.length - .000001, x * scale));
+    return { at: Math.max(0, Math.min(trace.length - .000001, x * scale)), scale };
+  }
+  // A preview belongs to the pane under the pointer. A phase can change
+  // between pulse samples. Keep the selected reading and keyboard focus.
+  function preview(event) {
+    if (!state) return;
+    const rect = canvas.getBoundingClientRect();
+    const { at } = chartTime(event, rect);
+    const { clock, runs, rows, series, labels, value } = state;
+    const stages = !series || (runs.length && event.clientY >= el("trace-labels").lastChild.getBoundingClientRect().top);
+    const data = stages ? runs : rows;
+    const row = data[NightTrace.locate(data, at)] ?? null;
+    if (row === state.preview) return;
+    state.preview = row;
+    const text = !row ? t("No data here", "Aucun relevé ici")
+      : stages ? clock(row.at) + " – " + clock(row.end) + " · " + labels[row.stage]
+      : clock(row.at) + " · " + value(row.value);
+    put("trace-hover", t("Preview · ", "Survol · ") + text);
+    draw();
+  }
+  function clearPreview() {
+    if (!state || state.preview === undefined) return;
+    state.preview = undefined;
+    put("trace-hover", "");
+    draw();
+  }
+  function hit(event) {
+    if (!state) return;
+    const { rows, series } = state;
+    const { at, scale } = chartTime(event, canvas.getBoundingClientRect());
     const index = NightTrace.locate(rows, at);
     if (index >= 0) return pick(index, series ? undefined : at);
     // Keep the requested time when a series starts late or ends early.
@@ -9798,6 +9863,8 @@ const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel
   // Wait for horizontal movement before scrubbing. A tap still selects on
   // release, and the browser keeps vertical scrolling and pinch zoom.
   canvas.onclick = hit;
+  canvas.onpointerleave = clearPreview;
+  window.addEventListener("blur", clearPreview);
   canvas.onpointerdown = (event) => {
     if (!state || event.pointerType === "mouse") return;
     state.drag = event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
@@ -9805,6 +9872,7 @@ const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel
   canvas.onpointermove = (event) => {
     if (event.pointerType === "mouse") {
       if (event.buttons === 1) hit(event);
+      else if (!event.buttons) preview(event);
       return;
     }
     const drag = state?.drag;
@@ -9829,6 +9897,7 @@ const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel
     if (drag.horizontal) hit(event);
   };
   canvas.onpointercancel = () => {
+    clearPreview();
     if (state) state.drag = null;
   };
   new ResizeObserver(draw).observe(canvas);
@@ -9836,6 +9905,8 @@ const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel
   function clear() {
     resetTime();
     state = null;
+    el("trace-awake").hidden = true;
+    put("trace-hover", "");
     table.open = false;
     filter.replaceChildren();
     el("trace-filter").hidden = true;

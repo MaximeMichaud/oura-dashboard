@@ -430,8 +430,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#trace-extremes button:first-child");
     assert.equal(await page.textContent("#trace-value"), "50 bpm");
     assert.equal(await page.textContent("#trace-time"), "23:50:00");
-    await chart.hover({ position: { x: 18, y: 10 } });
+    const hover = page.locator("#trace-hover");
+    const plot = await chart.boundingBox();
+    const positionAt = (minute, y) => ({ x: 5 + (plot.width - 10) * minute / 60, y });
+    const ariaBefore = await chart.getAttribute("aria-valuetext");
+    await chart.hover({ position: positionAt(25, 10) });
+    assert.match(await hover.innerText(), /23:55:00.*Missing/);
+    await chart.hover({ position: positionAt(59, plot.height - 12) });
+    assert.match(await hover.innerText(), /00:25:00.*00:30:00.*Awake/);
+    assert.equal(await chart.getAttribute("aria-valuetext"), ariaBefore);
     assert.equal(await page.textContent("#trace-time"), "23:50:00");
+    await page.locator("#trace-heading").hover();
+    assert.equal(await hover.textContent(), "");
     await page.click("button[data-trace=phases]");
     await page.click("button[data-trace=variability]");
     assert.equal(await page.textContent("#trace-time"), "23:50:00");
@@ -452,6 +462,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#trace-rows summary");
     await page.waitForSelector("#trace-rows tbody tr");
     assert.equal(await page.locator("#trace-rows tbody tr").count(), 12);
+    await page.locator("#trace-awake").press("Enter");
+    assert.equal(await page.inputValue("#trace-stage-filter"), "4");
+    assert.ok(await page.locator("#trace-stage-filter").evaluate(f => f === document.activeElement));
+    assert.equal(await page.locator("#trace-rows tbody tr").count(), 2);
+    await page.click("button[data-trace=variability]");
     await page.click("button[data-trace=phases]");
     assert.equal(await page.textContent("#trace-time"), "23:45:00 – 00:05:00");
     assert.equal(await page.textContent("#trace-value"), "Light");
@@ -503,6 +518,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await download.delete();
     await page.click("#clear");
     assert.equal(await page.textContent("#trace-heading"), "");
+    assert.equal(await hover.textContent(), "");
+    assert.ok(await page.locator("#trace-awake").evaluate(button => button.hidden));
     assert.equal(await page.locator("#trace-rows tbody").count(), 0);
     const older = {
       ...night, id: "old", day: "2026-12-31",

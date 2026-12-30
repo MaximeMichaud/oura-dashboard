@@ -31,6 +31,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
     };
     const runs = NightTrace.runs(trace);
     state = { trace, day, labels, names, clock, runs, elapsed, anchor };
+    el("trace-awake").hidden = !runs.some(row => row.stage === "4");
     resetTime();
     put("near-label", elapsed ? t("Time since bedtime", "Durée depuis le coucher") : t("Time on the chart", "Heure du graphique"));
     put("near-help", elapsed
@@ -300,6 +301,8 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
   }
 
   function pick(index, anchor) {
+    state.preview = undefined;
+    put("trace-hover", "");
     const { rows, series, value, clock, labels, trace } = state;
     state.index = index = Math.max(0, Math.min(index, rows.length - 1));
     const { at, end, value: reading, stage } = rows[index];
@@ -355,6 +358,15 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
     if (table.open && !body.firstChild) drawTable();
   };
   filter.onchange = drawTable;
+  el("trace-awake").onclick = () => {
+    if (!state || el("trace-awake").hidden) return;
+    choose("phases");
+    filter.value = "4";
+    table.open = true;
+    drawTable();
+    filter.focus({ preventScroll: true });
+    dialog.scrollTop += table.getBoundingClientRect().top - dialog.getBoundingClientRect().top - 16;
+  };
 
   function drawTable() {
     if (!state || !table.open) return;
@@ -473,6 +485,13 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
         prev = stage;
       }
     }
+    const preview = state.preview;
+    if (preview) {
+      if (preview.end != null) {
+        g.fillStyle = "#ffffff30";
+        g.fillRect(x(preview.at), height - pane, Math.max(1, x(preview.end) - x(preview.at)), pane);
+      } else line(x(preview.at), 0, x(preview.at), pane, "#91f2d8");
+    }
     const current = rows[index];
     const bar = x(series || state.anchor >= current.end ? current.at : state.anchor);
     if (!series) {
@@ -501,13 +520,40 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
     event.preventDefault();
     move(jumps[event.key]);
   };
-  function hit(event) {
-    if (!state) return;
-    const rect = canvas.getBoundingClientRect();
-    const { trace, rows, series } = state;
+  function chartTime(event, rect) {
+    const { trace } = state;
     const x = event.clientX - rect.left - 5;
     const scale = trace.length / (rect.width - 10);
-    const at = Math.max(0, Math.min(trace.length - .000001, x * scale));
+    return { at: Math.max(0, Math.min(trace.length - .000001, x * scale)), scale };
+  }
+  // A preview belongs to the pane under the pointer. A phase can change
+  // between pulse samples. Keep the selected reading and keyboard focus.
+  function preview(event) {
+    if (!state) return;
+    const rect = canvas.getBoundingClientRect();
+    const { at } = chartTime(event, rect);
+    const { clock, runs, rows, series, labels, value } = state;
+    const stages = !series || (runs.length && event.clientY >= el("trace-labels").lastChild.getBoundingClientRect().top);
+    const data = stages ? runs : rows;
+    const row = data[NightTrace.locate(data, at)] ?? null;
+    if (row === state.preview) return;
+    state.preview = row;
+    const text = !row ? t("No data here", "Aucun relevé ici")
+      : stages ? clock(row.at) + " – " + clock(row.end) + " · " + labels[row.stage]
+      : clock(row.at) + " · " + value(row.value);
+    put("trace-hover", t("Preview · ", "Survol · ") + text);
+    draw();
+  }
+  function clearPreview() {
+    if (!state || state.preview === undefined) return;
+    state.preview = undefined;
+    put("trace-hover", "");
+    draw();
+  }
+  function hit(event) {
+    if (!state) return;
+    const { rows, series } = state;
+    const { at, scale } = chartTime(event, canvas.getBoundingClientRect());
     const index = NightTrace.locate(rows, at);
     if (index >= 0) return pick(index, series ? undefined : at);
     // Keep the requested time when a series starts late or ends early.
@@ -519,6 +565,8 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
   // Wait for horizontal movement before scrubbing. A tap still selects on
   // release, and the browser keeps vertical scrolling and pinch zoom.
   canvas.onclick = hit;
+  canvas.onpointerleave = clearPreview;
+  window.addEventListener("blur", clearPreview);
   canvas.onpointerdown = (event) => {
     if (!state || event.pointerType === "mouse") return;
     state.drag = event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
@@ -526,6 +574,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
   canvas.onpointermove = (event) => {
     if (event.pointerType === "mouse") {
       if (event.buttons === 1) hit(event);
+      else if (!event.buttons) preview(event);
       return;
     }
     const drag = state?.drag;
@@ -550,6 +599,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
     if (drag.horizontal) hit(event);
   };
   canvas.onpointercancel = () => {
+    clearPreview();
     if (state) state.drag = null;
   };
   new ResizeObserver(draw).observe(canvas);
@@ -557,6 +607,8 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
   function clear() {
     resetTime();
     state = null;
+    el("trace-awake").hidden = true;
+    put("trace-hover", "");
     table.open = false;
     filter.replaceChildren();
     el("trace-filter").hidden = true;

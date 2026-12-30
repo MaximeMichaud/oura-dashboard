@@ -1420,8 +1420,12 @@ The HRV reading at 02:25 is 52 ms. Select a reading or **Show this stage** to mo
   those dates, the chart uses elapsed time. In the readings CSV, `local_time`
   follows the clock on the chart and stays blank in elapsed mode. The column
   does not include the offset.
-* To find **when Oura marked you awake**, choose **Stages** → **See times by sleep stage**
-  → **Awake**. In the example, the three stretches total 50 minutes. Only one, 02:15 to
+* Hover over the coloured bars to see when each stage started and ended, even between
+  heart rate readings. Hover over the heart rate or HRV plot to preview a sample and its
+  timestamp. Moving the pointer leaves the selected reading in place.
+* To find **when Oura marked you awake**, choose **Awake times** below the chart.
+  The shortcut appears if the file includes an awake stretch. It opens **Stages** →
+  **See times by sleep stage** → **Awake**. In the example, the three stretches total 50 minutes. Only one, 02:15 to
   02:30, is between periods of sleep. The other two are at the start and end of the night.
   Choose a start time to find that stretch on the chart. You can also select **Deep**,
   **Light** or **REM** if present. The table groups adjacent readings of the same stage

@@ -1523,8 +1523,12 @@ Dans cet exemple, tapez `2 h 25`, `0225` ou `02:25`, puis choisissez **Chercher*
   un autre décalage à ces dates, le graphique indique le temps écoulé. Dans le CSV
   des relevés, `local_time` suit l’horloge du graphique et reste vide en mode
   temps écoulé. La colonne ne contient pas le décalage.
-* Pour retrouver **les heures où Oura indique un éveil**, choisissez **Phases** →
-  **Voir les horaires par phase** → **Éveil**. Dans l’exemple, les trois plages totalisent
+* Survolez les bandes de couleur pour lire le début et la fin de chaque phase, même entre
+  deux relevés de pouls. Survolez la courbe de pouls ou de VFC pour lire la valeur et
+  l’heure d’un relevé. La sélection reste en place.
+* Pour retrouver **les heures où Oura indique un éveil**, choisissez **Plages d’éveil**
+  sous le graphique. Ce raccourci apparaît si le fichier contient une plage d’éveil.
+  Il ouvre **Phases** → **Voir les horaires par phase** → **Éveil**. Dans l’exemple, les trois plages totalisent
   50 minutes. Une seule, de 2 h 15 à 2 h 30, sépare deux périodes de sommeil. Les deux
   autres sont au début et à la fin de la nuit. Choisissez une heure de début pour retrouver
   la plage sur le graphique. Les choix **Profond**, **Léger** et **Paradoxal** dépendent

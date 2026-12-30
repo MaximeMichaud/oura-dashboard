@@ -1283,8 +1283,12 @@
   <button class="round" id="trace-prev"><svg aria-hidden="true"><use href="#forward"/></svg></button>
   <span id="trace-index"></span>
   <button class="round" id="trace-next"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+  <button id="trace-awake" class="learn" hidden data-fr="Plages d’éveil">Awake times</button>
  </div>
- <p class="hint" id="trace-help" data-fr="Touchez le graphique, glissez de gauche à droite ou utilisez les flèches.">Tap or drag across the chart, or use the arrows to step through readings or stages.</p>
+ <p class="hint trace-guide">
+  <span id="trace-hover" aria-hidden="true"></span>
+  <span id="trace-help"><span data-fr="Survolez le graphique pour lire les horaires.">Hover to check times.</span> <span data-fr="Touchez, glissez ou utilisez les flèches pour sélectionner.">Tap, drag or use the arrows to select a reading or stage.</span></span>
+ </p>
  <details id="trace-near">
   <summary data-fr="Chercher une heure précise">Look up a time</summary>
   <div class="near-pick">
