@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zxdE+fgEEvBHnDNx+y+kEatO1KNcZlGTWw4oM9B73Tk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NjaDCnDGXglnsdbDPnTtoaWGz0g7rSUcFdBTSGkJZVY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5838,6 +5838,7 @@ SOFTWARE.
     <select id="link-to" aria-label="Where to start" aria-describedby="link-help" autocomplete="off">
      <optgroup label="Sleep" data-label-fr="Sommeil">
       <option value="viewer" data-fr="Année de sommeil" selected>Sleep year</option>
+      <option value="finder" data-fr="Chercher un outil">Find a tool</option>
       <option value="totals" data-fr="Sommeil par mois">Monthly sleep totals</option>
       <option value="naps" data-fr="Siestes par mois et par an">Monthly and yearly naps</option>
       <option value="timing" data-fr="Horaires de sommeil">Sleep clock</option>
@@ -18102,6 +18103,7 @@ const publicLinks = ({ copy, share, status, address, copied, unavailable }) => {
 const publicSite = "https://maximemichaud.github.io/oura-dashboard/";
 const destinations = new Map([
   ["viewer", ""],
+  ["finder", "#find-tool"],
   ["reopen", "#reopen"],
   ["totals", "#sleep-totals"],
   ["naps", "#naps"],
@@ -18281,6 +18283,7 @@ const ToolSearch = (() => {
 // Generated from public-targets.mjs by node scripts/build-year-codes.mjs.
 const publicCodes = new Map([
   ["https://maximemichaud.github.io/oura-dashboard/","fxB02z8IPg0IdpXhVN2uhS2j21WFCXWD0qiw4F9VVfUHGM3oAH0K/NEHJjKATTkR2O56zYlSNnhGIfz2C0n+JdGcu4zv7g3018zlNCkstJGebjtR77YB7URwvPjJ5Op0dihQGmFEvGBV9qYdwORP+oX80ewAeISN9NNBZvIYtVAmVbUx+L8AAn4/xh/nzFUP2jWTGF2ZKfy1a5cqrHSlJnHYIF+elvo3qHSxAQ=="],
+  ["https://maximemichaud.github.io/oura-dashboard/#find-tool","f6B12z8IMQ0IdvXlVN2uYy2j23WBCXWDAqmw4F9VVfUHCMzoAH1e/MFnwj6AUb1j2a78WJBS/jjNInz2FTD+JdG6vIz/thD0185SJilM1VeSbhK5M7dha5VEvLjpd+50dipaGmEE1XxV7lZ9w+RP0rH8YW13dISW9CFAZvSasVBqnS40eH8Awn4/xh/1zFUPqjSTGF2LKfy1K58qbHWtJnHQIGKevvi3rnT0AQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#reopen","f8kYwD/IKfkKdhmcdd2umIqv21UjyHWDKhSg4F9VVfUHCMpVANEnkeqTIontJtURo0+Pn/19wpZEJZfONfnLPRY182TqqZT9ai1S0ET31gIjA2BRh8ygGhQvk0zXv+sfTkRbL3mDETi94wlsylmsawqR6q6UzenigHc7xwVc4H8S/yQwk98BCksnwl+4JFQI0jyu+F1tRPe3iy1HHXXpXLChIBmxrvb3qR/oAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#sleep-totals","f50Y3D8ILvkKdrmYdd2uj4qv2xUzyHWDZhek4F9VVfUHeM1FANHJkejzso5tIzHXom8LFeN9RmbmJxfOLUrLPVa+5OTisdz+aizipUT3tsAmg2eVP8ygGNYok8CnxeifThpxL3kDPTi964nxyVmt3mmRyu63wunjsHc75weM/n8W9480E98ATksnwt+1JFQIMj6u+F1LRPe3SytHHXVpXbChIAixovZXr5/uAQ=="],
   ["https://maximemichaud.github.io/oura-dashboard/#naps","f7Agzj/IDj4LdpWDMt2uwmmn2xW5K3WD4me84F9VVfUHiPzbAH3GqcTnM5YqVzHfv4h4m12eOph+rHT2C4W6IdFVKhX2HtDH5M3KZnzZVdE8xBmJH9Fn612LcDQpJmb8dihFXmXEGOLM7x7U8NdMa5CpJC0h3S6bNF0nAPQKfJzqGQ+5cP8Bhjo7xp90VVQPmgagGF37fPm1azKAbHUlQHfQILBSovj3Ifz2AQ=="],
@@ -20371,6 +20374,12 @@ function showGuide() {
   if (location.hash === "#apple-health" || location.hash === "#apple-spreadsheet") offerHealth(null);
   if (location.hash === "#enter-nights") enterNights(null);
   if (location.hash === "#oura-export") el("help-dialog").showModal();
+  if (location.hash === "#find-tool") {
+    // Give a direct visitor a useful focus target when the dialog closes.
+    el("tools").focus({ preventScroll: true });
+    chooseTool();
+    toolFilter.focus();
+  }
 }
 el("recommend").hidden = false;
 translate();
