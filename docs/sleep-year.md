@@ -925,8 +925,11 @@ If your file is already open, choose **My sleep clock**. Use **Report year**
 to switch years throughout the report.
 
 * Read clockwise from midnight. Each bar counts nights in one half hour.
-  The bars for bedtime and wake-up use the same scale. For Apple Health,
-  the two times are the estimated start and end of sleep.
+  The bars for bedtime and wake-up use the same scale.
+* For Oura, the clock counts the start and end of time in bed
+  (`bedtime_start` and `bedtime_end`). You may have been awake at either end.
+  The viewer does not add [sleep latency](https://support.ouraring.com/hc/en-us/articles/360057792293-Sleep-Contributors)
+  to bedtime. For Apple Health, the two times are the estimated start and end of sleep.
 * Tap a bar or move the slider with the arrow keys. **See all 48 half hours**
   gives both counts, including ties. The year follows the night’s date, so
   a bedtime on December 31 may count toward January 1. The viewer uses

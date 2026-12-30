@@ -588,6 +588,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["How long do I actually sleep?", "totals"],
         ["À quelle heure je m’endors d’habitude ?", "timing"],
         ["Around what time do I fall asleep?", "timing"],
+        ["heure d’endormissement", "timing"],
         ["weekday vs weekend bedtimes", "trends"],
         ["calories brûlées", "trends"],
         ["Does late coffee affect my sleep?", "marks"],

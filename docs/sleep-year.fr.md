@@ -995,8 +995,11 @@ Le choix de l’**Année du bilan** s’applique à tout le bilan.
 
 * Lisez le cadran dans le sens des aiguilles d’une montre, à partir de minuit.
   Chaque trait compte les nuits d’une demi-heure. Le coucher et le lever
-  utilisent la même échelle. Pour Apple Santé, il s’agit du début et de la
-  fin estimés du sommeil.
+  utilisent la même échelle.
+* Pour Oura, ces deux heures délimitent le temps au lit (`bedtime_start` et
+  `bedtime_end`). Vous pouvez vous endormir plus tard et vous réveiller plus tôt.
+  Le lecteur n’ajoute pas le [délai d’endormissement](https://support.ouraring.com/hc/en-us/articles/360057792293-Sleep-Contributors)
+  à l’heure du coucher. Pour Apple Santé, il s’agit du début et de la fin estimés du sommeil.
 * Touchez un trait ou déplacez le curseur avec les flèches. **Voir les 48 créneaux**
   donne les deux effectifs, y compris les ex æquo. L’année suit la date de la nuit.
   Un coucher le 31 décembre peut donc compter pour le 1er janvier. Le cadran

@@ -95,7 +95,8 @@ export const SleepClockView = ({ el, t, put, node, selectYear }) => {
       year,
       title: t("My sleep clock", "Mon rythme de sommeil"),
       unit: "30 min",
-      caption: t("Most frequent half hours", "Créneaux les plus fréquents"),
+      caption: model.apple ? t("Most frequent half hours", "Créneaux les plus fréquents") :
+        t("Time in bed · Most frequent start and end times", "Temps au lit · Débuts et fins les plus fréquents"),
       bed: summary(counts.bed, fmt.metricLabels.bed, fmt),
       wake: summary(counts.wake, fmt.metricLabels.wake, fmt),
     };
@@ -105,7 +106,10 @@ export const SleepClockView = ({ el, t, put, node, selectYear }) => {
     put("timing-coverage", fmt.nights(model.byYear.get(year).length) + t(
       " in the report. Each time is counted separately when available.",
       " dans le bilan. Chaque horaire disponible compte séparément.",
-    ));
+    ) + (model.apple ? "" : t(
+      " Oura shows the start and end of time in bed. You may fall asleep later and wake up earlier.",
+      " Le coucher et le lever délimitent le temps au lit. Vous pouvez vous endormir plus tard et vous réveiller plus tôt.",
+    )));
     el("timing-peaks").replaceChildren(...["bed", "wake"].map((key) => {
       const { title, focus, count } = content[key];
       const group = document.createElement("div");

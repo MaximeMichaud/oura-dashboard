@@ -81,6 +81,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.waitForSelector("#timing[open] #timing-slot");
     assert.deepEqual(await page.locator("#timing-peaks strong").allTextContents(), ["00:00–00:29", "07:00–07:29"]);
     assert.deepEqual(await page.locator("#timing-peaks span").allTextContents(), ["2 of 3 nights", "3 of 4 nights"]);
+    assert.match(await page.innerText("#timing-coverage"), /time in bed.*fall asleep later/);
     const slider = page.locator("#timing-slot");
     await slider.press("ArrowRight");
     assert.match(await slider.getAttribute("aria-valuetext"), /^00:30–00:59, Bedtime · 0 \/ Wake-up · 0$/);
@@ -89,6 +90,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#language");
     assert.equal(await slider.inputValue(), "47");
     assert.match(await page.textContent("#timing-reading"), /Coucher · 1/);
+    assert.match(await page.innerText("#timing-coverage"), /temps au lit.*endormir plus tard/);
     await page.click("#timing-table summary");
     const rows = page.locator("#timing-counts tr");
     assert.equal(await rows.count(), 48);
@@ -113,6 +115,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await rows.count(), 0);
     assert.equal(await page.locator("#timing-chart").evaluate((c) => c.width), 0);
     assert.equal(await page.textContent("#timing-peaks"), "");
+    assert.equal(await page.textContent("#timing-coverage"), "");
     assert.equal(await slider.getAttribute("aria-valuetext"), null);
     assert.deepEqual(errors, []);
   });

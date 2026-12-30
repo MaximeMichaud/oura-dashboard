@@ -14,7 +14,7 @@ export const ToolSearch = (() => {
     share: "qr code public link copy partager recommander copier lien",
     totals: "sleep duration slept hours month year total_sleep_duration totaux heures dormi dormies durée sommeil année",
     naps: "late_nap month year sleepmodel.csv sleep.csv nap sieste",
-    timing: "bedtime time bed wake up hours heure coucher couche lever réveil",
+    timing: "bedtime time bed wake up hours heure coucher couche lever réveil cadran",
     calendar: "goal streak hours seven 7 objectif nuits heures sept série",
     night: "overnight heart rate pulse hrv bpm stages rem pouls fréquence rythme cardiaque cœur vfc phases",
     stages: "sleep sommeil compare rem deep comparer profond paradoxal hypnogramme",
@@ -222,7 +222,7 @@ export const ToolSearch = (() => {
     if (has(/\b(contre|against|vs|versus|compared|compare|comparer|next to|than last|que l an dernier)\b/) &&
         has(/\b(years?|an|annees?|mois|months?|two weeks|deux semaines|ete|hiver|winter|summer|autumn|spring|printemps|automne)\b/)) return "dates";
     if (has(/\b(couche tard|leve tot|night owl|early bird)\b/) ||
-        (has(/\b(heure|time|when|quand)\b/) && has(/\b(fall asleep|fell asleep|nod off|endors|endormir)\b/))) return "timing";
+        (has(/\b(heure|time|when|quand)\b/) && has(/\b(fall asleep|fell asleep|nod off|endors|endormir|endormissement)\b/))) return "timing";
     if (night && has(/\b(i|my|je|j|mes|mon|dors|dormi|slept)\b/) &&
         has(/\b(how long (do|did|am|have) i|how many hours|combien (d heures|de temps))\b/)) return "totals";
     if (has(/\b(sleep (long )?enough|enough sleep|dors assez|assez dormi)\b/)) return "calendar";
