@@ -55,6 +55,7 @@ const startRoutes = new Map([
   ["#sleep-clock", "timing"],
   ["#compare-devices", "source"],
   ["#compare-dates", "ranges"],
+  ["#compare-years", "years"],
   ["#mark-nights", "marks"],
   ["#sleep-trends", "trends"],
   ["#correlations", "correlations"],
@@ -128,6 +129,7 @@ function showStart(mode) {
     timing: t("Your sleep clock | Oura Dashboard", "Vos horaires de sommeil | Oura Dashboard"),
     calendar: t("Sleep calendar | Oura Dashboard", "Calendrier de sommeil | Oura Dashboard"),
     source: t("Compare Oura Ring with another device | Oura Dashboard", "Comparer Oura à un autre appareil | Oura Dashboard"),
+    years: t("Compare sleep on matching dates | Oura Dashboard", "Comparer son sommeil aux mêmes dates | Oura Dashboard"),
     ranges: t("Compare two periods of sleep | Oura Dashboard", "Comparer deux périodes de sommeil | Oura Dashboard"),
     log: t("Printable sleep log | Oura Dashboard", "Journal de sommeil à imprimer | Oura Dashboard"),
   }[mode];
@@ -248,6 +250,8 @@ function changeStats() {
   return OuraYear.comparison(model, data, baseline, baseline !== null && el("matched").checked);
 }
 function compare() {
+  el("years-unavailable").hidden = true;
+  el("change-year").hidden = !Number.isInteger(baseline);
   if (baseline === "weeks") {
     const { counts, medians, change, periods } = QuickNights.report(model, data.year, OuraYear.median);
     put("change-title", t("Medians", "Médianes"));
@@ -273,7 +277,7 @@ function compare() {
   el("matched-box").hidden = !yearMode;
   put(
     "change-title",
-    yearMode ? t("Compared with", "Comparaison avec") : t("First vs. second half", "Les deux moitiés"),
+    yearMode ? data.year + t(" compared with", " par rapport à") : t("First vs. second half", "Les deux moitiés"),
   );
   el("change").classList.toggle("small", comparison?.change == null);
   el("periods").hidden = !comparison;
@@ -313,14 +317,9 @@ function compare() {
     [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to, history), earlier],
     [yearMode ? String(data.year) : fmt.span(selected.from, selected.to, history), selected],
   ]);
-  const interval = both && selected.count ? fmt.span(selected.from, selected.to) : fmt.span(data.first, data.last);
-  const caption = both
-    ? t("Medians for matching dates only. Weekdays may differ",
-        "Médianes des dates communes. Les jours de la semaine peuvent différer")
-    : t(
-        "All readings in this span. The dates may differ",
-        "Toutes les mesures de la période. Les dates peuvent différer",
-      );
+  const measured = (year, group) => year + " · " + (group.count
+    ? fmt.span(group.from, group.to) : t("No readings", "Sans relevé"));
+  const metric = fmt.metricLabels[data.key];
   put(
     "range-note",
     noMatches
@@ -329,7 +328,14 @@ function compare() {
           "Choisissez Historique ci-dessus pour comparer les deux moitiés de la période.",
         )
       : yearMode
-        ? interval + " · " + caption + "."
+        ? both
+          ? fmt.span(selected.from, selected.to) + " · " + metric + t(
+              " · Medians for matching dates only. Weekdays may differ.",
+              " · Médianes des dates communes. Les jours de la semaine peuvent différer.",
+            )
+          : measured(baseline, earlier) + "\n" + measured(data.year, selected) + "\n" + metric +
+            t(" · Medians within the span of ", " · Médianes sur la période de ") + data.year +
+            t(". The dates may differ.", ". Les dates peuvent différer.")
         : history
           ? t(
               "Second half minus first half across all years. The split uses calendar days, including gaps.",
@@ -1019,6 +1025,31 @@ function openPanel(id) {
   panel.querySelector("summary").focus({ preventScroll: true });
   panel.scrollIntoView({ block: "start" });
 }
+function matchYears() {
+  const select = el("baseline");
+  const years = Array.from(select.options, option => Number(option.value)).filter(Number.isInteger);
+  if (!years.length) {
+    const notice = el("years-unavailable");
+    notice.hidden = false;
+    notice.focus({ preventScroll: true });
+    notice.scrollIntoView({ block: "center" });
+    return;
+  }
+  // An explicit match request must not open the fallback comparison of two
+  // halves. Keep a chosen year, otherwise show the closest earlier year first.
+  if (!Number.isInteger(baseline)) {
+    chosenBaseline = baseline = years.find(year => year < data.year) ?? years.at(-1);
+    select.value = String(baseline);
+  }
+  el("matched").checked = true;
+  compare();
+  select.focus({ preventScroll: true });
+  select.closest("section").scrollIntoView({ block: "start" });
+}
+action("change-year", () => {
+  el("year").focus({ preventScroll: true });
+  el("year").scrollIntoView({ block: "center" });
+});
 action("trend-jump", () => openPanel("trends"));
 action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
@@ -1106,6 +1137,7 @@ function openReport(payload, origin = "import", tagZip = null) {
     if (startMode === "calendar") openPanel("calendar");
     if (startMode === "timing") openPanel("timing");
     if (startMode === "totals") openPanel("totals");
+    if (startMode === "years") matchYears();
     if (startMode === "source") openPanel("source-comparison");
   }
   // Wait for Health to attach source B so the file picker can identify the included source.
@@ -2133,7 +2165,7 @@ function chooseTool(event) {
       ...["export", "enter", "apple", "reopen", "coverage"].map(start), privacy, offline, share,
     ]);
     group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "calendar", "night", "stages"].map(start));
-    group(t("Compare", "Comparer"), ["dates", "marks", "tags", "trends", "measures", "source"].map(start), "compare comparer comparison comparaison");
+    group(t("Compare", "Comparer"), ["dates", "years", "marks", "tags", "trends", "measures", "source"].map(start), "compare comparer comparison comparaison");
     group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "crowns", "log"].map(start), "export exporter");
     group(t("Try without a file", "Essayer sans fichier"), ["goal", "week", "watch", "garmin", "healthguide"].map(start), "without a file sans fichier");
     group(t("Oura guides", "Guides Oura"), ["seconds", "files", "stamp", "timeline", "tagguide", "membership", "desktop", "annual"].map(start).concat([sync]));
@@ -2150,7 +2182,7 @@ function chooseTool(event) {
       ["table", panel("night-table"), t("Nights by date", "Nuits par date")],
     ]);
     group(t("Compare", "Comparer"), [
-      ["dates", periods(false)], ["marks", periods(true)], ["trends", panel("trends")],
+      ["dates", periods(false)], ["years", matchYears], ["marks", periods(true)], ["trends", panel("trends")],
       ["measures", panel("relations")],
       ["source", panel("source-comparison")],
     ], "compare comparer comparison comparaison");

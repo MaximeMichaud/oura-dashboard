@@ -76,7 +76,7 @@ test("previous dates follow the measured first and last day, not all of last yea
   assert.deepEqual(model.years, [2024, 2023]);
   const current = year.describe(model, 2024, "sleep");
   const all = year.comparison(model, current, 2023);
-  assert.deepEqual(all.earlier, { from: "2023-01-02", to: null, median: 25000, count: 2 });
+  assert.deepEqual(all.earlier, { from: "2023-01-02", to: "2023-02-28", median: 25000, count: 2 });
   const paired = year.comparison(model, current, 2023, true);
   assert.equal(paired.earlier.median, 24000);
   assert.equal(paired.selected.count, 1);
@@ -124,6 +124,8 @@ test("matched bounds use the first and last shared readings, even in reverse ord
   assert.deepEqual(span(2023, 2024), single.toReversed());
   assert.deepEqual(span(2024, 2023, "sleep")[0], ["2024-01-01", "2024-03-02", 3]);
   assert.deepEqual(span(2024, 2023, "hrv", false)[0], ["2024-01-01", "2024-12-31", 4]);
+  assert.deepEqual(span(2024, 2023, "hrv", false)[1], ["2023-03-01", "2023-03-02", 2]);
+  assert.deepEqual(span(2020, 2019, "hrv", false)[1], [null, null, 0]);
   assert.deepEqual(span(2024, 2020)[0], ["2024-02-29", "2024-02-29", 1]);
   assert.deepEqual(span(2020, 2019), [[null, null, 0], [null, null, 0]]);
 });

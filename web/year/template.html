@@ -128,6 +128,11 @@
      <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Comparez le sommeil et la VFC de la même nuit ou de deux nuits consécutives. Choisissez la période et les mesures.">Open your Oura ZIP or an older Trends CSV. Compare sleep and HRV on the same night or on consecutive nights. Choose the dates and measures.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-years" hidden>
+     <h1><span data-fr="Deux années,">Two years,</span><br><em data-fr="mêmes dates.">same dates.</em></h1>
+     <p class="lead" data-fr="Avez-vous dormi plus longtemps cette année ? Ouvrez un fichier couvrant deux années. Cinq dates mesurées les deux années suffisent pour comparer les médianes.">Did you sleep longer this year? Open one file covering two years. Five dates recorded in both years are enough to compare medians.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-ranges" hidden>
      <h1><span data-fr="Comparez">Compare</span><br><em data-fr="deux périodes.">two periods.</em></h1>
      <p class="lead" data-fr="Avez-vous dormi plus longtemps en voyage ? Comparez les médianes de deux séjours ou de deux semaines, même si l’année a changé.">Did you sleep longer away from home? Compare two stays or two weeks of your own sleep, even across New Year.</p>
@@ -258,6 +263,7 @@
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
     <button class="learn" id="trend-jump" hidden data-fr="Voir les tendances">Go to trends</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
+    <p id="years-unavailable" tabindex="-1" class="hint" hidden data-fr="Cette mesure ne couvre qu’une année. Pour comparer les mêmes dates, choisissez une mesure présente sur deux années ou ouvrez un historique plus long.">This measure covers only one year. To compare matching dates, choose a measure recorded in two years or open a longer history.</p>
     <p id="map-unavailable" class="hint" hidden data-fr="Pour comparer les phases, il faut au moins deux nuits avec le détail des phases dans le ZIP Oura ou sleepmodel.csv. Les totaux par nuit ne suffisent pas.">To compare stages, open an Oura ZIP or sleepmodel.csv with stage readings for at least two nights. Nightly totals alone don’t show when each stage occurred.</p>
     <p id="trace-unavailable" class="hint" hidden>
      <span data-fr="Ce fichier donne des totaux par nuit, sans série utilisable pour le graphique.">This file has nightly totals but no usable overnight series.</span>
@@ -336,11 +342,12 @@
    </div>
    <div class="insights">
     <section class="change">
-     <div class="section-head"><h2 id="change-title"></h2><select id="baseline" aria-label="Compare with"></select></div>
+     <div class="section-head"><h2 id="change-title"></h2><select id="baseline" aria-label="Compare with" aria-describedby="change range-note"></select></div>
      <p class="finding" id="change"></p>
      <div class="pair" id="periods"></div>
      <label id="matched-box"><input type="checkbox" id="matched"><span data-fr="Garder les dates mesurées les deux années">Only dates measured in both years</span></label>
      <p class="hint" id="range-note"></p>
+     <button class="learn" id="change-year" hidden><span data-fr="Changer l’année du bilan">Change report year</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
      <button class="learn" id="choose-periods"><span data-fr="Comparer des dates">Compare dates</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </section>
     <section>
@@ -769,6 +776,7 @@
      <optgroup label="Comparisons" data-label-fr="Comparaisons">
       <option value="source" data-fr="Deux appareils">Two devices</option>
       <option value="dates" data-fr="Deux périodes">Compare periods</option>
+      <option value="years" data-fr="Deux années, mêmes dates">Two years, same dates</option>
       <option value="marks" data-fr="Nuits et tags">Mark nights or use tags</option>
       <option value="sync" data-fr="Guide Docker et synchronisation">Docker setup and sync guide</option>
       <option value="tagguide" data-fr="Guide des tags Oura">Oura tags guide</option>

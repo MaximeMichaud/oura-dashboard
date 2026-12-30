@@ -238,12 +238,29 @@ export const ToolSearch = (() => {
     return ["night", "pulse"];
   }
 
+  // A year comparison matches month and day. A pair of custom ranges does not.
+  // Suggest the comparison without taking dates or changing a report while typing.
+  const yearWords = new Set(words(
+    "year years yearly annual annually matching same matched shared dates date days nights common last previous this vs versus " +
+    "annee annees an ans annuel annuelle precedentes precedente dernier derniere memes meme communs communes nuits jours " +
+    "sommeil dormir dormi dors plus moins longtemps sleep sleeping slept longer less better more deux two " +
+    "compare compares compared comparing comparison comparer comparaison entre contre than par rapport to over how much"
+  ));
+  function compareYears(tokens, text) {
+    if (!tokens.every(token => yearWords.has(token))) return false;
+    if (/\b((?:same|matching|matched|shared) dates|memes dates|dates communes)\b/.test(text)) return true;
+    const compare = /\b(vs|versus|contre|compare|comparer|comparaison|comparison|compared|comparing|year over year|par rapport|than|que l an dernier)\b/.test(text);
+    if ((text.match(/\b20\d\d\b/g) ?? []).length === 2 && compare) return true;
+    return (compare && /\b(years?|yearly|annual|ans?|annees?|annuelle?)\b/.test(text)) ||
+      /^(?:(?:l|my|mon) )?(?:(?:last|previous) year|(?:annee|an) (?:precedente|derniere?))$/.test(text);
+  }
+
   // Short requests for monthly or yearly averages refer to recorded sleep only.
   // Do not redirect questions about stages, HRV or general health here.
   const meanWords = new Set(words(
     "sleep asleep slept sleeping total time hours hour duration monthly months month annual yearly year years annuel annuelle annuelles " +
     "durée sommeil heures heure dormi dors nuits mois mensuel mensuelle mensuelles annee annees " +
-    "average averages avg mean moyenne moyennes each every night nights chaque dernier derniere last current"
+    "average averages avg mean moyenne moyennes each every night nights chaque dernier derniere last current across multiple plusieurs"
   ));
   function meanPeriod(tokens) {
     if (!tokens.some(token => /^(averages?|avg|mean|moyennes?)$/.test(token)) ||
@@ -317,9 +334,16 @@ export const ToolSearch = (() => {
     const timed = !files && !watchEntry && timedReading(query);
     const range = !timed && !watchEntry && !files && !definition && sleepRange(query, text);
     const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
-    if (timed || range || mean || watchEntry) hint = true;
+    const years = !files && !definition && !mean && !range && !timed && !watchEntry &&
+      !/_|\.[\p{L}\p{N}]/u.test(query) && compareYears(tokens, text);
+    const monthPair = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && tokens.includes("mois") &&
+      tokens.every(token => token === "mois" || yearWords.has(token)) &&
+      text.split(" ").filter(word => months.has(word)).length === 2 &&
+      /\b(vs|versus|compare|comparer|compared|contre|comparaison|comparison)\b/.test(text);
+    if (timed || range || mean || watchEntry || years || monthPair) hint = true;
     let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
-      : mean ? rank("partial", "totals") : rank("all");
+      : mean ? rank("partial", "totals") : years ? rank("partial", "years")
+      : monthPair ? rank("partial", "dates") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;

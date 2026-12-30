@@ -178,6 +178,64 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(requestURLs, [publicSite, publicSite]);
   });
 
+  test(engine + " comparing years from Tools uses matching dates, never two independent periods", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 650 } });
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.setDefaultTimeout(7500);
+    const file = rows => ({
+      name: "sleepmodel.csv", mimeType: "text/csv",
+      buffer: Buffer.from(["day;type;total_sleep_duration", ...rows.toReversed()].join("\n")),
+    });
+    const nights = (y, d, n, sec) => Array.from({ length: n }, (_, i) =>
+      y + "-01-" + String(i + d).padStart(2, "0") + ";long_sleep;" + sec);
+    const base = [...nights(2025, 5, 5, 25200), ...nights(2025, 10, 10, 32400)];
+    const current = [...nights(2026, 5, 5, 27000), ...nights(2026, 25, 1, 27000)];
+    const open = async q => {
+      await page.click("#tools");
+      await page.fill("#tool-filter", q);
+      assert.deepEqual(await results(page), ["years"]);
+      await page.keyboard.press("Enter");
+      assert.ok(await page.isVisible("#tools-dialog"));
+      await page.keyboard.press("Tab");
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.tool), "years");
+      await page.keyboard.press("Enter");
+    };
+    for (const lang of ["fr", "en"]) {
+      await page.goto(viewer.href + "?lang=" + lang + "#find-tool");
+      await page.keyboard.press("Escape");
+      await open("compare two years on matching dates");
+      await page.waitForSelector("#start-years:visible");
+      assert.equal(await page.textContent("#public-address"), publicSite + "#compare-years");
+      await page.setInputFiles("#picker", file([...base, ...current]));
+      await page.waitForSelector("#baseline:focus");
+      assert.equal(await page.inputValue("#baseline"), "2025");
+      assert.match(await page.textContent("#change"), /30 min (de plus|longer)/);
+      await page.uncheck("#matched");
+      assert.match(await page.textContent("#change"), /1 h 30 (de moins|less)/);
+      assert.match(await page.textContent("#range-note"), /2025.*19.*2026.*25.*[Mm][ée]dian/s);
+      await open("comparer deux années aux mêmes dates");
+      await page.waitForSelector("#baseline:focus");
+      assert.ok(await page.isChecked("#matched"));
+      assert.match(await page.textContent("#change"), /30 min (de plus|longer)/);
+      await page.click("#change-year");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "year");
+      await page.click("#clear");
+      await page.setInputFiles("#picker", file([...base, ...nights(2026, 25, 1, 27000)]));
+      await page.waitForSelector("#baseline:focus");
+      assert.match(await page.textContent("#change"), /Aucune date commune|No matching dates/);
+      await page.click("#clear");
+      await page.setInputFiles("#picker", file(current));
+      await page.waitForSelector("#years-unavailable:focus");
+      assert.ok(await page.isHidden("#baseline"));
+      assert.ok(await page.isHidden("#change-year"));
+      await page.click("#clear");
+    }
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " holding Enter in tools stops at the selected destination", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
@@ -381,7 +439,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Quels soirs ai-je noté de l’alcool dans Oura ?", "tags"],
         ["Imprimer pour mon médecin", "log"],
         ["Can I print something for my doctor?", "log"],
-        ["my sleep last year vs this year", "dates"],
+        ["my sleep last year vs this year", "years"],
+        ["comparer deux années aux mêmes dates", "years"],
+        ["compare two years on matching dates", "years"],
+        ["mêmes dates", "years"], ["année précédente", "years"],
+        ["comparaison annuelle", "years"], ["compare 2025 and 2026", "years"],
+        ["moyennes mensuelles plusieurs années", "totals"],
+        ["compare January with March", "dates"], ["comparer janvier et mai", "dates"],
         ["cet été contre l’été dernier", "dates"],
         ["Moyenne de sommeil sur une période", "sheet"],
         ["My total sleep between two dates", "sheet"],

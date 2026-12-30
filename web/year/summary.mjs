@@ -402,15 +402,13 @@ export const OuraYear = (() => {
       earlier = matched(a);
       selected = matched(b);
     } else {
-      const pick = (y) =>
-        model.byYear.get(y).filter((r) => r.day.slice(4) >= first.slice(4) && r.day.slice(4) <= last.slice(4));
-      const edges = (day) => {
-        const date = baseYear + day.slice(4);
-        // A nonexistent Feb 29 has no label or substitute in the other year.
-        return iso(Date.parse(date)) === date ? date : null;
-      };
-      earlier = select(pick(baseYear), edges(first), edges(last));
-      selected = select(pick(year), first, last);
+      // The selected year sets the window, but each label describes only
+      // the readings included in that median. Never invent a leap day.
+      const rows = model.byYear.get(baseYear).filter((r) =>
+        r[key] != null && r.day.slice(4) >= first.slice(4) && r.day.slice(4) <= last.slice(4));
+      const dates = rows.map(r => r.day).sort();
+      earlier = select(rows, dates[0] ?? null, dates.at(-1) ?? null);
+      selected = select(data.valid.map(d => d.row), first, last);
     }
     return compareGroups(key, earlier, selected);
   }

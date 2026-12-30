@@ -6,9 +6,11 @@
 si votre application indique les durées. [Vérifiez votre objectif](#mon-objectif-de-sommeil-sur-14-jours)
 dès la première nuit. Cinq nuits par semaine suffisent pour comparer les deux semaines.
 
-**Avez-vous dormi plus longtemps qu’aux mêmes dates l’an dernier ?** Ouvrez votre export Oura
-et choisissez deux années. Le lecteur conserve par défaut les dates mesurées les deux années.
-Le graphique fonctionne dès la première nuit enregistrée.
+**Avez-vous dormi plus longtemps qu’aux mêmes dates l’an dernier ?** [Comparez deux années](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-years)
+avec un seul export. Dans un bilan ouvert, choisissez **Outils**, puis **Deux années, mêmes dates**.
+Cela réactive les dates communes pour la mesure choisie. Vérifiez les deux années
+et le nombre de nuits sous chaque médiane. Il faut cinq dates communes pour afficher un écart.
+**Changer l’année du bilan** permet de choisir l’année à comparer.
 
 Ouvrez [**Outils**](https://maximemichaud.github.io/oura-dashboard/?lang=fr#find-tool) et posez une question comme `combien de pas cette année`
 ou `combien de siestes`. Vous pouvez aussi saisir `Garmin`, `VFC`, `Apple Excel`,
@@ -1694,12 +1696,16 @@ correspond au temps de sommeil. Elle montre le total par phase pour cette date. 
   Le 29 février ne peut correspondre qu’à un autre 29 février. Le cercle montre toute l’année sélectionnée.
   Décochez **Garder les dates mesurées les deux années** pour utiliser tous les relevés entre la première
   et la dernière date mesurées de l’année choisie. Des dates manquantes différentes peuvent inverser l’écart.
+  Quand la case est décochée, la note indique les première et dernière dates comptées pour chaque année.
+  Changer l’année du bilan peut modifier la période retenue.
   Le lecteur cherche au moins cinq dates communes dans les années antérieures, de la plus récente
   à la plus ancienne, puis dans les années suivantes.
 * Avec une seule année ou si aucune autre année n’a cinq dates communes, le bilan compare les deux moitiés
   de l’historique de la mesure, même à cheval sur deux années. Le jour central d’une période d’un nombre
   impair de jours rejoint la seconde moitié. Si plusieurs années sont disponibles, le menu de comparaison
   permet de choisir une année ou **Historique**. L’affiche représente uniquement l’année choisie.
+  **Deux années, mêmes dates** garde la comparaison annuelle même en dessous de cinq dates communes.
+  Si la mesure ne couvre qu’une année, le lecteur indique ce qui manque.
 * L’écart utilise les médianes arrondies et nécessite cinq nuits mesurées de chaque côté. Il ne suffit pas à
   établir une cause. Un coucher à 00 h 10 est vingt minutes plus tard qu’un coucher à 23 h 50.
 * Le lecteur affiche une heure médiane de coucher ou de lever si plus de 60 % des relevés

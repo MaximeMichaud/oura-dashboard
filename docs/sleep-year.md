@@ -6,9 +6,11 @@
 if your app shows sleep duration. [Check your own goal](#how-close-did-i-get-to-my-sleep-goal)
 with a single night. Five nights in each week let you compare two weeks.
 
-**Did you sleep longer than on the same dates last year?** Open an Oura export, select a year
-and choose **Time asleep**. Look at the count under each median. Only dates measured in both
-years count by default. You can start with a single night.
+**Did you sleep longer than on the same dates last year?** [Compare two years](https://maximemichaud.github.io/oura-dashboard/#compare-years)
+using one export. With a report open, choose **Tools** and **Two years, same dates**.
+This turns matching back on for the current measure. Check both years
+and the number of nights under each median. The difference needs five dates in common.
+Use **Change report year** to switch the year you’re comparing.
 
 Open [**Tools**](https://maximemichaud.github.io/oura-dashboard/#find-tool) and type a question such as `how many steps this year` or
 `how many naps`. You can also search for `Garmin`, `Apple Excel`, `tags`,
@@ -1579,10 +1581,13 @@ to see when the stages changed.
   years for the selected field. February 29 can only match another February 29. The ring still shows all
   readings for the selected year. Uncheck **Only dates measured in both years** to compare all
   readings between the selected year's first and last measured dates in each year. Different gaps
-  can change the direction of the difference.
+  can change the direction of the difference. With matching off, the note shows the first and last
+  dates actually counted for each year. Switching the report year can change the window.
   The viewer tries earlier years, newest first, then later years until it finds five matches.
 * **History.** With a single year or fewer than five common dates in every comparison,
-  the viewer splits the entire observed calendar span for that measure in half. This works across
+  the regular report splits the entire observed calendar span for that measure in half.
+  **Two years, same dates** stays on a year comparison even below five matches. With only
+  one year of the chosen measure it explains what is missing. This works across
   New Year's Day. The middle day of an odd span goes into the second half. A single date shows its
   reading. When multiple years are available, the comparison menu lets you switch between a year
   and **History**. The chart and poster always show just the selected year.

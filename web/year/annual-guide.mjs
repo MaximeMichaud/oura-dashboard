@@ -67,6 +67,13 @@ ${sharing}
      'Pour compter les nuits qui atteignent une durée de votre choix, ouvrez le <a href="' + viewer + '#sleep-calendar">calendrier de sommeil</a>.')}</p>
   </details>
   <details>
+   <summary>${t("Did I sleep longer on the same dates last year?", "Ai-je dormi plus longtemps aux mêmes dates l’an dernier ?")}</summary>
+   <p>${t(
+     'Open a file covering two years to <a href="' + viewer + '#compare-years">compare the same dates</a>. If a night is missing from either year, it drops out of both medians. Check the years shown and the number of nights. You need five shared dates to see a difference.',
+     'Ouvrez un fichier couvrant deux années pour <a href="' + viewer + '#compare-years">comparer les mêmes dates</a>. Une nuit absente d’une année est écartée des deux médianes. Vérifiez les années et le nombre de nuits. L’écart s’affiche à partir de cinq dates communes.',
+   )}</p>
+  </details>
+  <details>
    <summary>${t("How many Oura crowns did I earn?", "Combien de couronnes Oura ai-je obtenues ?")}</summary>
    <p>${t('Use your ZIP to <a href="' + viewer + '#crowns">count crowns by month</a> and find the dates with all three. Oura awards a <a href="' + score + '">crown for each score of 85 or higher</a>. The viewer counts the scores recorded in your file for the calendar year. Your Oura report can cover different dates.',
      'Ouvrez votre ZIP pour <a href="' + viewer + '#crowns">compter les couronnes par mois</a> et retrouver les jours où vous en avez obtenu trois. Oura attribue <a href="' + score + '">une couronne pour chaque score de 85 ou plus</a>. Le lecteur compte les scores de l’année civile dans votre fichier. Le rapport Oura peut couvrir d’autres dates.')}</p>

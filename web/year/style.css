@@ -1718,6 +1718,7 @@ input[type="date"] {
   border-top: 1px solid var(--line);
 }
 .insights section:first-child {
+  scroll-margin-block-start: 14px;
   padding-top: 6px;
   border: 0;
 }
@@ -1783,7 +1784,11 @@ input[type="date"] {
   font-weight: 560;
   white-space: nowrap;
 }
+#change-year {
+  margin-inline-end: 18px;
+}
 #range-note {
+  white-space: pre-line;
   margin-top: 14px;
 }
 #matched-box {

@@ -11,6 +11,7 @@ export const destinations = new Map([
   ["timing", "#sleep-clock"],
   ["source", "#compare-devices"],
   ["dates", "#compare-dates"],
+  ["years", "#compare-years"],
   ["marks", "#mark-nights"],
   ["trends", "#sleep-trends"],
   ["measures", "#correlations"],
