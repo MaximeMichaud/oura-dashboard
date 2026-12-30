@@ -1941,8 +1941,8 @@ function filterTools() {
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
     ? model
-      ? t("No match in this report. Save any edits and clear the report for all tools on the home screen.",
-          "Aucun résultat dans ce bilan. Enregistrez vos modifications et effacez le bilan pour retrouver tous les outils de l’accueil.")
+      ? t("No match in this report. Try one or two keywords. You can also find import tools on the home screen.",
+          "Aucun résultat dans ce bilan. Essayez un ou deux mots-clés. Les outils d’import sont aussi disponibles sur l’accueil.")
       : t("No match. Try one or two keywords or clear the search.", "Aucun résultat. Essayez un ou deux mots-clés ou effacez la recherche.")
     : suggested ? t("Suggestions. Choose a tool below.", "Suggestions. Choisissez un outil ci-dessous.")
     : matches.length === 1 ? t("1 result", "1 résultat") : matches.length + t(" results", " résultats"));

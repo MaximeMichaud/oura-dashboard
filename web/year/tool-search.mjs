@@ -3,39 +3,39 @@
 export const ToolSearch = (() => {
   const terms = {
     viewer: "annual year bilan annuel sleepmodel.csv sleep.csv",
-    enter: "manual by hand without a file no zip saisir entrer nuits manuel sans fichier",
+    enter: "manual entry by hand without a file no zip yet waiting saisir entrer nuits manuel manuelle sans fichier attendre attends attendant",
     reopen: "saved backup ouvrir enregistré sauvegarde",
-    export: "download membership hub file data télécharger demander trouver données fichier",
-    coverage: "verify contents contains dates files missing contenu contient fichiers manquants",
+    export: "download request ask membership hub file data télécharger demander trouver données fichier",
+    coverage: "verify contents contains dates files missing days getting started start first archive contenu contient fichiers manquants manque jours incomplet commencer débute",
     apple: "xml iphone",
     offline: "offline without internet save html enregistrer hors ligne sans connexion",
-    sync: "docker setup install self host sync synchronize ring api server oauth grafana streamlit postgres automatic serveur installer synchroniser synchronisation automatique bague",
+    sync: "docker setup install self host sync synchronize ring api server oauth grafana streamlit postgres automatic serveur installer synchroniser synchronisation automatique bague postgresql base",
     share: "qr code public link copy partager recommander copier lien",
-    totals: "sleep duration slept hours month year total_sleep_duration totaux heures dormi durée sommeil année",
-    naps: "late_nap month year sleepmodel.csv sleep.csv",
+    totals: "sleep duration slept hours month year total_sleep_duration totaux heures dormi dormies durée sommeil année",
+    naps: "late_nap month year sleepmodel.csv sleep.csv nap sieste",
     timing: "bedtime time bed wake up hours heure coucher couche lever réveil",
     calendar: "goal streak hours seven 7 objectif nuits heures sept série",
-    night: "overnight heart rate pulse hrv bpm stages rem pouls fréquence rythme cardiaque vfc phases",
+    night: "overnight heart rate pulse hrv bpm stages rem pouls fréquence rythme cardiaque cœur vfc phases",
     stages: "sleep sommeil compare rem deep comparer profond paradoxal hypnogramme",
     table: "tableau nights by date nuits par date",
-    dates: "dates weeks two comparer semaines",
+    dates: "dates weeks two comparer semaines avant après before after vacation holiday vacances",
     marks: "tags tag.csv enhancedtag.csv labels étiquettes marquer plusieurs",
-    tags: "often counts use tag.csv enhancedtag.csv customtagtype.csv étiquettes retrouver fois",
+    tags: "often counts use tag.csv enhancedtag.csv customtagtype.csv étiquette étiquettes retrouver fois",
     trends: "sleep charts graphs graph plots trend hrv vfc steps pas bedtime wake coucher lever sommeil graphiques courbes évolution évolue active calories actives kcal weekend weekends weekdays week-end semaine samedi dimanche saturday sunday",
-    measures: "correlations pearson spearman hrv vfc steps pas active calories actives kcal activity burn sleep sommeil vs metrics two comparer",
-    source: "apple watch garmin connect compare comparer montre ring bague",
-    sheet: "nights nuits spreadsheet xlsx tableur hrv vfc sleepmodel.csv sleep.csv",
+    measures: "correlation correlations pearson spearman hrv vfc steps pas active calories actives kcal activity burn sleep sommeil vs metrics two comparer",
+    source: "apple watch garmin connect compare comparer montre ring bague connectée smartwatch di_connect folder sleepdata json",
+    sheet: "nights nuits spreadsheet libreoffice calc xlsx tableur hrv vfc sleepmodel.csv sleep.csv",
     healthsheet: "spreadsheet xlsx tableur",
     days: "excel xlsx csv readiness activity préparation activité dailysleep.csv dailyreadiness.csv dailyactivity.csv export exporter",
-    pulse: "heartrate.csv bpm pulse pouls export exporter",
-    steps: "dailyactivity.csv total month year annual année",
+    pulse: "heartrate.csv bpm pulse pouls rythme workout entraînement export exporter",
+    steps: "dailyactivity.csv total count month year annual yearly année pedometer podomètre",
     crowns: "triple triples 85 scores daily sleep readiness activity sommeil préparation activité monthly yearly mois an historique",
-    log: "pdf nights nuits",
+    log: "pdf nights nuits paper papier",
     poster: "png image poster affiche",
     save: "save private html report enregistrer bilan privé sauvegarde",
     method: "method calculations méthode calculs",
     tagguide: "tag days dates guide habits habitudes",
-    seconds: "total_sleep_duration",
+    seconds: "total_sleep_duration seconds secondes minutes hh mm",
     stamp: "utc time local date zone fuseau horaire timestamp heartrate.csv locale",
     timeline: "sleep_phase_5_min stages codes deep rem profond paradoxal",
     goal: "sleep need besoin sommeil",
@@ -43,7 +43,8 @@ export const ToolSearch = (() => {
     watch: "compare comparer montre",
     garmin: "connect compare comparer semaine week",
     healthguide: "apple",
-    membership: "membership adhésion cancel annuler",
+    annual: "wrapped review récapitulatif",
+    membership: "membership subscription adhésion cancel annuler résiliation résilié no",
     desktop: "desktop browser navigateur",
   };
 
@@ -62,16 +63,17 @@ export const ToolSearch = (() => {
   const index = new WeakMap();
   // Prefer the dedicated tool over one that also mentions a common term.
   const focus = {
-    steps: "steps pas dailyactivity",
-    sheet: "excel csv",
+    steps: "steps step pas dailyactivity",
+    calendar: "hour hours heures",
+    sheet: "excel csv libreoffice",
     dates: "compare comparer",
-    days: "dailysleep dailyreadiness",
+    days: "dailysleep dailyreadiness score readiness préparation",
     viewer: "sleepmodel",
     pulse: "heartrate",
     source: "garmin",
     trends: "hrv vfc",
     stages: "stages phases",
-    tags: "use often tag enhancedtag customtagtype",
+    tags: "use often tag enhancedtag customtagtype étiquette étiquettes",
     seconds: "total_sleep_duration",
     goal: "goal objectif",
     annual: "annual annuel",
@@ -102,7 +104,9 @@ export const ToolSearch = (() => {
     "phases stages bedtime coucher réveil wakeup deep paradoxal rem bpm pouls heartrate " +
     "readiness préparation streak calendrier calendar étiquette étiquettes tag tags " +
     "correlation correlations pearson spearman graphique graphiques courbe courbes trends tendances " +
-    "excel xlsx spreadsheet tableur garmin docker grafana oauth streamlit"
+    "excel xlsx spreadsheet tableur pdf garmin docker grafana oauth streamlit " +
+    "attends attendant waiting vacances vacation holiday incomplet missing workout entraînement " +
+    "archive serveur server libreoffice papier paper iphone récapitulatif"
   ));
 
   function score(item, tokens, mode) {
@@ -129,6 +133,17 @@ export const ToolSearch = (() => {
     return [...list.children].map(section => ({ section, items: [...section.querySelectorAll("[data-tool]")] }));
   }
 
+  // Match the whole expression before looking at individual words.
+  // A heart rate and its variability lead to different views.
+  function question(text) {
+    return words(text).join(" ")
+      .replace(/\b(?:total|nombre|combien|compteur) de pas\b/g, "steps")
+      .replace(/\bplus d abonnement\b/g, "sans abonnement")
+      .replace(/\b(?:heart rate variability|variabilite (?:de la frequence )?cardiaque)\b/g, "hrv")
+      .replace(/\b(?:feuilles? de calcul|google sheets?)\b/g, "spreadsheet")
+      .replace(/\bpas encore (?:de |recu )?(?=(?:(?:mon|le|un) )?(?:fichier|zip)\b)/g, "sans ");
+  }
+
   const knownFiles = new Set(Object.values(terms).join(" ").match(/\w+\.csv/g));
 
   // Use the same date and file rules as import. A filename in a sentence
@@ -144,8 +159,21 @@ export const ToolSearch = (() => {
       hint = words(query.replace(name, "")).length > 0;
     } else {
       // Years never select dates or search private readings.
-      tokens = [...new Set(words(query).filter(word => !filler.has(word) && !/^20\d\d$/.test(word))
+      tokens = [...new Set(question(query).split(" ").filter(word => word && !filler.has(word) && !/^20\d\d$/.test(word))
         .map(word => months.has(word) ? "mois" : word))];
+      // Only two kinds of numbers can suggest a tool. Neither sets a value.
+      const numbers = tokens.filter(word => /\d/.test(word));
+      if (numbers.length === 1 && !/_|\.[\p{L}\p{N}]/u.test(query)) {
+        const hours = /^(?:[1-9]|1\d|2[0-4])$/.test(numbers[0]);
+        const goal = tokens.includes("goal") || tokens.includes("objectif");
+        if (hours && goal && tokens.some(w => /^(?:hour|heure)s?$/.test(w))) {
+          tokens = ["calendar"];
+          hint = true;
+        } else if (numbers[0] === "85" && tokens.some(w => /^scores?$/.test(w))) {
+          tokens = ["crowns"];
+          hint = true;
+        }
+      }
     }
     const rank = mode => original.map(({ section, items }) => {
       const rows = items.map(item => ({ item, points: query && !tokens.length ? -1 : score(item, tokens, mode) }))

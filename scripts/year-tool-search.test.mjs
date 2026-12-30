@@ -155,6 +155,27 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["corrélation entre deux mesures", "measures"], ["sleep stage codes", "timeline"],
         ["télécharger mes données Oura", "export"], ["install with docker", "sync"],
         ["total_sleep_duration", "seconds"],
+        ["annual step count", "steps"],
+        ["heures dormies", "totals"],
+        ["avant et après les vacances", "dates"],
+        ["before vs after vacation", "dates"],
+        ["HRV over time", "trends"],
+        ["heart rate variability", "trends"],
+        ["variabilité de la fréquence cardiaque", "trends"],
+        ["feuille de calcul", "sheet"],
+        ["Google Sheets", "sheet"],
+        ["request my data", "export"],
+        ["pas encore de fichier", "enter"],
+        ["I’m waiting for my ZIP", "enter"],
+        ["How do I check my ZIP for missing days?", "coverage"],
+        ["missing days", "coverage"],
+        ["zip incomplet", "coverage"],
+        ["getting started", "coverage"],
+        ["par où commencer", "coverage"],
+        ["no membership", "membership"], ["saisie manuelle", "enter"], ["manual entry", "enter"],
+        ["fichier de nuits LibreOffice", "sheet"], ["Oura wrapped", "annual"],
+        ["score de préparation", "days"],
+        ["readiness score", "days"],
       ]) {
         await input.fill(query);
         assert.equal((await results(page))[0], key, query);
@@ -199,7 +220,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.ok(await page.isVisible("#tools-dialog"));
       assert.equal(await page.evaluate(() => document.activeElement.dataset.tool), "sheet");
       await input.focus();
-      for (const query of ["do I snore", "ça ne marche pas", "2026", "my hrv 54321", "naps-secret.csv", "combien", "how many", "combien de", "horaire du bus", "private-sleep-40793.zip",
+      for (const query of ["do I snore", "ça ne marche pas", "2026", "my hrv 54321", "naps-secret.csv",
+        "cardiogramme", "blood pressure", "when should I exercise", "détecter une apnée", "dose de mélatonine",
+        "temperature this week", "night shift pay", "broken charger", "calcul de mon IMC",
+        "combien coûte l’abonnement ?", "price of a membership", "scores 85 40793", "8 hour goal 40793",
+        "combien", "how many", "combien de", "horaire du bus", "private-sleep-40793.zip",
         "stagecoach", "hearrate.csv", "apple pie", "couronne dentaire", "code postal", "sleep medication", "my zip code",
         "dailyactivity_2026-02-29_2026-03-01.csv", "dailyreadiness_2027-10-01_2026-12-31.csv",
         "privé-dailyreadiness.csv", "heartrate_04.csv", "my.heartrate.csv", "sleepmodel.csv.old"]) {
@@ -209,6 +234,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.ok(await input.evaluate(el => el === document.activeElement));
       }
       for (const [query, key] of [
+        ["Mon objectif est de 8 heures", "calendar"],
+        ["8 hour goal", "calendar"],
+        ["mes nuits dans un PDF pour mon médecin", "log"],
+        ["When are my HRV numbers improving?", "trends"],
+        ["Which days did all three scores hit 85?", "crowns"],
+        ["J'attends toujours mon fichier", "enter"],
+        ["Quelle étiquette ai-je utilisée en vacances ?", "tags"],
         ["I sometimes nap in the afternoon. Can I see a list of all my naps?", "naps"],
         ["J’aimerais retrouver les nuits où j’ai gagné trois couronnes", "crowns"],
         ["Where can I check if I was sleeping longer when my HRV improved?", "trends"],
