@@ -630,6 +630,11 @@ la durée choisie sur le nombre de nuits mesurées. Choisissez un mois pour cons
 les durées en heures, minutes et secondes. Une nuit de 6 h 59 min 59 s peut afficher
 7 h 00 sur le cercle après arrondi et manquer d’une seconde sur le calendrier.
 
+Touchez une date soulignée pour explorer le graphique de la nuit. Fermez-le pour
+revenir à la même ligne. Le cercle garde la date choisie. Le graphique demande
+une série lisible de phases, de pouls ou de VFC dans le fichier Oura d’origine.
+Un bilan HTML enregistré ne conserve que les mesures par nuit.
+
 * Le calcul repose sur le temps de sommeil de la nuit principale, même si le cercle
   affiche la VFC ou si vous avez agrandi un mois. Si vous comparez deux appareils,
   seule la source A compte.

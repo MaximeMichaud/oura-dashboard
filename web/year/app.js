@@ -1224,7 +1224,20 @@ const sources = SourceView({
   requested: () => startMode === "source",
 });
 const clockView = SleepClockView({ el, put, node, t, selectYear });
-const calendarView = CalendarView({ el, put, node, t, selectYear });
+const calendarView = CalendarView({
+  el, put, node, t, selectYear,
+  canExplore(day) {
+    const trace = traces?.get(day);
+    return trace && !trace.error;
+  },
+  explore(day) {
+    // Keep the circle and the end of a subsequent stage comparison on this date.
+    const index = data.days.findIndex(d => d.day === day);
+    if (index < 0) return;
+    selectDay(index);
+    inspectNight(day);
+  },
+});
 const trends = TrendView({ el, node, t, download });
 const relations = RelationView({ el, put, node, t, download });
 const offerHealth = AppleImport.setup({

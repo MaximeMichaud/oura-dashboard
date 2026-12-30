@@ -56,7 +56,7 @@ export const SleepCalendar = (() => {
 
 // A threshold changes only this open view. Reuse the report year and the existing
 // night selection so counts still match when the chart shows HRV or a single month.
-export const CalendarView = ({ el, t, node, put, selectYear }) => {
+export const CalendarView = ({ el, t, node, put, selectYear, canExplore, explore }) => {
   const panel = el("calendar");
   const years = el("calendar-year");
   const hours = el("calendar-hours");
@@ -129,7 +129,19 @@ export const CalendarView = ({ el, t, node, put, selectYear }) => {
       time.dateTime = day;
       const label = met === null ? t("No reading", "Sans mesure") :
         met ? t("At least ", "Au moins ") + state.limit : t("Shorter", "Plus courte");
-      row.append(time, node("b", value == null ? "" : SleepLog.duration(value)), node("span", label));
+      if (value != null && canExplore(day)) {
+        const button = node("button", "");
+        button.setAttribute("aria-label", t("Explore this night", "Explorer cette nuit") + " · " + fmt.date(day, true));
+        button.setAttribute("aria-haspopup", "dialog");
+        button.append(time);
+        button.onclick = () => {
+          // A tap need not focus the button. Escape should return to this row.
+          button.focus({ preventScroll: true });
+          explore(day);
+        };
+        row.append(button);
+      } else row.append(time);
+      row.append(node("b", value == null ? "" : SleepLog.duration(value)), node("span", label));
       list.append(row);
     }
   }

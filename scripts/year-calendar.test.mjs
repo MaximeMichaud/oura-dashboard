@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import playwright from "playwright";
+import { ouraZip, stageMapExample } from "./year-fixtures.mjs";
 import { OuraYear } from "../web/year/summary.mjs";
 import { QuickNights } from "../web/year/quick.mjs";
 import { SleepCalendar } from "../web/year/calendar.mjs";
@@ -83,6 +84,46 @@ test("each date counts once against a personal goal, with no offsetting or filli
 });
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " opens a recorded night in the calendar and returns to the same date", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 360, height: 640 }, hasTouch: true });
+    page.setDefaultTimeout(7200);
+    const viewer = new URL("../streamlit/year/index.html", import.meta.url);
+    for (const lang of ["en", "fr"]) {
+      await page.goto(viewer.href + "?lang=" + lang + "#sleep-calendar");
+      await page.setInputFiles("#picker", ouraZip({ "sleepmodel.csv": stageMapExample("2027-01-04").toString() }));
+      await page.waitForSelector("#calendar[open]");
+      await page.selectOption("#calendar-year", "2026");
+      await page.locator("#calendar-grid button").last().press("Enter");
+      const days = page.locator("#calendar-days li");
+      assert.equal(await days.count(), 31);
+      // Dec 22 through Dec 31, except a gap on Dec 25 and totals only on Dec 29.
+      assert.equal(await days.locator("button").count(), 8);
+      for (const d of [21, 25, 29]) assert.equal(await days.nth(d - 1).locator("button").count(), 0);
+      const pick = days.nth(26).locator("button");
+      assert.equal(await pick.getAttribute("aria-haspopup"), "dialog");
+      if (lang === "fr") await pick.tap();
+      else await pick.press("Enter");
+      await page.waitForSelector("#trace-dialog[open]");
+      assert.equal(await page.inputValue("#date"), "2026-12-27");
+      assert.match(await page.textContent("#trace-heading"), /27.*2026/);
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#trace-dialog", { state: "hidden" });
+      assert.ok(await pick.evaluate(button => document.activeElement === button));
+      await days.last().locator("button").press("Enter");
+      await page.click("#trace-map");
+      await page.waitForSelector("#map-dialog[open]");
+      assert.equal(await page.inputValue("#map-end"), "2026-12-31");
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#map-dialog", { state: "hidden" });
+      await page.click("#calendar-back");
+      assert.ok(await page.locator("#calendar-grid button").last().evaluate(el => el === document.activeElement));
+      await page.click("#clear");
+      assert.equal(await days.count(), 0);
+    }
+  });
+
   test(engine + " lets one manual night answer a goal without saving the goal or counting blank dates", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

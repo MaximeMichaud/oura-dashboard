@@ -589,6 +589,11 @@ your duration out of the nights recorded that month. Pick a month to check the t
 in hours, minutes and seconds. A night of 6:59:59 can round to 7 h 00 on the main chart
 and still fall one second short on the calendar.
 
+Select an underlined date to open that night’s chart. Close it to return to the
+same row. The circle keeps the date you picked. Only nights with usable stage,
+heart rate or HRV readings in the original Oura file have a chart. A saved HTML
+report keeps nightly totals only.
+
 * The calendar uses time asleep from your main night, even if the circle shows HRV or
   you zoomed into a month. When comparing devices, only source A counts.
 * A circle reaches the duration. A dash falls short. An empty square means no reading.

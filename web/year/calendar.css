@@ -283,6 +283,17 @@
   border-top: 1px solid var(--line);
   font-size: .88rem;
 }
+#calendar-days button {
+  justify-self: start;
+  min-height: 40px;
+  margin-block: -7px;
+  color: var(--mint);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+#calendar-days button:hover { text-decoration-thickness: 2px; }
 #calendar-days span {
   text-align: right;
   color: var(--sub);
