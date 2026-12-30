@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ot8Sa4bkYXMjFh5jAjsGdpuYOGbtJkcQHknPNYCLeYQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-35CuYmWBR5SI5QTUdsfu1KTDmbY25hS7p9GgsTOUMjk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -363,11 +363,13 @@ footer svg {
   cursor: pointer;
 }
 #help-selection,
+#reuse-note,
 #format-daily {
   margin: 0 0 14px;
   overflow-wrap: anywhere;
 }
 .intro .daily-option:not([hidden]) + .daily-option { margin-top: 0; }
+#reuse-option { margin-top: 0; }
 .daily-option:hover {
   color: var(--mint);
 }
@@ -2700,6 +2702,21 @@ th {
 }
 #tool-filter::placeholder { color: var(--sub); opacity: 1; }
 #tool-count:not(.sr) { margin-top: 1rem; line-height: 1.4; }
+#current-zip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--sub);
+  font-size: .88rem;
+  margin: 8px 0;
+}
+#current-zip .learn { min-height: 44px; }
+.use-zip {
+  display: block;
+  max-width: 100%;
+  margin: 8px 0;
+}
 #tools-list {
   display: grid;
   /* Fit at most two columns. Let enlarged text switch to one. */
@@ -5305,6 +5322,8 @@ SOFTWARE.
     <label class="daily-option" hidden><input type="checkbox" id="include-tags" autocomplete="off"><span data-fr="Afficher mes tags si j’ouvre un ZIP Oura (bêta)">Show my tags if I open an Oura ZIP (beta)</span></label>
     <label class="daily-option"><input type="checkbox" id="include-daily" autocomplete="off" aria-controls="format-daily burn-option"><span data-fr="Lire aussi les scores et les pas">Include scores and steps</span></label>
     <label class="daily-option" id="burn-option" hidden><input type="checkbox" id="include-burn" autocomplete="off"><span data-fr="Ajouter les calories actives de la veille">Add the previous day’s active calories</span></label>
+    <label class="daily-option" id="reuse-option"><input type="checkbox" id="reuse-zip" autocomplete="off" aria-controls="reuse-note"><span data-fr="Garder mon ZIP dans cet onglet">Keep my ZIP in this tab</span></label>
+    <p id="reuse-note" class="formats" hidden data-fr="Dans Outils, vous pourrez lire les autres fichiers du ZIP à la demande. Oubliez le ZIP dans ce menu ou choisissez Effacer pour le retirer.">In Tools, open other files from this ZIP when you need them. Select Forget ZIP in that menu or clear the report to remove it.</p>
     <div class="actions">
      <button class="primary" id="choose"><svg aria-hidden="true"><use href="#file"/></svg><span id="export-label" data-fr="Ouvrir mon export">Open my export</span><span id="reopen-label" hidden data-fr="Ouvrir mon bilan HTML">Open my HTML report</span></button>
      <button class="learn" id="instructions"><span data-fr="Obtenir mon fichier">Get my Oura file</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
@@ -5954,6 +5973,10 @@ SOFTWARE.
     maxlength="240" aria-controls="tools-list" enterkeyhint="go">
   </label>
  </div>
+ <div id="current-zip" hidden>
+  <span data-fr="Le ZIP du bilan est disponible pour les outils compatibles.">You can reuse the report ZIP in supported tools.</span>
+  <button id="forget-zip" class="learn" data-fr="Oublier le ZIP">Forget ZIP</button>
+ </div>
  <div id="tool-count" role="status"></div>
  <div id="tools-list" tabindex="-1"></div>
 </dialog>
@@ -6067,7 +6090,8 @@ SOFTWARE.
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="privacy-title" data-fr="Vos données restent ici">Your data stays here</h2>
  <p data-fr="Par défaut, le navigateur extrait seulement le CSV des nuits du ZIP Oura (sleepmodel.csv ou sleep.csv dans App Data). Si vous cochez l’option des scores et des pas, il lit aussi dailysleep.csv, dailyreadiness.csv et dailyactivity.csv dans le même dossier. La vérification des dates lit ces quatre fichiers. L’export quotidien lit les trois fichiers de scores et, si vous le demandez, les nuits. Les noms de ces CSV peuvent aussi se terminer par deux dates. Pour des CSV décompressés, sélectionnez les fichiers d’un seul export. Le lecteur ne vérifie pas à qui ils appartiennent.">By default your browser opens only the sleep CSV in an Oura ZIP (sleepmodel.csv or sleep.csv in App Data). If you opt into scores and steps, it also reads dailysleep.csv, dailyreadiness.csv and dailyactivity.csv in the same folder. The date check reads those four files. The daily export opens the three daily files and optionally the sleep file. These CSV names can also end with two dates. When selecting extracted CSVs, use one export. The viewer cannot verify who they belong to.</p>
- <p data-fr="Pour marquer des nuits à partir d’un tag, cochez l’option des tags avant d’ouvrir le ZIP ou sélectionnez-le de nouveau dans le sélecteur de tags. Fermer le sélecteur efface les noms. Le bilan enregistré ne contient ni nom de tag ni marque.">To mark nights by tag, check the tags option before opening your ZIP or choose it again in the tag picker. Closing it clears the names. The saved report contains no tag names or marks.</p>
+ <p data-fr="Si vous cochez « Garder mon ZIP dans cet onglet », les autres fichiers du ZIP restent disponibles dans Outils. Dans chaque outil, choisissez « Utiliser le ZIP du bilan » pour lire le fichier correspondant. Outils → Oublier le ZIP coupe cet accès sans effacer vos nuits. L’accès prend fin aussi quand vous effacez le bilan, quittez ou rechargez la page.">If you check “Keep my ZIP in this tab”, the other files in the ZIP stay available in Tools. Choose “Use report ZIP” in a tool to read its file. Tools → Forget ZIP releases it without clearing your nights. Access also ends when you clear the report, leave or reload the page.</p>
+ <p data-fr="Pour marquer des nuits à partir d’un tag, cochez l’option des tags avant d’ouvrir le ZIP ou ouvrez-le depuis le sélecteur de tags. Fermer le sélecteur efface les noms. Le bilan enregistré ne contient ni nom de tag ni marque.">To mark nights by tag, check the tags option before opening your ZIP or open it from the tag picker. Closing it clears the names. The saved report contains no tag names or marks.</p>
  <p data-fr="Seul l’outil de fréquence cardiaque ouvre heartrate.csv ou ses parties numérotées dans le ZIP. Ouvrir un de ces CSV directement depuis l’accueil lance aussi cet outil.">Only the heart rate tool opens heartrate.csv or its numbered parts in a ZIP. Selecting one of those CSVs on the welcome screen also opens this tool.</p>
  <p data-fr="Avec Apple Santé, le navigateur parcourt le XML pour repérer les périodes de sommeil. L’outil traite votre fichier sur votre appareil, sans téléversement ni stockage dans le navigateur.">If you choose Apple Health, your browser scans the XML for sleep periods. The viewer processes your file on your device without uploads or browser storage.</p>
  <p data-fr="Lors du chargement de la page publique, GitHub Pages reçoit votre adresse IP. Pour une utilisation hors ligne, enregistrez l’outil vide et déconnectez-vous avant d’ouvrir votre export.">Opening the public page sends your IP address to GitHub Pages. To work offline, save an empty copy and disconnect before opening your export.</p>
@@ -6095,6 +6119,7 @@ SOFTWARE.
  <section id="tag-start">
   <p id="tag-standalone" data-fr="Bêta · Choisissez votre ZIP Oura ou vos CSV de tags. Retrouvez les dates de début d’un tag, même sans relevé de sommeil. Seuls les fichiers de tags sont lus, ici sur votre appareil.">Beta · Choose your Oura ZIP or tag CSV files. Find the start dates of a tag, even without sleep records. Only the tag files are read, here on your device.</p>
   <p id="tag-intro" data-fr="Choisissez le ZIP Oura de la personne du bilan. L’outil lit uniquement les fichiers de tags sur cet appareil.">Choose the Oura ZIP for the person in this report. This tool reads only the tag files on this device.</p>
+  <button id="tag-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="tag-choose" data-fr="Choisir le ZIP ou les CSV">Choose ZIP or CSV files</button>
   <input type="file" id="tag-picker" hidden accept=".csv,.zip" multiple autocomplete="off">
   <p class="hint" data-fr="Fichiers déjà extraits ? Choisissez tag.csv avec customtagtype.csv si disponible, ou enhancedtag.csv, dans un seul dossier App Data.">Already unzipped it? Choose tag.csv with customtagtype.csv if available, or enhancedtag.csv, from one App Data folder.</p>
@@ -6409,6 +6434,7 @@ SOFTWARE.
  <div id="naps-start">
   <p data-fr="Ouvrez votre ZIP Oura ou le fichier sleepmodel.csv. Retrouvez vos siestes par mois et le temps que vous avez passé à dormir pendant ces siestes.">Open your Oura ZIP or sleepmodel.csv. See your nap count by month and how much time you spent asleep during those naps.</p>
   <input type="file" accept=".zip,.csv" id="naps-picker" hidden>
+  <button id="naps-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="naps-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou le CSV de sommeil">Open ZIP or sleep CSV</span></button>
   <p class="hint" data-fr="Seul le fichier de sommeil est extrait du ZIP. La lecture se fait sur votre appareil. Fermez cette fenêtre pour effacer les résultats.">Only the sleep file is extracted from the ZIP. Your file stays on this device. Close this window to clear the results.</p>
   <details id="naps-help">
@@ -6480,6 +6506,7 @@ SOFTWARE.
  <div id="crowns-start">
   <p data-fr="Consultez les scores du mois sur un calendrier et retrouvez vos jours à trois couronnes. Chaque score de sommeil, de préparation ou d’activité de 85 ou plus donne une couronne.">See a month of daily scores on a calendar and find your triple crown days. Each Sleep, Readiness or Activity Score of 85 or higher earns a crown.</p>
   <input type="file" id="crowns-picker" accept=".zip,.csv" multiple hidden>
+  <button id="crowns-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="crowns-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV de scores">Open ZIP or score CSVs</span></button>
   <p class="hint" data-fr="Seuls les fichiers quotidiens sont lus sur votre appareil. Si vous les avez extraits, choisissez ensemble les fichiers d’un même export.">Only daily files are read on your device. If you extracted the CSVs, select them together from the same export.</p>
   <p class="hint">dailysleep.csv · dailyreadiness.csv · dailyactivity.csv</p>
@@ -6547,6 +6574,7 @@ SOFTWARE.
  <div id="steps-start">
   <p data-fr="Ouvrez votre ZIP Oura ou dailyactivity.csv. Le lecteur additionne les pas de chaque journée, même sans nuit enregistrée.">Open your Oura ZIP or dailyactivity.csv. The viewer adds up the steps on each activity date, even without a night of sleep.</p>
   <input type="file" accept=".zip,.csv" id="steps-picker" hidden>
+  <button id="steps-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="steps-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou le CSV d’activité">Open ZIP or activity CSV</span></button>
   <p><a id="week-guide" data-guide="week" href="https://maximemichaud.github.io/oura-dashboard/oura-steps/" target="_blank" rel="noreferrer"><span data-fr="Sans ZIP ? Additionner mes pas de la semaine">No ZIP yet? Add up a week of steps</span> <svg aria-hidden="true"><use href="#external"/></svg></a></p>
   <details id="steps-help">
@@ -6600,6 +6628,7 @@ SOFTWARE.
  <div id="pulse-start">
   <p data-fr="Retrouvez quelques heures ou plusieurs jours de relevés, même hors des nuits. Choisissez un fuseau pour lire les heures locales et garder aussi l’heure UTC.">See the readings Oura recorded over a few hours or several days, including outside sleep. Choose a time zone and keep both local and UTC times.</p>
   <input type="file" accept=".zip,.csv" id="pulse-picker" hidden>
+  <button id="pulse-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="pulse-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir un ZIP Oura ou heartrate.csv">Open an Oura ZIP or heartrate.csv</span></button>
   <p class="hint" data-fr="Seul heartrate.csv ou ses parties numérotées sont lus dans le ZIP. Votre fichier reste sur cet appareil.">Only heartrate.csv or its numbered parts are read in the ZIP. Your file stays on this device.</p>
   <a class="learn" data-guide="stamp" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/"><span data-fr="Convertir un seul horodatage">Convert one timestamp</span><svg aria-hidden="true"><use href="#external"/></svg></a>
@@ -6682,6 +6711,7 @@ SOFTWARE.
   <label class="daily-option"><input id="days-sleep" type="checkbox" autocomplete="off" aria-describedby="days-sleep-note"><span data-fr="Ajouter les nuits de sleepmodel.csv">Add nights from sleepmodel.csv</span></label>
   <p id="days-sleep-note" class="hint" data-fr="Retrouvez dans le même tableau la durée, les phases, la VFC, le pouls minimum et les horaires.">Include sleep duration, stages, HRV, lowest heart rate and times in the same table.</p>
   <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
+  <button id="days-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="days-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV">Open ZIP or CSVs</span></button>
   <details>
    <summary data-fr="Quels CSV choisir ?">Which CSVs do I need?</summary>
@@ -7154,11 +7184,44 @@ const OuraArchive = (() => {
     return files;
   }
 
+  const tagNames = ["tag.csv", "enhancedtag.csv", "customtagtype.csv"];
+  const pulseName = name => /^heartrate(?:[ _(-].*)?\.csv$/.test(name);
+
+  // A filename can suggest a tool, never a reading. Respect the same folder
+  // boundaries as the pickers, without inflating any of the other members.
+  async function sleepTools(file) {
+    const dailyNames = new Set(DAILY.values());
+    const folders = { daily: new Set(), tag: new Set(), pulse: new Set() };
+    let sleep, activity = false, tags = false;
+    for await (const entry of listEntries(file)) {
+      const name = entryName(entry.path);
+      if (name === TARGET) {
+        if (sleep !== undefined) return [];
+        sleep = folderOf(entry);
+      } else if (dailyNames.has(name)) {
+        folders.daily.add(folderOf(entry));
+        if (name === DAILY.get("steps")) activity = true;
+      } else if (entry.path.at(-2) === "app data" && tagNames.includes(name)) {
+        folders.tag.add(folderOf(entry));
+        if (name !== "customtagtype.csv") tags = true;
+      } else if (pulseName(name)) folders.pulse.add(folderOf(entry));
+    }
+    if (sleep === undefined) return [];
+    const beside = paths => paths.size === 1 && paths.has(sleep);
+    const tools = ["naps"];
+    if (beside(folders.daily)) {
+      tools.push("days", "crowns");
+      if (activity) tools.push("steps");
+    }
+    if (tags && beside(folders.tag)) tools.push("tag");
+    if (beside(folders.pulse)) tools.push("pulse");
+    return tools;
+  }
+
   // Reading the main sleep export never requests these files. Offer each tag
   // history separately, and inflate only the one the reader chooses.
   async function tagFiles(inputs, signal, { besideSleep = false } = {}) {
     const sources = new Map();
-    const known = ["tag.csv", "enhancedtag.csv", "customtagtype.csv"];
     const add = (name, size, read) => {
       if (sources.has(name)) throw fileError("TAG_COPIES", "Repeated tag file");
       sources.set(name, async () => {
@@ -7177,7 +7240,7 @@ const OuraArchive = (() => {
         }
         const name = entry.path.at(-1);
         if (name === ANDROID_BACKUP) throw androidBackup();
-        if (entry.path.at(-2) !== "app data" || !known.includes(name)) continue;
+        if (entry.path.at(-2) !== "app data" || !tagNames.includes(name)) continue;
         const location = folderOf(entry);
         if (folder !== undefined && folder !== location) throw fileError("TAG_COPIES", "Multiple tag folders");
         folder = location;
@@ -7191,7 +7254,7 @@ const OuraArchive = (() => {
       if (besideSleep) throw fileError("TAG_SELECTION", "Expected one sleep ZIP");
       for (const file of inputs) {
         const name = file.name?.toLowerCase();
-        if (!known.includes(name)) throw fileError("TAG_SELECTION", "Unexpected file");
+        if (!tagNames.includes(name)) throw fileError("TAG_SELECTION", "Unexpected file");
         add(name, file.size, () => file);
       }
     }
@@ -7212,7 +7275,7 @@ const OuraArchive = (() => {
       for await (const entry of listEntries(file)) {
         const name = entry.path.at(-1);
         if (name === ANDROID_BACKUP) hasAndroidBackup = true;
-        if (!/^heartrate(?:[ _(-].*)?\.csv$/.test(name)) continue;
+        if (!pulseName(name)) continue;
         const match = /^heartrate(?:_(0|[1-9]\d{0,2}))?\.csv$/.exec(name);
         if (!match) throw fileError("PULSE_PARTS", "Unexpected name for a heart rate CSV.");
         const index = match[1] === undefined ? -1 : Number(match[1]);
@@ -7261,7 +7324,7 @@ const OuraArchive = (() => {
     await consume(file, entry, push, signal);
   }
 
-  return { read, readDaily, dayFiles, tagFiles, pulseFiles, readHealth, csvName, crc32 };
+  return { read, readDaily, sleepTools, dayFiles, tagFiles, pulseFiles, readHealth, csvName, crc32 };
 })();
 
 // Reads the main nights of one CSV, in memory. Nothing is stored, logged or sent.
@@ -18551,6 +18614,7 @@ const startRoutes = new Map([
 let startMode = "year";
 let pendingGuide = false;
 let dailyChoice = false;
+let toolZip = null;
 let fmt = YearFormat(fr);
 const t = (a, b) => fmt.t(a, b);
 let traces = null;
@@ -18598,6 +18662,8 @@ function showStart(mode) {
   // Keep the choice while browsing tools. A tool with a hidden checkbox
   // must never read optional files, even on a return visit.
   el("include-daily").checked = dailyChoice && !sleepOnly && !reopen;
+  el("reuse-option").hidden = reopen;
+  if (reopen) el("reuse-zip").checked = false;
   el("include-tags").closest("label").hidden = mode !== "marks";
   if (mode !== "marks") el("include-tags").checked = false;
   updatePicker();
@@ -19507,6 +19573,7 @@ function openReport(payload, origin = "import", tagZip = null) {
     clockView.reset();
     previewAddress(nextReportLink);
   }
+  releaseZip();
   model = next;
   // These dates belong to the original Oura file, outside the saved nightly totals.
   if (payload.otherEndDates instanceof Map) model.otherEndDates = payload.otherEndDates;
@@ -19575,6 +19642,7 @@ action("clear", () => {
   else clearReport();
 });
 function clearReport() {
+  releaseZip();
   alertUser("");
   hideDropHint();
   previewAddress("viewer");
@@ -19675,10 +19743,12 @@ function updatePicker() {
   el("burn-option").hidden = el("help-burn-option").hidden = !daily;
   if (!daily) el("include-burn").checked = false;
   el("help-burn").checked = el("include-burn").checked;
+  el("reuse-note").hidden = !el("reuse-zip").checked;
   el("format-daily").hidden = !daily;
   el("help-daily").checked = daily;
   el("help-selection").hidden = !daily;
 }
+el("reuse-zip").onchange = updatePicker;
 for (const id of ["include-burn", "help-burn"])
   el(id).onchange = () => {
     el("include-burn").checked = el("help-burn").checked = el(id).checked;
@@ -19795,6 +19865,7 @@ async function loadFiles(files) {
   if (model || busy || document.querySelector("dialog[open]")) return;
   const daily = el("include-daily").checked;
   const withTags = startMode === "marks" && el("include-tags").checked;
+  const reuse = el("reuse-zip").checked && !el("reuse-option").hidden;
   let reopen = startMode === "report" || (files.length === 1 && /\.html?$/i.test(files[0].name));
   if (!reopen && startMode === "year" && !daily && files.length === 1 && /^heartrate(?:_\d+)?\.csv$/i.test(files[0].name)) {
     alertUser("");
@@ -19850,6 +19921,7 @@ async function loadFiles(files) {
   alertUser("");
   el("choose").disabled = true;
   const burn = daily && el("include-burn").checked;
+  el("reuse-zip").disabled = true;
   el("include-burn").disabled = el("include-daily").disabled = el("include-tags").disabled = true;
   el("activity").hidden = false;
   put("activity", t("Reading on your device…", "Lecture sur votre appareil…"));
@@ -19872,7 +19944,17 @@ async function loadFiles(files) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
       await DailyReadings.attach(payload, open, OuraRecords, { burn });
     }
+    // Only inspect names for a chosen Oura ZIP. A failed lookup must not
+    // keep a readable report from opening. Other files stay compressed.
+    const tools = reuse && isZip && /\.zip$/i.test(file.name)
+      ? await OuraArchive.sleepTools(file).catch(() => []) : [];
+    const keep = tools.length > 0 && el("reuse-zip").checked;
     openReport(payload, "import", withTags && isZip && el("include-tags").checked ? file : null);
+    if (keep) {
+      toolZip = file;
+      for (const key of tools) el(key + "-reuse").hidden = false;
+      el("current-zip").hidden = false;
+    }
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
@@ -19882,6 +19964,8 @@ async function loadFiles(files) {
     busy = false;
     el("tools").disabled = false;
     el("choose").disabled = false;
+    if (!model) releaseZip();
+    el("reuse-zip").disabled = false;
     el("include-burn").disabled = el("include-daily").disabled = el("include-tags").disabled = false;
     el("activity").hidden = true;
     // Disabling the opener during a read can leave keyboard focus on the page.
@@ -20007,6 +20091,10 @@ window.addEventListener("pagehide", event => {
     toolFilter.value = "";
     filterTools();
   }
+  if (toolZip) {
+    for (const [id] of fileDialogs) if (el(id).open) el(id).close();
+  }
+  releaseZip();
   returnToTags = !model && el("tag-dialog").open;
   tagHistory.close();
   el("include-tags").checked = false;
@@ -20344,6 +20432,7 @@ const zipCheck = coveragePicker({
   el, node, t, format: () => fmt,
   openSleep(file) {
     dailyChoice = false;
+    el("reuse-zip").checked = false;
     showStart("year");
     loadFiles([file]);
   },
@@ -20352,8 +20441,8 @@ const zipCheck = coveragePicker({
     dailySheet.load([file], excluded);
   },
 });
-// These tools always ask for their own file. Keep the export checker
-// separate because it can load a different report into this page.
+// These tools keep their results separate. The export checker can replace
+// the sleep report, so it is only offered on the welcome screen.
 const separateTools = new Map([
   ["days", dailySheet.show], ["crowns", crowns.show], ["steps", steps.show],
   ["naps", naps.show], ["pulse", pulse.show], ["tags", tagHistory.open],
@@ -20362,6 +20451,28 @@ const fileDialogs = [
   ["pulse-dialog", pulse], ["crowns-dialog", crowns], ["tag-dialog", tagHistory],
   ["steps-dialog", steps], ["naps-dialog", naps], ["days-dialog", dailySheet], ["coverage-dialog", zipCheck],
 ];
+// A File is only held by this tab. Never add it to the model or a saved view.
+function releaseZip() {
+  toolZip = null;
+  el("reuse-zip").checked = false;
+  el("reuse-note").hidden = true;
+  el("current-zip").hidden = true;
+  for (const button of all(".use-zip")) button.hidden = true;
+}
+action("forget-zip", () => {
+  releaseZip();
+  el("tool-filter").focus();
+});
+for (const [id, picker] of fileDialogs) {
+  const key = id.replace(/-dialog$/, "");
+  const button = el(key + "-reuse");
+  if (!button) continue;
+  button.onclick = () => {
+    if (!toolZip || button.hidden || !picker.accepts()) return;
+    if (picker === tagHistory) picker.load([toolZip], { besideSleep: true });
+    else picker.load([toolZip]);
+  };
+}
 action("check-missing", () => {
   alertUser("");
   zipCheck.show();
@@ -20377,6 +20488,7 @@ let toolGroups = [];
 function filterTools() {
   const query = toolFilter.value.trim();
   const list = el("tools-list");
+  el("current-zip").hidden = !toolZip || !!query;
   const { matches, suggested } = ToolSearch.search(list, toolGroups, query);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
@@ -20501,7 +20613,7 @@ function chooseTool(event) {
       ["poster", () => showPoster("art"), t("Year poster", "Affiche annuelle")],
       ["save", () => el("export").click(), t("Private HTML report", "Bilan HTML privé")],
     ], "export exporter");
-    group(t("Choose a file separately", "Ouvrir un fichier à part"), separateTools);
+    group(t("Other tools for your files", "Autres outils pour vos fichiers"), separateTools);
     group(t("About this report", "À propos du bilan"), [
       ["method", panel("method"), t("How it works", "Détail des calculs")],
       offline, sync, share,
