@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HRpD40jR9DJs274qKQcez/jvo2FN9Nl0FscN/lReJjE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-E2P4lVpOTUb97sSoBYrZ5hwaphQpyxqvX2KgRc5YBOg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -15118,13 +15118,12 @@ return { index, day, row, value, dow, month: date.getUTCMonth() };
 });
 const valid = days.filter((d) => d.value != null);
 const values = valid.map((d) => d.value);
-const min = Math.min(...values),
-max = Math.max(...values);
-const fraction = (value) => (max === min ? 0.5 : (value - min) / (max - min));
-function stats(list) {
-const numbers = list.map((d) => d.value).filter((n) => n != null);
-return { count: numbers.length, median: displayMedian(key, numbers) };
-}
+const onAxis = ({ count, median, ambiguous }) => ({
+count, median: ambiguous || median == null ? null : scale(clock ? wrap(median) : median),
+});
+
+
+const stats = list => onAxis(group(list.filter(d => d.row).map(d => d.row), key));
 const months = Array.from({ length: 12 }, (_, month) => {
 const entries = days.filter((d) => d.month === month);
 return { month, start: entries[0].index, days: entries, ...stats(entries) };
@@ -15133,8 +15132,16 @@ const byWeekday = Array.from({ length: 7 }, (_, dow) => {
 const entries = days.filter((d) => d.dow === dow);
 return { days: entries, ...stats(entries) };
 });
-const weekdays = stats(valid.filter((d) => d.dow < 5));
-const weekend = stats(valid.filter((d) => d.dow >= 5));
+const nights = weekend => days.filter(d => d.row && (d.dow >= 5) === weekend).map(d => d.row);
+const week = comparePeriods({ nights: nights(false) }, { nights: nights(true) },
+clock ? ["bed", "wake"] : [key]).results.find(r => r.key === key);
+
+const opposite = week.uncertain && delta(key, week.selected.median, week.earlier.median) === -720;
+
+
+const plotted = values.concat([...months, ...byWeekday].map(row => row.median).filter(n => n != null));
+const min = Math.min(...plotted), max = Math.max(...plotted);
+const fraction = value => max === min ? 0.5 : (value - min) / (max - min);
 const first = valid[0].day,
 last = valid.at(-1).day;
 return {
@@ -15147,8 +15154,10 @@ months,
 min,
 max,
 fraction,
-weekdays,
-weekend,
+weekdays: onAxis(week.earlier),
+weekend: onAxis(week.selected),
+weekChange: opposite ? -720 : week.change,
+weekUncertain: !!week.uncertain && !opposite,
 byWeekday,
 first,
 last,
@@ -15171,7 +15180,6 @@ function typicalClock(values, center) {
 const near = values.filter((n) => Math.abs(wrap(n - center + 720) - 720) <= 180);
 return near.length * 5 > values.length * 3;
 }
-
 
 
 function displayMedian(key, values) {
@@ -15397,9 +15405,9 @@ if (row) group.nights.push(row);
 return { ...comparePeriods(first, second), outside: marks.size - second.length };
 }
 
-function comparePeriods(first, second) {
+function comparePeriods(first, second, keys = metrics) {
 const results = [];
-for (const key of metrics) {
+for (const key of keys) {
 const left = group(first.nights, key, first.from, first.to);
 const right = group(second.nights, key, second.from, second.to);
 if (left.count || right.count) results.push({ key, ...compareGroups(key, left, right) });
@@ -22804,9 +22812,12 @@ const when = key === "steps" || key === "burn"
 : t("By report date. Monday usually means Sunday night into Monday. ",
 "Par date du bilan. Le lundi correspond en général à la nuit de dimanche à lundi. ");
 put("week-note", when + t(
-"One dot per night. The vertical line marks the median. Counts show how many Mondays, Tuesdays and so on had readings that year.",
-"Chaque point représente une nuit et le trait vertical, la médiane. Les comptes indiquent combien de lundis, mardis, etc. ont une mesure dans l’année.",
-));
+"One dot per night. Each line marks that weekday’s median. Counts show nights measured out of all dates for that weekday.",
+"Un point par nuit, un trait pour la médiane de chaque jour. Les comptes indiquent les nuits mesurées sur tous les lundis, mardis, etc.",
+) + (data.clock ? t(
+" Nearby times can appear at opposite ends of the scale.",
+" Deux heures proches peuvent se trouver aux extrémités de l’échelle.",
+) : ""));
 if (min === max) axis.append(node("span", fmt.value(key, min)));
 else axis.append(node("span", fmt.value(key, min)), node("span", fmt.value(key, max)));
 byWeekday.forEach((row, i) => {
@@ -22852,11 +22863,11 @@ const { weekdays, weekend } = data;
 const enough = Math.min(weekdays.count, weekend.count) >= 5;
 put(
 "week-change",
-enough && (weekend.median == null || weekdays.median == null)
+data.weekUncertain
+? t("Unclear direction", "Sens incertain")
+: enough && (weekend.median == null || weekdays.median == null)
 ? t("Times vary", "Horaires variables")
-: enough
-? fmt.change(data.key, OuraYear.delta(data.key, weekend.median, weekdays.median))
-: "",
+: fmt.change(data.key, data.weekChange),
 );
 pair("groups", [
 [t("Mon – Fri", "Lun – Ven"), weekdays],
