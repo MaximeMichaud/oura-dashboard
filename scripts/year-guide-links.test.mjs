@@ -504,6 +504,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         if (id === "sync") {
           assert.match(await selected.innerText(), /OAuth/);
           assert.match(await selected.innerText(), /Gen3/);
+          const ssh = selected.getByRole("link", { name: /SSH/ });
+          assert.equal(await ssh.getAttribute("href"),
+            "https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#run-on-a-home-server-over-ssh");
+          assert.match(await ssh.innerText(), lang === "fr" ? /Serveur sans navigateur/ : /home server/);
           assert.equal(await selected.locator("code").textContent(),
             "git clone --branch v0.5.0 https://github.com/MaximeMichaud/oura-dashboard.git oura-home &&\ncd oura-home &&\nmake setup");
         } else if (id === "csv") {

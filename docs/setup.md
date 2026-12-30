@@ -45,7 +45,8 @@ Replace the empty page to update it. With the current viewer from `main`, you ca
 if you are choosing between automatic sync, a single session and the empty viewer.
 
 Use this option for a new Linux or macOS installation with Python 3.10 or newer, Make and
-Docker Compose v2. Use a local Docker engine and open the consent link on that same computer.
+Docker Compose v2. Run setup on the computer with the Docker engine. Open the consent link
+there or [use SSH from your laptop](#run-on-a-home-server-over-ssh) for a headless server.
 The [Oura API](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API)
 requires an active Oura Membership for Gen3 and later.
 
@@ -80,6 +81,54 @@ The helper stops when it finds an existing `.env`, containers or volumes belongi
 Restore the original settings for that installation or follow the [upgrade guide](operations.md#upgrade-an-existing-installation).
 For another instance, use a different folder name. The manual option below also works without
 Python on the host and lets you [use prebuilt images](#use-published-images).
+
+### Run on a home server over SSH
+
+If Docker runs on a headless Linux server, you can authorize Oura from your laptop.
+Run setup **on the server**, where it can use the local Docker engine. The browser opens
+the Oura consent page on your laptop. SSH carries the return to the waiting setup helper
+and lets you view the dashboards without publishing them on your LAN.
+
+Use two personal machines you trust. Anyone who can open the dashboard ports can read your
+health data. Keep `BIND_ADDRESS=127.0.0.1` on the server. Use
+[Docker Engine 28 or newer](https://docs.docker.com/engine/network/port-publishing/).
+You need an existing SSH login that allows [local forwarding](https://man.openbsd.org/ssh.1#L).
+Replace `home` below with the same destination you normally use to log in.
+
+1. In a terminal on your **laptop**, start the tunnel. Leave this terminal open. No shell prompt
+   appears on success.
+
+   ```bash
+   ssh -N -o ExitOnForwardFailure=yes \
+     -L 127.0.0.1:8765:127.0.0.1:8765 \
+     -L 127.0.0.1:8501:127.0.0.1:8501 \
+     -L 127.0.0.1:3000:127.0.0.1:3000 home
+   ```
+
+2. In a second terminal, log in to the **server** with `ssh home`. Run the
+   [guided setup commands](#guided-setup) there. Choose your own time zone even if the server
+   uses UTC. Register `http://localhost:8765/callback` exactly as printed. Enter the app
+   credentials in the server prompt.
+3. Open the consent link in your **laptop browser** while the helper waits. After approval,
+   check the server terminal for the first import. Open [Streamlit](http://127.0.0.1:8501)
+   and [Grafana](http://127.0.0.1:3000) on the laptop. Press Ctrl+C in the first terminal
+   when done. Sync continues on the server.
+
+**Already connected to Oura?** Skip setup. Each time you want to view the dashboards,
+run just this command on the laptop. The callback is only needed during authorization.
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes \
+  -L 127.0.0.1:8501:127.0.0.1:8501 \
+  -L 127.0.0.1:3000:127.0.0.1:3000 home
+```
+
+If SSH reports a busy port, stop before opening the consent link. Keep 8765 free on
+both machines. For a dashboard, the first port in each `-L` is on the laptop and the last
+is on the server. If setup printed port 18301 for Streamlit, use
+`-L 127.0.0.1:8501:127.0.0.1:18301` and still open port 8501 on the laptop.
+A running tunnel does not confirm the services are ready. Run `make status` in the
+project folder on the server to check the containers and the import log.
 
 ### Install from a source ZIP
 

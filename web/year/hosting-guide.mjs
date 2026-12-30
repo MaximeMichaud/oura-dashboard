@@ -48,6 +48,10 @@ make setup</code></pre>
     <p class="note">${t("Stable release v0.5.0. Run these commands with Docker on this computer.",
       "Version stable v0.5.0. Exécutez ces commandes avec Docker sur cet ordinateur.")}</p>
     <a class="start" href="#connect">${t("Connect my ring", "Connecter ma bague")} ${arrow}</a>
+    <p><a href="${docs("main")}#run-on-a-home-server-over-ssh">${t(
+      "No browser on your home server? Connect from a laptop over SSH",
+      "Serveur sans navigateur ? Connectez-vous depuis un portable par SSH",
+    )} ${arrow}</a></p>
    </div>
    <div id="from-csv">
     <h2>${choices[1][1]}</h2>
