@@ -313,9 +313,10 @@ function compare() {
     [yearMode ? String(baseline) : fmt.span(earlier.from, earlier.to, history), earlier],
     [yearMode ? String(data.year) : fmt.span(selected.from, selected.to, history), selected],
   ]);
-  const interval = fmt.span(data.first, data.last);
+  const interval = both && selected.count ? fmt.span(selected.from, selected.to) : fmt.span(data.first, data.last);
   const caption = both
-    ? t("Medians for matching dates only", "Médianes des dates communes")
+    ? t("Medians for matching dates only. Weekdays may differ",
+        "Médianes des dates communes. Les jours de la semaine peuvent différer")
     : t(
         "All readings in this span. The dates may differ",
         "Toutes les mesures de la période. Les dates peuvent différer",

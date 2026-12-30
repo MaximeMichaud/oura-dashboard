@@ -109,6 +109,25 @@ test("unexpected dates, duplicates and invalid durations are rejected without ec
   assert.equal(model.days.get("2025-01-01").note, undefined);
 });
 
+test("matched bounds use the first and last shared readings, even in reverse order or on leap day", () => {
+  const model = load(...[
+    ["2024-12-31", 75], ["2024-03-02", null], ["2024-03-01", 60], ["2024-02-29", 25],
+    ["2024-01-01", 30], ["2023-03-02", 41], ["2023-03-01", 55], ["2023-01-01", null],
+    ["2020-02-29", 45], ["2019-05-01", 85],
+  ].map(([day, hrv]) => example(day, 23858, { hrv })));
+  function span(a, b, key = "hrv", paired = true) {
+    const { selected, earlier } = year.comparison(model, year.describe(model, a, key), b, paired);
+    return [selected, earlier].map(g => [g.from, g.to, g.count]);
+  }
+  const single = [["2024-03-01", "2024-03-01", 1], ["2023-03-01", "2023-03-01", 1]];
+  assert.deepEqual(span(2024, 2023), single);
+  assert.deepEqual(span(2023, 2024), single.toReversed());
+  assert.deepEqual(span(2024, 2023, "sleep")[0], ["2024-01-01", "2024-03-02", 3]);
+  assert.deepEqual(span(2024, 2023, "hrv", false)[0], ["2024-01-01", "2024-12-31", 4]);
+  assert.deepEqual(span(2024, 2020)[0], ["2024-02-29", "2024-02-29", 1]);
+  assert.deepEqual(span(2020, 2019), [[null, null, 0], [null, null, 0]]);
+});
+
 test("pairing drops missing readings from both groups and requires five measured pairs", () => {
   const all = [];
   for (const calendar of [2024, 2025]) {

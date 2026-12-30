@@ -985,7 +985,11 @@ blank when it’s missing, unreadable or disputed. It never estimates it from th
   readings stays in place. If one year has only winter readings, compare the same
   dates in two years using **Choose report year**. Pick the measure above the
   circle and the other year under **Compared with**, then check **Only dates
-  measured in both years**. The report uses its own dates and day settings.
+  measured in both years**. The report uses all days of the week and
+  drops the date and reading filters from Trends. Its date range runs from the first
+  to the last matching date for the measure you choose. The same date can fall on
+  a weekend one year and a weekday the next. For a weekends-only comparison, keep
+  **Sat and Sun** in Trends and check which months are represented.
 * Two counts of 4/7 can have just one night in common. **Date range** shows
   how many nights have both readings, and how many have just one. The cursor
   also shows the overlap for the selected week, month or year when readings differ.

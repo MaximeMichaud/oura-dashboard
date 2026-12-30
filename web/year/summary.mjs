@@ -383,18 +383,29 @@ export const OuraYear = (() => {
         boundary,
         to,
       );
+    } else if (paired) {
+      // Use the same pairs for the medians and the displayed dates. The
+      // calendar is chronological even if the source file was in reverse.
+      const a = [], b = [];
+      for (const { day, row } of data.valid) {
+        const other = model.days.get(baseYear + day.slice(4));
+        if (other?.[key] == null) continue;
+        a.push(other);
+        b.push(row);
+      }
+      const matched = (rows) => select(rows, rows[0]?.day ?? null, rows.at(-1)?.day ?? null);
+      earlier = matched(a);
+      selected = matched(b);
     } else {
       const pick = (y) =>
         model.byYear.get(y).filter((r) => r.day.slice(4) >= first.slice(4) && r.day.slice(4) <= last.slice(4));
-      const common = (list, y) =>
-        paired ? list.filter((r) => model.days.get(y + r.day.slice(4))?.[key] != null) : list;
       const edges = (day) => {
         const date = baseYear + day.slice(4);
         // A nonexistent Feb 29 has no label or substitute in the other year.
         return iso(Date.parse(date)) === date ? date : null;
       };
-      earlier = select(common(pick(baseYear), year), edges(first), edges(last));
-      selected = select(common(pick(year), baseYear), first, last);
+      earlier = select(pick(baseYear), edges(first), edges(last));
+      selected = select(pick(year), first, last);
     }
     return compareGroups(key, earlier, selected);
   }

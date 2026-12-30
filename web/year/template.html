@@ -561,7 +561,8 @@
      <p class="hint" data-fr="De janvier à décembre, chaque barre représente le nombre de nuits retenues dans le mois. Vérifiez les saisons avant de comparer deux années.">From January to December, each bar shows how many nights count that month. Check which seasons you’re comparing.</p>
      <div id="trend-match" hidden>
       <p class="hint" data-fr="Pour comparer les mêmes dates, choisissez une mesure et deux années dans le bilan, puis cochez « Garder les dates mesurées les deux années ».">To compare the same dates, choose a measure and two years in the report, then check “Only dates measured in both years”.</p>
-      <button id="trend-report" class="learn" data-fr="Choisir l’année du bilan">Choose report year</button>
+      <p class="hint" id="trend-report-filters" data-fr="Le bilan ne reprend aucun filtre des tendances. Il inclut tous les jours de la semaine. Une même date peut tomber un jour différent.">The report drops all trend filters and includes every day of the week. The same date can fall on different weekdays.</p>
+      <button id="trend-report" class="learn" aria-describedby="trend-report-filters" data-fr="Choisir l’année du bilan">Choose report year</button>
      </div>
      <ol id="trend-annual"></ol>
     </section>

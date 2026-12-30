@@ -1054,7 +1054,11 @@ Le lecteur ne la déduit jamais de la courbe du pouls.
   l’hiver, comparez les mêmes dates sur deux ans. Cliquez sur **Choisir l’année du
   bilan**, sélectionnez la mesure au-dessus du cercle et l’autre année sous
   **Comparaison avec**, puis cochez **Garder les dates mesurées les deux années**.
-  Le bilan utilise ses propres dates, sans le filtre de jours des tendances.
+  Le bilan inclut tous les jours de la semaine, sans les filtres de dates ni de
+  mesures des tendances. La période indiquée va de la première à la dernière date
+  commune pour la mesure choisie. Un samedi peut devenir un jour de semaine l’année
+  suivante. Pour comparer uniquement les fins de semaine, gardez **Sam et dim**
+  dans Tendances et vérifiez les mois représentés.
 * Deux comptes de 4/7 peuvent n’avoir qu’une nuit en commun. **Période**
   indique combien de nuits ont les deux mesures et combien en ont une seule.
   Quand les relevés diffèrent, le curseur indique aussi le nombre de nuits

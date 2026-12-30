@@ -767,6 +767,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await list.count(), 4);
     assert.match(await list.nth(0).innerText(), /1\/365 dates selected/);
     assert.equal(await page.locator("#trend-axis span").first().innerText(), "2023");
+    assert.equal(await page.getAttribute("#trend-report", "aria-describedby"), "trend-report-filters");
+    assert.match(await page.innerText("#trend-report-filters"), /every day of the week/);
     await page.locator("#trend-report").press("Enter");
     assert.equal(await page.evaluate(() => document.activeElement.id), "year");
     assert.equal(await page.inputValue("#trend-unit"), "year");
