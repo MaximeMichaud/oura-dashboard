@@ -44,13 +44,13 @@
   }
 
   function lookupKey(value) {
-    // Only sleep and daily files support the archive's two-date suffix.
+    // The sleep, daily and workout files support a two-date suffix.
     function validDay(day) {
       const date = new Date(day);
       return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
     }
     const text = value.trim().replace(/^App Data[\\/]/i, "")
-      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
+      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|workout)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
         (full, name, start, end) => start <= end && validDay(start) && validDay(end) ? name + ".csv" : full)
       .replace(/\bheartrate_(?:0|[1-9]\d{0,2})\.csv\b/gi, "heartrate.csv");
     const key = fold(text)

@@ -5,8 +5,8 @@ export const filePaths = { en: "oura-export-files/", fr: "fr/fichiers-export-our
 export function fileGuide({ t, viewer, arrow, sharing }) {
   const title = t("Oura Ring ZIP files and CSV columns explained", "Fichiers du ZIP Oura Ring et colonnes des CSV");
   const description = t(
-    "Find the CSV, column and unit for sleep, HRV, heart rate, steps, scores or tags in an Oura Ring export. See which date to use and open the right tool offline.",
-    "Retrouvez le fichier, la colonne et l’unité du sommeil, de la VFC, du pouls, des pas, des scores ou des tags dans votre ZIP Oura. Vérifiez la date à utiliser.",
+    "Find the CSV, column and unit for sleep, HRV, heart rate, workouts, steps, scores or tags in an Oura Ring export. See which date to use and open the right tool offline.",
+    "Retrouvez le fichier, la colonne et l’unité du sommeil, de la VFC, du pouls, des séances, des pas, des scores ou des tags dans votre ZIP Oura. Vérifiez la date à utiliser.",
   );
   const imageAlt = t("An index of CSV files in an Oura Ring export.", "Répertoire des fichiers CSV d’un export Oura Ring.");
   const support = "https://support.ouraring.com/hc/" + t("en-us", "fr") + "/articles/360025441594";
@@ -130,6 +130,28 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
           "non port wear time"),
       ],
       tools: [daily[0], stepTotals, compareActivity],
+    },
+    {
+      name: "workout", label: t("Workouts by activity", "Entraînements par activité"),
+      alias: "workouts exercise training séances sport",
+      about: t(
+        "Count your runs or look up the dates and lengths of past yoga sessions. The viewer reads only <code>workout.csv</code> for this tool. It skips GPS routes and private labels.",
+        "Comptez vos courses à pied ou retrouvez les dates et durées de vos séances de yoga. Cet outil lit seulement <code>workout.csv</code>. Il ignore les tracés GPS et les noms privés.",
+      ),
+      fields: [
+        day,
+        field("activity", t("Activity type", "Type d’activité"), t(
+          "A type such as <code>cycling</code> or <code>yoga</code>. The downloaded CSV keeps the original code.",
+          "Un type comme <code>cycling</code> ou <code>yoga</code>. Le CSV téléchargé garde le code d’origine.",
+        ), "yoga running cycling walking vélo marche course"),
+        field("start_datetime end_datetime", t("Start and finish", "Début et fin"), t(
+          "Elapsed seconds between these timestamps include any breaks. Keep both UTC offsets, especially when clocks change.",
+          "Le nombre de secondes entre ces deux instants inclut les pauses. Gardez les deux décalages UTC, en particulier au changement d’heure.",
+        ), "duration seconds durée secondes"),
+        id,
+      ],
+      tools: [link("workouts", t("Find my workouts", "Retrouver mes entraînements")),
+        link("heart-rate-csv", t("Check pulse by time", "Voir le pouls par heure"))],
     },
     {
       name: "heartrate", label: t("Heart rate by time", "Pouls horodaté"), alias: "heartrate_0.csv fréquence cardiaque",

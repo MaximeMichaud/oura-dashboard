@@ -16,6 +16,7 @@ const files = {
   "dailyactivity.csv": "day;steps;score\n2026-12-31;12567;85\n2027-01-01;4987;76",
   "dailysleep.csv": "day,score\n2027-01-01,92",
   "dailyreadiness.csv": "day,score\n2027-01-01,81",
+  "workout.csv": "day,activity,start_datetime,end_datetime\n2026-12-31,yoga,2026-12-31T23:30:00-05:00,2027-01-01T00:30:00-05:00",
   "heartrate.csv": "timestamp,bpm,source\n2026-12-31T23:45:00Z,66,awake",
   "tag.csv": 'day,tags\n2026-12-30,"[""00000000-0000-4000-8000-000000000001""]"',
   "customtagtype.csv": "id,name\n00000000-0000-4000-8000-000000000001,PrivateLabel",
@@ -24,7 +25,7 @@ const files = {
 
 async function csv(page, button) {
   const [download] = await Promise.all([page.waitForEvent("download"), page.click(button)]);
-  const [keys, ...lines] = (await readFile(await download.path(), "utf8")).trim().split("\n");
+  const [keys, ...lines] = (await readFile(await download.path(), "utf8")).trim().split(/\r?\n/);
   return lines.map(line => {
     const values = line.split(",");
     return Object.fromEntries(keys.split(",").map((key, i) => [key, values[i]]));
@@ -46,7 +47,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await plain.goto(url.href);
       assert.ok(await plain.isHidden("#field-search"));
       assert.deepEqual((await plain.locator(".export-file h2").allTextContents()).sort(), Object.keys(files).sort());
-      assert.equal(await plain.locator("#file-index a").count(), 8);
+      assert.equal(await plain.locator("#file-index a").count(), 9);
       await page.goto(url.href);
       const input = page.locator("#field-name");
       const results = page.locator("#field-matches a");
@@ -58,6 +59,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await lookup("average_heart_rate", ["sleepmodel-average_heart_rate"]);
       await lookup("time_in_bed", ["sleepmodel-time_in_bed"]);
       await lookup("App Data/heartrate_9.CSV", ["heartrate"]);
+      await lookup("App Data/WORKOUT_2026-01-01_2027-01-01.csv", ["workout"]);
+      await lookup("workout.csv end_datetime", ["workout-start_datetime"]);
+      await lookup("workout_2026-02-29_2026-12-31.csv", []);
       await lookup("App Data\\dailyreadiness.csv", ["dailyreadiness"]);
       await lookup("heartrate_010.csv", []);
       await lookup("tag_2026-01-01_2026-12-31.csv", []);
@@ -89,6 +93,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["rem_sleep_duration", "sleepmodel", "sleep-stages"],
         ["pas", "dailyactivity", "step-totals"],
         ["source", "heartrate", "heart-rate-csv"],
+        ["start_datetime", "workout", "workouts"],
         ["tag_type_code", "enhancedtag", "tag-dates"],
       ]) {
         await input.fill(column);
@@ -159,6 +164,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.selectOption("#days-format", "csv");
     const days = await csv(page, "#days-save");
     assert.deepEqual(days.map(row => [row.day, row.steps]), [["2026-12-31", "12567"], ["2027-01-01", "4987"]]);
+    await page.keyboard.press("Escape");
+    await page.click("#tools");
+    await page.click('#tools-list [data-tool="workouts"]');
+    await page.click("#workouts-reuse");
+    const sessions = await csv(page, "#workouts-csv");
+    assert.deepEqual(sessions, [{ day: "2026-12-31", activity: "yoga", duration_seconds: "3600" }]);
     await page.keyboard.press("Escape");
   });
 }
