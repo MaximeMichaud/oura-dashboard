@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jLi8B2Eos266PxUoXC1pzdBJFQoJncJwRCaHBS05vmk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QUTRdDUv7v4tOcZdR8xvh+yGeTsqLI94s+p488kiPyQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5158,6 +5158,7 @@ th {
 }
 #crowns-scores th span + span { display: none; }
 #crowns-scores small { color: var(--sub); }
+#crowns-scores th small { display: block; margin-top: .15rem; font-weight: 400; font-size: .78rem; }
 #crowns-scores tr > :nth-child(2) { --tint: #8debd5; }
 #crowns-scores tr > :nth-child(3) { --tint: #b5afff; }
 #crowns-scores tr > :nth-child(4) { --tint: #ffd190; }
@@ -7230,10 +7231,11 @@ SOFTWARE.
     </select></label>
     <button class="secondary" id="crowns-save-periods"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Médianes en CSV">Medians CSV</span></button>
    </div>
+   <label class="daily-option csv-option"><input type="checkbox" id="crowns-comma" autocomplete="off"><span data-fr="Médianes en CSV avec virgule décimale (85,5) et point-virgule entre les colonnes">Medians CSV with decimal commas (85,5) and semicolons between columns</span></label>
    <label class="score-same" id="crowns-history-option" hidden><input type="checkbox" id="crowns-history" autocomplete="off"><span data-fr="Toutes les années dans ce tableau">All years in this table</span></label>
    <label class="score-same"><input type="checkbox" id="crowns-common" autocomplete="off"><span data-fr="Garder seulement les jours avec les trois scores">Only use days with all three scores</span></label>
    <p id="crowns-count" role="status"></p>
-   <p class="hint" id="crowns-how"><span data-fr="La barre indique le score médian sur 100. En dessous, les jours retenus sur les jours de la période. Un tiret indique qu’aucun score n’est retenu.">Each bar shows the median score out of 100. Below it, see the days used out of all days in the period. A dash means no scores qualified.</span> <span id="crowns-period-note"></span></p>
+   <p class="hint" id="crowns-how"><span data-fr="Médianes sur 100, avec le nombre de jours retenus sur la période. « En commun » compte les jours avec les trois scores si les dates diffèrent. Un tiret indique un score absent.">Median scores out of 100, with days used out of all days. If dates differ, “shared” counts days with all three scores. A dash means no scores qualified.</span> <span id="crowns-period-note"></span></p>
    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="crowns-heading">
     <table id="crowns-scores" aria-labelledby="crowns-heading" aria-describedby="crowns-how">
      <thead><tr><th scope="col"></th><th scope="col" data-fr="Sommeil">Sleep</th><th scope="col" data-fr="Prépa&shy;ration">Readi&shy;ness</th><th scope="col" data-fr="Activité">Activity</th></tr></thead>
@@ -11171,12 +11173,12 @@ const CrownCounts = (() => {
   return groups;
  }
 
- function periodCSV(groups, matched) {
-  const lines = ["from,to,calendar_days,days_with_all_three,basis,sleep_score_median,sleep_days," +
-   "readiness_score_median,readiness_days,activity_score_median,activity_days"];
+ function periodCSV(groups, matched, line = cells => cells.join(",")) {
+  const lines = [line(["from", "to", "calendar_days", "days_with_all_three", "basis",
+   "sleep_score_median", "sleep_days", "readiness_score_median", "readiness_days", "activity_score_median", "activity_days"])];
   for (const g of groups)
-   lines.push([g.from, g.to, g.dates, g.common, matched ? "all_three" : "available",
-    ...g.values.flatMap((score, i) => [score, g.counts[i]])].join(","));
+   lines.push(line([g.from, g.to, g.dates, g.common, matched ? "all_three" : "available",
+    ...g.values.flatMap((score, i) => [score, g.counts[i]])]));
   return lines.join("\n") + "\n";
  }
 
@@ -11336,6 +11338,11 @@ const crownPicker = ({ el, node, t, download, format, address }) => {
     th.setAttribute("aria-label", label);
     th.replaceChildren(node("span", label), node("span", fmt.labels[m] + suffix));
    }
+   if (!same && g.counts.every(Boolean) && g.counts.some(n => n !== g.common)) {
+    const days = t(g.common === 1 ? " day" : " days", g.common < 2 ? " jour" : " jours");
+    th.append(node("small", g.common + t(" shared", " en commun")));
+    th.setAttribute("aria-label", label + " · " + g.common + days + t(" with all three scores", " avec les trois scores"));
+   }
    th.scope = "row";
    tr.append(th);
    g.values.forEach((score, i) => {
@@ -11356,7 +11363,9 @@ const crownPicker = ({ el, node, t, download, format, address }) => {
  unitPick.onchange = common.onchange = history.onchange = renderPeriods;
  get("save-periods").onclick = () => {
   if (!groups || get("save-periods").disabled) return;
-  download(new Blob([CrownCounts.periodCSV(groups, common.checked)], { type: "text/csv;charset=utf-8" }),
+  const comma = get("comma").checked;
+  const csv = CrownCounts.periodCSV(groups, common.checked, cells => NightRelations.csvLine(cells, comma));
+  download(new Blob([csv], { type: "text/csv;charset=utf-8" }),
    "oura-scores-" + unitPick.value + "-" + (history.checked ? "all" : result.year) + (common.checked ? "-all_three" : "") + ".csv");
  };
 
@@ -11459,7 +11468,7 @@ const crownPicker = ({ el, node, t, download, format, address }) => {
  function clear() {
   report = result = groups = null;
   unitPick.value = "month";
-  common.checked = history.checked = false;
+  get("comma").checked = common.checked = history.checked = false;
   get("count").replaceChildren();
   table.tHead.rows[0].cells[0].replaceChildren();
   table.tBodies[0].replaceChildren();
