@@ -280,6 +280,22 @@ export const ToolSearch = (() => {
   }
 
   // The spreadsheet shows totals across years without a download.
+  // In French, "pas" may just be a negation. Look for a count or the
+  // name of a measure, not "je ne dors pas" or "pas de sommeil".
+  const activityWords = new Set(words(
+    "compare comparer versus vs correlate correlation lien matter affect longer more better less after if " +
+    "pas steps step count walk walking marche marcher plus davantage mieux si apres veille active actives calories kcal activity burn " +
+    "sleep sleeping slept asleep sommeil dors dormir dormi deep profond paradoxal rem light leger hrv vfc " +
+    "nuit nuits night nights jour jours day days daily that same"
+  ));
+  function activityPair(text, tokens) {
+    if (!/\b(sleep|sleeping|slept|asleep|sommeil|dors|dormir|dormi|rem|hrv|vfc)\b/.test(text) ||
+        !tokens.every(word => activityWords.has(word))) return;
+    const steps = /\b(steps?|walk(?:ing)? more|(?:mes|les|de) pas|pas (?:et|vs|versus|par jour)|marcher? (?:plus|davantage))\b/.test(text);
+    const burn = /\b(active calories|calories actives|activity burn|kcal)\b/.test(text);
+    if (steps !== burn) return steps ? "steps" : "burn";
+  }
+
   function sleepRange(query, text) {
     const other = query.replace(/\b(?:7|30) (?:days|(?:derniers )?jours)\b/gi, " ");
     if (/[\d_:]|\.[\p{L}\p{N}]/u.test(other)) return false;
@@ -325,8 +341,11 @@ export const ToolSearch = (() => {
     if (tokens.length === 1 && tokens[0] === "iphone" && text !== "iphone") hint = true;
     const definition = /\b(?:what is (?:heart rate variability|hrv)|que (?:veut dire|signifie) (?:la )?(?:variabilite cardiaque|vfc))\b/.test(text);
     if (definition) tokens = [];
+    const activity = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && activityPair(text, tokens);
+    const missingActivity = activity && available && !available.includes(activity);
     const rank = (mode, tool, alternate) => original.map(({ section, items }) => {
       const rows = items.map(item => {
+        if (missingActivity) return { item, points: -1 };
         if (tool) {
           const key = item.dataset.tool;
           return { item, points: key === tool ? 2 : key === alternate ? 1 : -1 };
@@ -354,14 +373,16 @@ export const ToolSearch = (() => {
     const file = w => /^(csv|excel|spreadsheet|tableur|export|exporter|download|telecharger)$/.test(w);
     const tagCsv = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && tokens.some(tag) && tokens.some(file) &&
       tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers)$/.test(w));
-    if (timed || range || mean || watchEntry || years || monthPair || tagCsv) hint = true;
+    if (timed || range || mean || watchEntry || years || monthPair || tagCsv || activity) hint = true;
     let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : mean ? rank("partial", "totals") : years ? rank("partial", "years")
-      : monthPair ? rank("partial", "dates") : tagCsv ? rank("partial", "tags") : rank("all");
+      : monthPair ? rank("partial", "dates") : tagCsv ? rank("partial", "tags")
+      : activity ? rank("partial", "measures", "trends") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
-    if (suggested) {
+    if (missingActivity) homeTool = "measures";
+    else if (suggested) {
       ranked = rank("spelling");
       const general = /\b(should|doit|devrait|veut dire|signifie|definition|conseillee?|what is a good|is it normal)\b/.test(text);
       if (ranked[0]?.best < 0 && text.includes(" ") && !general) {
@@ -397,7 +418,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (years || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, homeTool, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, homeTool, activity, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

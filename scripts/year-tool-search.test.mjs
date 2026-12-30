@@ -88,6 +88,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await query("Can I do this from my iPhone?", "apple");
       await query("Je dors-tu mieux la fin de semaine ?", "trends");
       await query("Nuits manquantes", "coverage");
+      for (const question of ["Steps and sleep", "Do I sleep longer after walking more?", "Does my step count matter for deep sleep?",
+        "Activity burn vs REM sleep", "Je dors plus si je marche plus ?", "Plus de pas, plus de sommeil",
+        "Quel lien entre mes calories actives et ma VFC ?", "Les pas et le sommeil"]) {
+        await query(question, "measures");
+        assert.match(await notice.innerText(), /scores/i);
+        assert.deepEqual(await results(page), ["measures", "trends"]);
+      }
       await query("My steps and sleep on one card", "days");
       await query("Une carte avec mon sommeil et mes pas", "days");
       await query("Share my Oura totals", "days");
@@ -146,6 +153,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       for (const [q, id] of [
         ["Je viens de recevoir mon ZIP, par où commencer ?", "coverage"],
         ["Je n’ai pas de fichier, j’ai tout sur papier", "enter"],
+        ["Steps and sleep", "measures"], ["Calories actives et sommeil paradoxal", "measures"],
         ["I want to load a backup file", "reopen"],
         ["Mes nuits manquantes", "coverage"],
         ["Where do I get my ZIP?", "export"],
@@ -153,6 +161,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.fill(q);
         assert.deepEqual(await results(page), []);
         assert.ok(await link.isVisible(), q);
+        if (id === "measures") {
+          assert.match(await notice.innerText(), q.includes("Calories") ? /calories/i : /steps|pas/i);
+          assert.equal(await page.inputValue("#date"), "2026-12-31");
+        }
         assert.equal(await link.getAttribute("href"), publicSite + destinations.get(id));
         assert.equal(await link.getAttribute("target"), "_blank");
         assert.match(await link.getAttribute("rel"), /\bnoreferrer\b/);

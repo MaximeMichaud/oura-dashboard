@@ -2114,14 +2114,28 @@ action("check-help", () => {
 // report's selected dates, file name or private URL.
 const toolFilter = el("tool-filter");
 let toolGroups = [];
+function activityHint(key, missing) {
+  const calories = key === "burn";
+  const lead = missing
+    ? calories ? t("No active calorie readings in this report. In a new tab, ", "Les calories actives manquent dans ce bilan. Dans un nouvel onglet, ")
+               : t("No step counts in this report. In a new tab, ", "Le nombre de pas manque dans ce bilan. Dans un nouvel onglet, ")
+    : t("Suggestion · ", "Suggestion · ");
+  return lead + (missing ? t("select ", "cochez ") : t("Select ", "Cochez ")) +
+    (calories ? t("scores and steps, then active calories", "les scores et les pas, puis les calories actives")
+              : t("scores and steps", "les scores et les pas")) +
+    t(" before opening your Oura ZIP.", " avant d’ouvrir votre ZIP Oura.");
+}
+
 function filterTools() {
   const query = toolFilter.value.trim();
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, activity, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
-  put("tool-count", !query ? "" : !matches.length
+  put("tool-count", !query ? "" : activity && (!model || homeTool)
+    ? activityHint(activity, !!model)
+    : !matches.length
     ? model && homeTool
       ? t("That tool is on the home screen. You can keep your report open here.",
           "Cet outil se trouve sur l’accueil. Vous pouvez garder votre bilan ouvert ici.")
