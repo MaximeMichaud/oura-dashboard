@@ -47,7 +47,7 @@ If the viewer helps, **star this repository** to find it again when your next ex
 link to the empty tool. Keep your HTML report private.*
 
 <details>
-<summary>Oura ZIP, Trends CSV, Apple Watch and Garmin</summary>
+<summary>Oura ZIP, Trends CSV, Apple Watch, Garmin and Android watches</summary>
 
 Sign in to [Oura Membership Hub](https://membership.ouraring.com/) and choose **Export data** →
 **Request your data**. [Oura can take up to ten days to prepare it](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data).
@@ -75,6 +75,10 @@ on your device. Times can differ from the Oura app.
 for one night or a week by hand. For more dates, [open Oura first](https://maximemichaud.github.io/oura-dashboard/#compare-devices)
 and add [Garmin Connect sleep files](docs/sleep-year.md#compare-oura-ring-and-garmin-connect) (beta).
 This beta compares time asleep on shared dates and explains which nights it skipped.
+
+**Galaxy Watch, Pixel Watch or Fitbit?** [Compare your watch with Oura](https://maximemichaud.github.io/oura-dashboard/#compare-devices)
+by entering time asleep from the two apps. One shared night gives you the difference.
+Five give you the median gap. You can also [start with your Oura ZIP](docs/sleep-year.md#compare-two-sources).
 
 </details>
 

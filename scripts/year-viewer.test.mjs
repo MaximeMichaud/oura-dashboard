@@ -1664,6 +1664,118 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("a watch can be entered across New Year, corrected and discarded without changing source A", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(5000);
+      try {
+        await tab.setViewportSize({ width: 320, height: 568 });
+        const guard = () => tab.evaluate(() => !dispatchEvent(new Event("beforeunload", { cancelable: true })));
+        const boxes = tab.locator("#quick-rows input");
+        const dates = tab.locator("#quick-rows time");
+        const paste = (text) => boxes.first().evaluate((field, raw) => {
+          const event = new Event("paste", { bubbles: true, cancelable: true });
+          Object.defineProperty(event, "clipboardData", { value: { getData: () => raw } });
+          field.dispatchEvent(event);
+        }, text);
+        await tab.goto(viewer.href + "#compare-devices");
+        const rows = ["2024-02-29", "2025-12-29", "2025-12-30", "2025-12-31", "2026-01-02", "2026-01-03", "2026-01-04"];
+        await tab.setInputFiles("#picker", {
+          name: "sleepmodel.csv", mimeType: "text/csv",
+          buffer: Buffer.from("day;type;total_sleep_duration\n" + rows.map(d => d + ";long_sleep;25200").join("\n")),
+        });
+        await tab.click("#source-enter");
+        assert.equal(await tab.inputValue("#quick-end"), "2026-01-04");
+        assert.match(await dates.first().innerText(), /A · 7:00:00/);
+        assert.match(await dates.nth(3).innerText(), /A · –/);
+        assert.equal(await guard(), false);
+        await paste(["2026-01-04\t7:02", "2026-01-03\t7:05", "2026-01-02\t7:03",
+          "2026-01-01\t7:37", "2025-12-30\t6:59", "2025-12-29\t7:12"].join("\n"));
+        await tab.click("#review-add");
+        assert.equal(await guard(), true);
+        assert.match(await tab.textContent("#quick-count"), /5\/6/);
+        await tab.click("#quick-view");
+        await tab.waitForSelector("#source-revise");
+        assert.equal(await guard(), true);
+        assert.equal(await tab.inputValue("#source-period"), "entered");
+        assert.equal(await tab.locator("#source-rows tr").count(), 7);
+        assert.match(await tab.innerText("#source-counts"), /Shared dates · 5.*A only · 1.*B only · 1/);
+        assert.equal(await tab.locator("#source-stats b").first().innerText(), "+3 min");
+        assert.ok(await tab.isHidden("#source-measure"));
+        await tab.selectOption("#source-period", "-1");
+        assert.equal(await tab.locator("#source-rows tr").count(), 4);
+        await tab.click("#source-revise");
+        await boxes.first().fill("9");
+        await tab.keyboard.press("Escape");
+        await tab.click("#discard-confirm");
+        await tab.click("#source-revise");
+        assert.equal(await boxes.first().inputValue(), "7");
+        await boxes.nth(1).fill("04");
+        await tab.click("#quick-view");
+        assert.equal(await tab.inputValue("#source-period"), "entered");
+        const csv = await getDownload(tab, "#source-download", root);
+        assert.deepEqual(csv.bytes.toString().trimEnd().split("\n").slice(1), [
+          "2025-12-29,25200,25920,720", "2025-12-30,25200,25140,-60", "2025-12-31,25200,,",
+          "2026-01-01,,27420,", "2026-01-02,25200,25380,180", "2026-01-03,25200,25500,300",
+          "2026-01-04,25200,25440,240",
+        ]);
+        await tab.click("#export");
+        assert.ok(await tab.isVisible("#save-primary"));
+        const report = await getDownload(tab, "#save-report", root);
+        const payload = JSON.parse(Buffer.from(report.bytes.toString().match(privateTemplate)[1], "base64"));
+        assert.deepEqual(payload.nights.map(n => [n.day, n.sleep]), rows.map(day => [day, 25200]));
+        await tab.click("#clear");
+        await tab.click("#discard-keep");
+        await tab.click("#source-remove");
+        await tab.click("#discard-confirm");
+        assert.equal(await guard(), false);
+        assert.equal(await tab.evaluate(() => document.activeElement.id), "source-enter");
+        await tab.click("#source-enter");
+        assert.equal(await boxes.first().inputValue(), "");
+        await tab.keyboard.press("Escape");
+        await tab.click("#clear");
+        await tab.waitForSelector("#quick-start");
+        assert.equal(await tab.locator("#source-rows tr").count(), 0);
+      } finally {
+        await tab.close();
+      }
+    });
+
+    await t.test("two handwritten sources stay independent without either export", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(5000);
+      try {
+        await tab.clock.setFixedTime(new Date("2026-12-30T13:00:00Z"));
+        await tab.goto(viewer.href + "?lang=fr#compare-devices");
+        const boxes = tab.locator("#quick-rows input");
+        const write = async value => {
+          await boxes.first().fill(value);
+          await boxes.nth(1).fill("05");
+          await tab.click("#quick-view");
+        };
+        await tab.click("#quick-start");
+        await write("7");
+        await tab.click("#source-enter");
+        assert.equal(await boxes.first().inputValue(), "");
+        await write("6");
+        assert.match(await tab.innerText("#source-rows"), /−60 min/);
+        await tab.click("#quick-edit");
+        assert.equal(await tab.innerText("#quick-title"), "Vos nuits");
+        assert.equal(await boxes.first().inputValue(), "7");
+        await write("8");
+        assert.match(await tab.innerText("#source-rows"), /−120 min/);
+        await tab.click("#source-revise");
+        assert.equal(await boxes.first().inputValue(), "6");
+        await tab.keyboard.press("Escape");
+        await tab.click("#clear");
+        await tab.click("#discard-confirm");
+        await tab.click("#quick-start");
+        assert.equal(await boxes.first().inputValue(), "");
+        assert.equal(await tab.isHidden("#quick-watch-note"), true);
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("direct links explain how to get an export and never choose a file", async () => {
       await page.goto(viewer.href + "#oura-export");
       await page.waitForSelector("#help-dialog");

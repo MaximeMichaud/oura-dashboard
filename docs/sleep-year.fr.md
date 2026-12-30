@@ -517,11 +517,20 @@ Si Santé indique uniquement le temps au lit, utilisez votre export Oura.
 ## Comparer deux sources
 
 **Votre bague et votre montre mesurent-elles la même durée de sommeil les nuits où vous portez les deux ?**
-Pour [comparer une nuit](https://maximemichaud.github.io/oura-dashboard/fr/oura-et-apple-watch/),
-saisissez les durées des deux applis. Pour plusieurs nuits, ouvrez le ZIP ou le CSV d’Oura,
-puis dépliez **Comparer avec un autre appareil**.
-Ce bilan est la source A. Si vous dormez le jour ou voyagez, vérifiez la [date utilisée par Oura](#la-date-de-sommeil-oura).
-Choisissez comment ajouter la source B.
+[Comparez les mêmes nuits](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-devices).
+Ouvrez le ZIP ou le CSV d’Oura, ou choisissez **Saisir une nuit** pour recopier les durées de la bague.
+Ce bilan est la source A. Sous **Comparer avec un autre appareil**, ajoutez la montre comme source B.
+Si vous dormez le jour ou voyagez, vérifiez la [date utilisée par Oura](#la-date-de-sommeil-oura).
+
+* **Saisir les nuits de ma montre** convient à une Galaxy Watch, une Pixel Watch, un Fitbit
+  ou toute montre qui indique le temps de sommeil. À la date du réveil, recopiez la durée du
+  sommeil principal, hors siestes et éveil. Soustraire les heures du coucher et du lever peut
+  fausser la durée d’une heure lors du changement d’heure.
+  Si [Oura se synchronise avec Health Connect](https://support.ouraring.com/hc/en-us/articles/10786105824531-Health-Connect-by-Android-Integration),
+  vérifiez que la mesure affichée dans l’autre appli vient de la montre. Le lecteur ne lit
+  pas les archives de Samsung Health, Google Takeout ou Health Connect.
+  Choisissez **Comparer** pour voir l’écart par date commune. **Ajouter ou corriger les nuits
+  de ma montre** permet de modifier B ou de changer de semaine sans perdre les premières saisies.
 
 * **Choisir dans Apple Santé** permet de sélectionner votre montre dans le ZIP ou le XML Santé.
   Si vous sélectionnez Oura, vous risquez de comparer deux copies des mêmes mesures.
@@ -562,7 +571,11 @@ virgule, utilisez `2027-01-02,"430,5"` ou `2027-01-02,430.5`. Le lecteur arrondi
 la seconde près. Un même fichier peut couvrir plusieurs années, dans la limite de 20 000 dates
 et de 1 Mio. Pour une période plus longue, le modèle se limite à l’année choisie.
 
-La comparaison reprend d’abord l’année choisie en haut du bilan. Sélectionnez un mois pour
+Pour une montre saisie à la main, **Toute la période saisie** va de la première à la dernière
+date de B, même si des nuits manquent ou que la semaine chevauche deux années. Gardez ce réglage
+pour enregistrer toutes les nuits de B dans le CSV des écarts. Le bilan HTML privé garde seulement A.
+
+Pour un fichier, la comparaison reprend d’abord l’année choisie en haut du bilan. Sélectionnez un mois pour
 limiter la période ou **Toutes les années** pour inclure toutes les dates des deux appareils. Quatre dates communes
 en décembre et quatre en janvier donnent alors une médiane sur huit paires. Si la montre couvre
 une année absente de l’historique de la bague, ses nuits figurent dans **B seulement**.

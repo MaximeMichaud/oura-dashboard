@@ -1,5 +1,5 @@
 // Source B exists only for this comparison. The report, poster and saved HTML use A.
-export const SourceView = ({ el, put, node, t, download, choose, requested }) => {
+export const SourceView = ({ el, put, node, t, download, choose, requested, enter, discard, guardChanges }) => {
   const panel = el("source-comparison");
   const period = el("source-period");
   const metric = el("source-measure");
@@ -27,7 +27,10 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
     panel.scrollIntoView({ block: "start" });
   }
 
+  const entered = () => second?.device === "manual";
+
   function origin(device) {
+    if (device === "manual") return t("Watch entered by hand", "Montre saisie à la main");
     if (device === "garmin") return "Garmin Connect";
     if (device === "csv") return t("Device CSV", "CSV de l’appareil");
     if (device === "ring") return t("Oura in Apple Health", "Oura dans Apple Santé");
@@ -63,8 +66,8 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
       const b = span(second.nights.map((n) => n.day).sort());
       return (
         t(
-          "No shared dates in these files. Check the wake dates for both devices.",
-          "Aucune date commune dans ces fichiers. Vérifiez les dates de réveil des deux appareils.",
+          "No shared dates. Check the wake dates for both devices.",
+          "Aucune date commune. Vérifiez les dates de réveil des deux appareils.",
         ) +
         " A · " +
         a +
@@ -72,10 +75,10 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
         b
       );
     }
-    if (second.device === "csv" && paired >= 5 && rows.every((r) => r.diff == null || r.diff === 0))
+    if ((entered() || second.device === "csv") && paired >= 5 && rows.every((r) => r.diff == null || r.diff === 0))
       return t(
-        "Every shared date here has an identical duration. Check that the CSV comes from a different device.",
-        "Toutes les durées communes sont identiques ici. Vérifiez que le CSV vient d’un autre appareil.",
+        "Every shared date here has an identical duration. Check that B comes from a different device.",
+        "Toutes les durées communes sont identiques ici. Vérifiez que B vient d’un autre appareil.",
       );
     return "";
   }
@@ -148,12 +151,15 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
     result = null;
     if (!second || !panel.open) return plot(null);
 
-    const all = period.value === "all";
-    const first = all ? [...current.days.values()] : current.byYear.get(year);
+    const range = period.value === "entered";
+    const all = range || period.value === "all";
+    let first = all ? [...current.days.values()] : current.byYear.get(year);
+    // Manual entries are in date order. Include holes and let a week cross New Year.
+    if (range) first = first.filter(n => n.day >= second.nights[0].day && n.day <= second.nights.at(-1).day);
     const key = metric.value;
     result = SourceDifferences.compare(first, second.nights, all ? "all" : year, all ? -1 : Number(period.value), key);
     el("source-stage").hidden = key === "sleep";
-    const healthB = second.device !== "csv" && second.device !== "garmin";
+    const healthB = !entered() && second.device !== "csv" && second.device !== "garmin";
     const notes = [current.apple, healthB ? second : null].map((meta, i) => {
       if (!meta) return "";
       const note = [healthSkipped(i ? second.skipped : current.skipped, t), healthQuality(meta, t)]
@@ -190,7 +196,8 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
     put(
       "source-subtitle",
       label(key) + " · " +
-        (period.value === "-1" ? year : period.selectedOptions[0].textContent) + (precise ? " · h:mm:ss" : ""),
+        (range ? fmt.span(second.nights[0].day, second.nights.at(-1).day, true)
+          : period.value === "-1" ? year : period.selectedOptions[0].textContent) + (precise ? " · h:mm:ss" : ""),
     );
     const duration = (n) => {
       if (!precise || n == null) return fmt.value("sleep", n);
@@ -311,6 +318,7 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
       ? t("See differences between both sources", "Voir les écarts entre les deux sources")
       : t("Add another device", "Ajouter un autre appareil"));
     el("source-intro").hidden = !!second;
+    el("source-transient").hidden = !entered();
     put(
       "source-title",
       second
@@ -331,6 +339,7 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
       metric.hidden = metric.options.length < 2;
       Object.assign(second, sharedDates(primary, second.nights));
       period.replaceChildren(
+        ...(entered() ? [new Option(t("Full entry period", "Toute la période saisie"), "entered")] : []),
         new Option(t("All of ", "Année ") + year, "-1"),
         ...fmt.months.map((name, i) => new Option(name + " " + year, String(i))),
       );
@@ -367,6 +376,8 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
       skipped: device === "garmin" ? 0 : skipped,
     };
     update(current, year, fmt);
+    if (entered()) period.value = "entered";
+    guardChanges();
     show();
     paint();
   }
@@ -375,6 +386,7 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
     second = null;
     panel.open = false;
     update(null, null, null);
+    guardChanges();
   }
   function garminReason(key) {
     switch (key) {
@@ -431,7 +443,7 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
   }
 
   function setBusy(busy, garmin = false) {
-    pick.disabled = el("source-add").disabled = el("garmin-open").disabled = busy;
+    pick.disabled = el("source-enter").disabled = el("source-add").disabled = el("garmin-open").disabled = busy;
     el("garmin-progress").hidden = !busy || !garmin;
   }
 
@@ -497,21 +509,32 @@ export const SourceView = ({ el, put, node, t, download, choose, requested }) =>
     resetInput();
     choose();
   };
+  el("source-enter").onclick = el("source-revise").onclick = () => {
+    if (!current || current.demo || reading || (second && !entered())) return;
+    const draft = second && { days: new Map(second.nights.map(n => [n.day, n])) };
+    enter(draft, {
+      primary: current,
+      through: current.byYear.get(year).map(n => n.day).sort().at(-1),
+      commit: nights => add({ device: "manual", nights }),
+    });
+  };
   el("source-jump").onclick = show;
   el("source-download").onclick = () => {
     if (!result?.rows.length) return;
     const file = new Blob([SourceDifferences.csv(result)], { type: "text/csv;charset=utf-8" });
     const month = Number(period.value);
     const suffix = month >= 0 ? "-" + String(month + 1).padStart(2, "0") : "";
-    const scope = period.value === "all" ? "all" : year + suffix;
+    const scope = period.value === "entered" ? "entered" : period.value === "all" ? "all" : year + suffix;
     download(file, "oura-" + result.measure + "-differences-" + scope + ".csv");
   };
-  el("source-remove").onclick = () => {
-    const retry = second?.garmin ? "garmin-open" : second?.device === "csv" ? "device-open" : "source-add";
+  function remove() {
+    const retry = entered() ? "source-enter" : second?.garmin ? "garmin-open" : second?.device === "csv" ? "device-open" : "source-add";
     second = null;
     update(current, year, fmt);
     if (panel.hidden) panel.open = false;
+    guardChanges();
     el(panel.hidden ? "clear" : retry).focus();
-  };
-  return { add, update, clear };
+  }
+  el("source-remove").onclick = () => entered() ? discard(remove) : remove();
+  return { add, update, clear, entered };
 };

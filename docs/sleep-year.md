@@ -486,10 +486,19 @@ CDA summary. If Health has only time in bed, use the Oura export instead.
 ## Compare two sources
 
 **How far apart are your ring and watch on nights you wore both?**
-[Check a single night](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/) by
-entering durations from the two apps. For more nights, open your Oura ZIP or CSV,
-then expand **Compare with another device**. Your report is A. Check the [date used by Oura](#which-day-does-oura-use)
-if you sleep during the day or travel. Choose how to add B.
+[Compare the same nights](https://maximemichaud.github.io/oura-dashboard/#compare-devices).
+Open the Oura ZIP or CSV, or choose **Enter a night** to type the ring's readings.
+Your report is A. Under **Compare with another device**, add your watch as B.
+Check the [date used by Oura](#which-day-does-oura-use) if you sleep during the day or travel.
+
+* **Enter nights from my watch** works with a Galaxy Watch, Pixel Watch, Fitbit or any
+  watch that shows time asleep. Use the main sleep on the wake date. Leave out naps and
+  awake time. Subtracting clock times can be off by an hour when the clocks change.
+  If you [sync Oura with Health Connect](https://support.ouraring.com/hc/en-us/articles/10786105824531-Health-Connect-by-Android-Integration),
+  check that the reading in the other app came from the watch. The viewer cannot open
+  Samsung Health, Google Takeout or Health Connect archives.
+  Choose **Compare** for the gap on each shared date. **Add or edit watch nights**
+  lets you correct B or change weeks without losing earlier entries.
 
 * **Choose from Apple Health** lets you pick your watch from the Health ZIP or XML.
   Selecting Oura again could compare your ring with a copy of its own readings.
@@ -528,7 +537,11 @@ With a decimal comma, use `2027-01-02;430,5` with a semicolon header or `2027-01
 with a comma header. The viewer rounds minutes to the nearest second. The file can hold several
 years, up to 20,000 dates and 1 MiB. For a longer span the template lists just the selected year.
 
-The comparison starts with the year above. Choose a month to narrow it down or **All years**
+When you enter watch nights by hand, the comparison starts on **Full entry period**, from the first through the last
+date you entered for B, including gaps and dates across New Year. Save the differences CSV
+on that setting to keep all of B. The private HTML report keeps only A.
+
+For a file, the comparison starts with the year above. Choose a month to narrow it down or **All years**
 to include every date from either device. Four shared dates in December and four in January
 then give you one median across eight pairs. If the watch has dates in a year missing from
 the ring, they appear under **B only**. The circle stays on the year you chose above.

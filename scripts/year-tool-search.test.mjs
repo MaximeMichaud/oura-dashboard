@@ -58,7 +58,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         "Que veut dire la variabilité cardiaque ?", "Le café empêche-t-il de dormir ?", "What is heart rate variability?",
         "send flowers to my sister", "effacer une tache de vin", "Best brunch on Sundays?",
         "average monthly expenses", "What is a good monthly sleep average?", "moyenne de sommeil conseillée pour un bébé",
-        "Il manque du lait dans le frigo", "missing cat poster"]) {
+        "Il manque du lait dans le frigo", "missing cat poster", "Pixel Watch battery", "charger ma Galaxy Watch"]) {
         await input.fill(q);
         assert.deepEqual(await results(page), [], q);
         assert.ok(await link.isHidden());
@@ -69,6 +69,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       for (const q of ["monthly average", "durée moyenne de sommeil chaque mois", "average hours slept each month"]) {
         await query(q, "totals");
         assert.match(await notice.innerText(), /Monthly averages|Moyennes mensuelles/);
+      }
+      for (const q of ["Galaxy Watch", "compare Fitbit with Oura", "sommeil Pixel Watch 3", "Samsung Health"]) {
+        await query(q, "source");
+        assert.match(await notice.innerText(), /by hand|à la main/);
       }
       await query("average sleep each year", "totals");
       assert.match(await notice.innerText(), /Report year|Année du bilan/);

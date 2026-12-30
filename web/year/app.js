@@ -973,7 +973,7 @@ function needsCopy() {
   return !el("manual-unsaved").hidden || !el("manual-downloaded").hidden;
 }
 function guardChanges() {
-  if (editingNights || needsCopy()) window.addEventListener("beforeunload", warnOnExit);
+  if (editingNights || needsCopy() || sources.entered()) window.addEventListener("beforeunload", warnOnExit);
   else window.removeEventListener("beforeunload", warnOnExit);
 }
 function manualState(state) {
@@ -1098,7 +1098,9 @@ function openReport(payload, origin = "import", tagZip = null) {
   window.scrollTo(0, 0);
   // Health attaches a second device immediately after opening the primary report.
   // Don't scroll past warnings about unreadable nights, units or hidden clocks.
-  if (startTool && !document.querySelector("#results .banner:not([hidden]):not(#stored):not(#manual)")) {
+  const notices = "#results .banner:not([hidden]):not(#stored):not(#manual)" +
+    (startMode === "source" ? ":not(#manual-unsaved)" : "");
+  if (startTool && !document.querySelector(notices)) {
     if (startMode === "trends") openPanel("trends");
     if (startMode === "correlations") openPanel("relations");
     if (startMode === "calendar") openPanel("calendar");
@@ -1125,7 +1127,7 @@ function openReport(payload, origin = "import", tagZip = null) {
 }
 
 action("clear", () => {
-  if (needsCopy()) confirmDiscard(clearReport);
+  if (needsCopy() || sources.entered()) confirmDiscard(clearReport);
   else clearReport();
 });
 function clearReport() {
@@ -1269,6 +1271,9 @@ action("help-pick", () => {
 const sources = SourceView({
   el, put, node, t, download, choose: () => offerHealth(null, true),
   requested: () => startMode === "source",
+  enter: (draft, comparison) => enterNights(draft, comparison),
+  discard: confirmDiscard,
+  guardChanges,
 });
 const clockView = SleepClockView({ el, put, node, t, selectYear });
 const calendarView = CalendarView({
@@ -1984,7 +1989,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, duration, missingHrv, missingBed, range, mean } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, duration, missingHrv, missingBed, range, mean, watchEntry } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
     ? model && homeTool
@@ -1992,6 +1997,9 @@ function filterTools() {
           "Cet outil se trouve sur l’accueil. Vous pouvez garder votre bilan ouvert ici.")
       : duration ? t("No readings for this stage in this report.", "Aucun relevé pour cette phase dans ce bilan.")
       : t("No match. Try naps, print or Excel.", "Aucun résultat. Essayez siestes, imprimer ou Excel.")
+    : watchEntry
+      ? t("Suggestion · Enter your watch’s sleep times by hand. Its original export won’t open here.",
+          "Suggestion · Saisissez les durées de la montre à la main. Son export d’origine ne s’ouvre pas ici.")
     : mean === "year"
       ? t("Suggestion · Choose Report year to see the average per recorded night.",
           "Suggestion · Choisissez Année du bilan pour voir la moyenne par nuit mesurée.")

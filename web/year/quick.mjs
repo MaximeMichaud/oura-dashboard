@@ -126,7 +126,7 @@ export const QuickNights = (() => {
     const anchors = new Set();
     const edits = new Set();
     const retry = el("quick-retry-date");
-    let periods, selected, dates, weekday, original, lastKnown, reportEnd, choseWeeks;
+    let periods, selected, dates, weekday, original, lastKnown, reportEnd, choseWeeks, comparison;
 
     function update() {
       const { counts, medians, change } = compare(periods, readings, median);
@@ -146,7 +146,7 @@ export const QuickNights = (() => {
         });
         button.querySelector(".quick-bars").replaceChildren(...bars);
       });
-      put("quick-change", difference(change, t));
+      put("quick-change", comparison ? "" : difference(change, t));
       const outside = readings.size - counts[0] - counts[1];
       el("quick-outside").hidden = outside === 0;
       put(
@@ -158,8 +158,11 @@ export const QuickNights = (() => {
       const starting = !original && !readings.size && !edits.size;
       el("quick-begin").hidden = !starting;
       el("quick-done").hidden = starting;
-      put("quick-count", readings.size ? format().nights(readings.size) : "");
-      el("quick-keep").hidden = reportEnd === periods[1][6];
+      if (comparison) {
+        const matched = [...readings.keys()].filter(day => comparison.primary.days.has(day)).length;
+        put("quick-count", readings.size ? t("Shared", "En commun") + " · " + matched + "/" + readings.size : "");
+      } else put("quick-count", readings.size ? format().nights(readings.size) : "");
+      el("quick-keep").hidden = !!comparison || reportEnd === periods[1][6];
       put("quick-keep-note", el("quick-keep").hidden ? "" :
         t("Report weeks end on ", "Les semaines du bilan se terminent le ") + format().date(reportEnd, true) + ".");
     }
@@ -296,6 +299,12 @@ export const QuickNights = (() => {
         const row = node("div", "");
         const label = node("time", "");
         label.append(node("span", weekday.format(new Date(day)) + " "), format().date(day, true));
+        if (comparison) {
+          const { days, otherEndDates } = comparison.primary;
+          const ended = otherEndDates?.get(day);
+          const reading = SleepTotals.clock(days.get(day)?.sleep);
+          label.append(node("span", "A · " + reading + (ended ? " · " + format().endDate(ended) : "")));
+        }
         const fields = node("div", "");
         label.dateTime = day;
         const minutes = readings.get(day) / 60;
@@ -305,7 +314,7 @@ export const QuickNights = (() => {
           input.autocomplete = "off";
           input.inputMode = "numeric";
           input.enterKeyHint = "next";
-          input.setAttribute("aria-label", label.textContent + " · " + name);
+          input.setAttribute("aria-label", label.textContent + (comparison ? " · B · " : " · ") + name);
           if (Number.isFinite(value)) input.value = value;
           // After a touch scroll Chromium can focus an empty box without
           // placing a caret in it. The first keystroke would then disappear.
@@ -479,6 +488,11 @@ export const QuickNights = (() => {
         return;
       }
       const nights = [...readings].sort(([a], [b]) => a.localeCompare(b)).map(([day, sleep]) => ({ day, sleep }));
+      if (comparison) {
+        const { commit } = comparison;
+        finish();
+        return commit(nights);
+      }
       const weekEnd = reportEnd;
       const changed = edits.size > 0 || (!!original?.weekEnd && weekEnd !== original.weekEnd);
       // The chosen weeks can end on an empty January day or fall entirely
@@ -509,7 +523,7 @@ export const QuickNights = (() => {
       if (review.open) review.close();
       clearPreview();
       setEditing(false);
-      original = lastKnown = reportEnd = null;
+      comparison = original = lastKnown = reportEnd = null;
       forgetRetry();
       el("quick-keep").hidden = true;
       put("quick-keep-note", "");
@@ -543,8 +557,13 @@ export const QuickNights = (() => {
       } else empty();
     });
 
-    return (model) => {
+    return (model, watch = null) => {
       empty();
+      comparison = watch;
+      el("quick-report-note").hidden = el("quick-change").hidden = !!watch;
+      el("quick-watch-note").hidden = !watch;
+      put("quick-title", watch ? t("B · Watch nights", "B · Nuits de la montre") : t("Your nights", "Vos nuits"));
+      put("quick-done", watch ? t("Compare", "Comparer") : t("View my report", "Voir mon bilan"));
       original = model;
       choseWeeks = !model;
       if (model) for (const { day, sleep } of model.days.values()) readings.set(day, sleep);
@@ -553,8 +572,9 @@ export const QuickNights = (() => {
       dates = new Intl.DateTimeFormat(locale, {
         month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
       });
-      const last = [...readings.keys()].sort().at(-1);
+      const last = [...readings.keys()].sort().at(-1) || watch?.through;
       lastKnown = model?.weekEnd > last ? model.weekEnd : last;
+      if (watch?.through > lastKnown) lastKnown = watch.through;
       refreshLimit();
       end.value = model?.weekEnd || "";
       if (!end.value || !end.validity.valid) end.value = last && last < end.min ? end.min : last || end.max;

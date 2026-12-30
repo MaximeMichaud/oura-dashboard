@@ -95,7 +95,7 @@
     </div>
     <div id="start-source" hidden>
      <h1><span data-fr="Deux appareils,">Two devices,</span><br><em data-fr="mêmes nuits.">same nights.</em></h1>
-     <p class="lead" data-fr="Ouvrez d’abord votre export Oura. Ajoutez ensuite les nuits de votre Apple Watch, de Garmin Connect ou d’une autre montre par CSV. Comparez les durées sur les mêmes dates.">Open your Oura export first. Then add sleep from Apple Watch, Garmin Connect or another watch’s CSV. Compare time asleep on matching dates.</p>
+     <p class="lead" data-fr="Ouvrez votre export Oura ou saisissez vos nuits. Ajoutez ensuite les durées de votre montre à la main, par Apple Santé, Garmin Connect ou un CSV.">Open your Oura export or enter a night. Then add your watch’s sleep times by hand, from Apple Health, Garmin Connect or a CSV.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-totals" hidden>
@@ -218,7 +218,7 @@
    <section>
     <h2 data-fr="Ma montre et ma bague sont-elles d’accord ?">Do my watch and ring agree?</h2>
     <p data-fr="Comparez votre Apple Watch et votre bague Oura sur les mêmes nuits. Un seul export Santé peut suffire pour comparer le sommeil total, profond ou paradoxal.">Compare your Apple Watch and Oura Ring on the same nights. One Apple Health export can show the differences in total, deep and REM sleep.</p>
-    <a class="learn" id="devices-start" href="#compare-devices"><span data-fr="Comparer Oura à une montre Garmin ou à un CSV">Compare Oura with Garmin or a watch CSV</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="devices-start" href="#compare-devices"><span data-fr="Comparer Oura à une autre montre">Compare Oura with another watch</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <button class="learn" id="compare-help"><span data-fr="Trouver ces nuits dans Apple Santé">Find these nights in Apple Health</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
     <a class="learn" id="watch-guide" data-guide="watch" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/"><span data-fr="Comparer une nuit sans fichier">Compare one night without a file</span><svg aria-hidden="true"><use href="#external"/></svg></a>
    </section>
@@ -640,8 +640,13 @@
   <details id="source-comparison" hidden>
    <summary id="source-title" data-fr="Comparer avec un autre appareil">Compare with another device</summary>
    <div id="source-intro">
-    <p data-fr="Comparez vos nuits (A) avec celles d’un autre appareil (B). Si les deux indiquent les phases, vous pouvez aussi comparer le sommeil profond et le sommeil paradoxal. Les deux séries restent séparées.">Compare your sleep (A) with another device (B), night by night. If both devices have sleep stages, you can compare deep and REM sleep too. The two records stay separate.</p>
-    <button type="button" class="secondary" id="source-add" data-fr="Choisir dans Apple Santé">Choose from Apple Health</button>
+    <p data-fr="Votre bilan est la source A. Ajoutez la source B pour voir l’écart chaque nuit. Les deux séries restent séparées.">Your report is source A. Add source B to see the difference each night. The two records stay separate.</p>
+    <button class="secondary" id="source-enter" aria-describedby="source-watch-tip" data-fr="Saisir les nuits de ma montre">Enter nights from my watch</button>
+    <p id="source-watch-tip" class="hint" data-fr="Galaxy Watch, Pixel Watch, Fitbit ou autre montre ? Recopiez le temps de sommeil. Si l’application reçoit aussi vos données Oura, vérifiez que la mesure vient de la montre.">Galaxy Watch, Pixel Watch, Fitbit or another watch? Copy time asleep. If the app also syncs with Oura, check that your watch supplied the reading.</p>
+    <div class="device-option">
+     <button type="button" class="secondary" id="source-add" data-fr="Choisir dans Apple Santé">Choose from Apple Health</button>
+     <p class="hint" data-fr="Si les deux appareils indiquent les phases, comparez aussi le sommeil profond et le sommeil paradoxal.">If both devices record sleep stages, you can also compare deep and REM sleep.</p>
+    </div>
     <div class="device-option">
      <h3>Garmin Connect · <span data-fr="Bêta">Beta</span></h3>
      <p id="garmin-guide" data-fr="Décompressez l’export de votre compte Garmin. Dans DI_CONNECT/DI-Connect-Wellness, choisissez les fichiers qui se terminent par _sleepData.json pour une seule personne.">Unzip your Garmin account export. In DI_CONNECT/DI-Connect-Wellness, choose the files ending in _sleepData.json for one person.</p>
@@ -653,7 +658,7 @@
      <p id="garmin-error" role="alert" hidden></p>
     </div>
     <div class="device-option">
-     <h3 data-fr="Ou utilisez les durées de votre montre">Or use your watch’s sleep times</h3>
+     <h3 data-fr="Modèle CSV pour une autre montre">CSV template for another watch</h3>
      <p id="device-guide" data-fr="Le modèle ne contient que des dates. Dans sleep_minutes, indiquez les minutes de sommeil par date de réveil (405 pour 6 h 45). Laissez les nuits sans mesure vides.">The template contains dates only. Fill in sleep_minutes with minutes asleep by wake date (405 for 6 h 45 min). Leave unmeasured nights blank.</p>
      <div class="actions">
       <button type="button" class="simple" id="device-template" data-fr="Télécharger le modèle CSV">Download CSV template</button>
@@ -686,6 +691,10 @@
     <div class="pair" id="source-stats" aria-live="polite"></div>
     <div id="source-balance" hidden></div>
     <p id="source-counts"></p>
+    <div id="source-transient" hidden>
+     <button class="learn" id="source-revise" data-fr="Ajouter ou corriger les nuits de ma montre">Add or edit watch nights</button>
+     <p class="hint" data-fr="La saisie B reste dans cet onglet. Pour la garder, enregistrez les écarts CSV sur toute la période saisie. Le bilan HTML contient seulement A.">Entries for B stay in this tab. To keep them, save the differences CSV for the full entry period. The HTML report contains only A.</p>
+    </div>
     <p id="source-stage" class="hint" hidden data-fr="Un zéro compte, même si cette phase est absente d’une nuit entièrement classée par Santé. Un tiret indique une durée inconnue. Les appareils peuvent classer le sommeil différemment.">Zero counts, including a stage absent from a fully classified night in Health. A dash means the duration is unknown. Devices can classify sleep differently.</p>
     <p class="hint" id="source-outside" hidden></p>
     <button class="learn" id="source-all" hidden></button>
@@ -866,9 +875,12 @@
  <div id="quick-drop" role="status" hidden data-fr="Fichier non ouvert. Terminez d’abord la saisie de vos nuits.">File not opened. Finish entering your nights first.</div>
  <div id="quick-scroll">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
- <h2 id="quick-title" tabindex="-1" autofocus data-fr="Vos nuits">Your nights</h2>
+ <h2 id="quick-title" tabindex="-1" autofocus></h2>
+ <div id="quick-report-note">
  <p data-fr="Une nuit suffit. Saisissez ou collez la durée du sommeil à la date du réveil.">One night is enough. Type or paste time asleep on the date you woke up.</p>
  <p class="hint" data-fr="Pas d’enregistrement automatique. Téléchargez le bilan pour garder vos nuits.">No autosave. Download your report to keep your nights.</p>
+ </div>
+ <p id="quick-watch-note" hidden data-fr="À la date du réveil, notez la durée hors éveil et siestes. A vient du bilan. B reste ici, hors du bilan HTML.">Enter time asleep on the wake date. Exclude naps. A is your report. B stays here, outside the HTML report.</p>
  <div class="quick-end">
   <label for="quick-end" data-fr="Jusqu’au">Through</label>
   <input type="date" id="quick-end" min="2000-01-14" autocomplete="off" required aria-describedby="quick-date-error">
@@ -903,7 +915,7 @@
  </fieldset>
  </div>
  <div class="quick-actions">
-  <button class="primary" id="quick-view"><span id="quick-begin" data-fr="Saisir la durée">Enter time asleep</span><span id="quick-done" data-fr="Voir mon bilan" hidden>View my report</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+  <button class="primary" id="quick-view"><span id="quick-begin" data-fr="Saisir la durée">Enter time asleep</span><span id="quick-done" hidden></span><svg aria-hidden="true"><use href="#forward"/></svg></button>
   <span id="quick-count" role="status"></span>
  </div>
 </dialog>

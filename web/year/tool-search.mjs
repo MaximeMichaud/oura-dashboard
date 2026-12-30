@@ -309,11 +309,16 @@ export const ToolSearch = (() => {
         .sort((a, b) => b.points - a.points);
       return { section, rows, best: rows[0].points };
     }).sort((a, b) => b.best - a.best);
-    const timed = !files && timedReading(query);
-    const range = !timed && !files && !definition && sleepRange(query, text);
+    // These watches are supported through transcription, never direct import.
+    const watchEntry = !files && !/_|\.[\p{L}\p{N}]/u.test(query) &&
+      /\b(fitbit|galaxy watch|pixel watch|samsung (?:health|watch))\b/.test(text) &&
+      (/^(?:my |ma |mon )?(?:fitbit|galaxy watch|pixel watch|samsung (?:health|watch))$/.test(text) ||
+        /\b(vs|versus|compare|comparer|contre|sleep|asleep|sommeil|nuits?|nights?)\b/.test(text));
+    const timed = !files && !watchEntry && timedReading(query);
+    const range = !timed && !watchEntry && !files && !definition && sleepRange(query, text);
     const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
-    if (timed || range || mean) hint = true;
-    let ranked = timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
+    if (timed || range || mean || watchEntry) hint = true;
+    let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : mean ? rank("partial", "totals") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
@@ -354,7 +359,7 @@ export const ToolSearch = (() => {
     const missingHrv = available && !available.includes("hrv") && matches[0]?.dataset.tool === "trends" &&
       tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = available && !available.includes("inBed") && matches[0]?.dataset.tool === "trends" && tokens.includes("timeinbed");
-    return { matches, homeTool, duration, missingHrv, missingBed, range, mean,
+    return { matches, homeTool, duration, missingHrv, missingBed, range, mean, watchEntry,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

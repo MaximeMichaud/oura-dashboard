@@ -1928,6 +1928,15 @@ th {
   color: var(--mint);
   margin-top: 10px;
 }
+#source-comparison {
+  scroll-margin-top: 9px;
+}
+#source-title:focus-visible {
+  outline-offset: -2px;
+}
+#source-intro button + .hint {
+  margin-top: 10px;
+}
 #source-intro,
 #source-result {
   padding-bottom: 25px;
