@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-b+eDNsoN7NQz/m5yhjf/Lz4wUdsZxXFvd34EbaX8z3I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3m3Wla4kNN8JMCAamhP90CSmu+BFSeov/5FVD/EZSA0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -19329,8 +19329,15 @@ const SourceView = ({ el, put, node, t, download, choose, requested, enter, disc
    item.append(node("span", name), node("b", value));
    el("source-stats").append(item);
   };
-  stat(t("Median of B − A", "Médiane de B − A"), unit(median, true));
-  stat(t("Median absolute difference", "Écart absolu médian"), unit(absolute, false));
+  if (median == null) {
+
+   for (const { day, diff } of rows) {
+    if (diff != null) stat(fmt.date(day, true) + " · B − A", unit(diff, true));
+   }
+  } else {
+   stat(t("Median of B − A", "Médiane de B − A"), unit(median, true));
+   stat(t("Median absolute difference", "Écart absolu médian"), unit(absolute, false));
+  }
   const counts = [
    t("Shared dates", "Dates communes") + " · " + paired,
    t("A only", "A seulement") + " · " + onlyA,
