@@ -90,6 +90,29 @@ const node = (tag, text) => {
 const action = (id, fn) => {
   el(id).addEventListener("click", fn);
 };
+// A second tap can hit a date or a column that just appeared under the finger.
+// Touch clicks can both have detail 1. Check only the first click in the
+// destination, and leave keyboard activation (detail 0) alone.
+function guardSecondTap(dialogId, openers) {
+  const dialog = el(dialogId);
+  let lastTap;
+  const remember = ({ detail, timeStamp, clientX, clientY }) => {
+    lastTap = detail ? { timeStamp, clientX, clientY } : null;
+  };
+  for (const id of openers) el(id).addEventListener("click", remember, true);
+  dialog.addEventListener("close", () => { if (!dialog.open) lastTap = null; });
+  dialog.addEventListener("click", event => {
+    const tap = lastTap;
+    lastTap = null;
+    if (event.detail && tap && event.timeStamp - tap.timeStamp < 500 &&
+        Math.hypot(event.clientX - tap.clientX, event.clientY - tap.clientY) <= 20) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+}
+guardSecondTap("ranges-dialog", ["tag-dialog"]);
+guardSecondTap("sheet-dialog", ["mark-sheet", "night-sheet", "save-sheet", "totals-range", "tools-list"]);
 function alertUser(message, fileError) {
   put("notice", message);
   el("notice").hidden = !message;
@@ -2306,19 +2329,20 @@ toolFilter.onkeydown = event => {
   }
 };
 
-// A held Enter can move focus out of Tools to a file picker or download.
-let enterFromTools = false;
+// Holding Enter can activate the control that receives focus when a dialog closes.
+let ignoreEnterRepeat = false;
 document.addEventListener("keydown", event => {
   if (event.key !== "Enter" || event.isComposing) return;
   if (!event.repeat) {
-    enterFromTools = event.target === el("tools") || el("tools-dialog").contains(event.target);
-  } else if (enterFromTools) {
+    ignoreEnterRepeat = event.target === el("sheet-download") ||
+      event.target === el("tools") || el("tools-dialog").contains(event.target);
+  } else if (ignoreEnterRepeat) {
     event.preventDefault();
     event.stopPropagation();
   }
 }, true);
 document.addEventListener("keyup", event => {
-  if (event.key === "Enter") enterFromTools = false;
+  if (event.key === "Enter") ignoreEnterRepeat = false;
 }, true);
 
 function chooseTool(event) {
@@ -2405,7 +2429,7 @@ function chooseTool(event) {
       ["source", panel("source-comparison")],
     ], "compare comparer comparison comparaison");
     group(t("Export", "Exporter"), [
-      ["sheet", () => el("night-sheet").click()], ["log", openSleepLog],
+      ["sheet", openWorkbook], ["log", openSleepLog],
       ["poster", () => showPoster("art"), t("Year poster", "Affiche annuelle")],
       ["save", () => el("export").click(), t("Private HTML report", "Bilan HTML privé")],
     ], "export exporter");

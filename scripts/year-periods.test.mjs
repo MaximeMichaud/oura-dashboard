@@ -556,6 +556,20 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.ok(!await sheet.isVisible());
     await pick(6);
     assert.match(await mean.textContent(), /6\s*h.*4 nights.*7\s*h 20\s*min.*3 nights/s);
+    // Replay two taps at the same spot as the dialog opens. The control
+    // underneath depends on the screen height and the number of readings.
+    const selection = await page.evaluate(() => {
+      const tap = (id, x) => document.getElementById(id).dispatchEvent(new MouseEvent("click", {
+        bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: 440,
+      }));
+      tap("mark-sheet", 156);
+      tap("sheet-sleep", 152);
+      const kept = document.getElementById("sheet-sleep").checked;
+      tap("sheet-sleep", 152);
+      return [kept, document.getElementById("sheet-sleep").checked];
+    });
+    assert.deepEqual(selection, [true, false]);
+    await page.keyboard.press("Escape");
     await sheet.press("Enter");
     assert.ok(await page.isVisible("#sheet-excluded"));
     assert.ok(!await page.isVisible("#sheet-period"));
@@ -564,7 +578,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.textContent("#sheet-excluded"), /1 night\b/);
     assert.equal(await page.locator("#sheet-hrv:enabled").count(), 0);
     await page.selectOption("#sheet-format", "csv");
-    const [file] = await Promise.all([page.waitForEvent("download"), page.click("#sheet-download")]);
+    await page.focus("#sheet-download");
+    const downloading = page.waitForEvent("download");
+    await page.keyboard.down("Enter");
+    await page.keyboard.down("Enter");
+    await page.keyboard.up("Enter");
+    const file = await downloading;
+    assert.ok(!await page.isVisible("#sheet-dialog"));
     assert.match(file.suggestedFilename(), /unmarked-2026-12-26-2027-01-03\.csv$/);
     assert.deepEqual((await readFile(await file.path(), "utf8")).trim().split("\n").slice(1)
       .map(line => line.split(",")[0]), [day(0), day(5), day(8)]);

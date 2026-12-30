@@ -512,6 +512,19 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
             name: "SECRET.csv", mimeType: "text/csv", buffer: Buffer.from(buffer),
           });
           await load(original);
+          await tab.click("#export");
+          const kept = await tab.evaluate(() => {
+            const tap = id => document.getElementById(id).dispatchEvent(new MouseEvent("click", {
+              bubbles: true, cancelable: true, detail: 1, clientX: 160, clientY: 380,
+            }));
+            tap("save-sheet");
+            tap("sheet-sleep");
+            return document.getElementById("sheet-sleep").checked;
+          });
+          assert.equal(kept, true);
+          await tab.locator("#sheet-sleep").press("Space");
+          assert.equal(await tab.isChecked("#sheet-sleep"), false);
+          await tab.keyboard.press("Escape");
           const select = async () => {
             await tab.click("#export");
             await tab.click("#save-sheet");

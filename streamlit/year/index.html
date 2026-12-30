@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BT8D408ZwsQ7lFpyCRdSqmFDhkyax4bPDkCllIFt934='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HRpD40jR9DJs274qKQcez/jvo2FN9Nl0FscN/lReJjE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -18004,22 +18004,6 @@ for (const input of [from, through]) {
 input.min = "2000-01-01";
 input.max = "2100-12-31";
 }
-
-
-
-let lastTap;
-el("tag-dialog").addEventListener("click", ({ detail, timeStamp, clientX, clientY }) => {
-lastTap = detail ? { timeStamp, clientX, clientY } : null;
-}, { signal: on.signal, capture: true });
-el("ranges-dialog").addEventListener("click", event => {
-const tap = lastTap;
-lastTap = null;
-if (event.detail && tap && event.timeStamp - tap.timeStamp < 500 &&
-Math.hypot(event.clientX - tap.clientX, event.clientY - tap.clientY) <= 20) {
-event.preventDefault();
-event.stopImmediatePropagation();
-}
-}, { signal: on.signal, capture: true });
 function openTags(zip) {
 get("tags").focus({ preventScroll: true });
 tags.open({
@@ -22518,6 +22502,29 @@ return n;
 const action = (id, fn) => {
 el(id).addEventListener("click", fn);
 };
+// A second tap can hit a date or a column that just appeared under the finger.
+// Touch clicks can both have detail 1. Check only the first click in the
+// destination, and leave keyboard activation (detail 0) alone.
+function guardSecondTap(dialogId, openers) {
+const dialog = el(dialogId);
+let lastTap;
+const remember = ({ detail, timeStamp, clientX, clientY }) => {
+lastTap = detail ? { timeStamp, clientX, clientY } : null;
+};
+for (const id of openers) el(id).addEventListener("click", remember, true);
+dialog.addEventListener("close", () => { if (!dialog.open) lastTap = null; });
+dialog.addEventListener("click", event => {
+const tap = lastTap;
+lastTap = null;
+if (event.detail && tap && event.timeStamp - tap.timeStamp < 500 &&
+Math.hypot(event.clientX - tap.clientX, event.clientY - tap.clientY) <= 20) {
+event.preventDefault();
+event.stopImmediatePropagation();
+}
+}, true);
+}
+guardSecondTap("ranges-dialog", ["tag-dialog"]);
+guardSecondTap("sheet-dialog", ["mark-sheet", "night-sheet", "save-sheet", "totals-range", "tools-list"]);
 function alertUser(message, fileError) {
 put("notice", message);
 el("notice").hidden = !message;
@@ -24734,19 +24741,20 @@ else matches[0]?.focus();
 }
 };
 
-// A held Enter can move focus out of Tools to a file picker or download.
-let enterFromTools = false;
+// Holding Enter can activate the control that receives focus when a dialog closes.
+let ignoreEnterRepeat = false;
 document.addEventListener("keydown", event => {
 if (event.key !== "Enter" || event.isComposing) return;
 if (!event.repeat) {
-enterFromTools = event.target === el("tools") || el("tools-dialog").contains(event.target);
-} else if (enterFromTools) {
+ignoreEnterRepeat = event.target === el("sheet-download") ||
+event.target === el("tools") || el("tools-dialog").contains(event.target);
+} else if (ignoreEnterRepeat) {
 event.preventDefault();
 event.stopPropagation();
 }
 }, true);
 document.addEventListener("keyup", event => {
-if (event.key === "Enter") enterFromTools = false;
+if (event.key === "Enter") ignoreEnterRepeat = false;
 }, true);
 
 function chooseTool(event) {
@@ -24833,7 +24841,7 @@ group(t("Compare", "Comparer"), [
 ["source", panel("source-comparison")],
 ], "compare comparer comparison comparaison");
 group(t("Export", "Exporter"), [
-["sheet", () => el("night-sheet").click()], ["log", openSleepLog],
+["sheet", openWorkbook], ["log", openSleepLog],
 ["poster", () => showPoster("art"), t("Year poster", "Affiche annuelle")],
 ["save", () => el("export").click(), t("Private HTML report", "Bilan HTML privé")],
 ], "export exporter");
