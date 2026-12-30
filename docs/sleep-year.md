@@ -10,10 +10,11 @@ with a single night. Five nights in each week let you compare two weeks.
 and choose **Time asleep**. Look at the count under each median. Only dates measured in both
 years count by default. You can start with a single night.
 
-Open **Tools** and type a question such as `how many steps this year` or
+Open [**Tools**](https://maximemichaud.github.io/oura-dashboard/#find-tool) and type a question such as `how many steps this year` or
 `how many naps`. You can also search for `Garmin`, `Apple Excel`, `tags`,
 `offline`, `Docker` or a file name such as `dailyactivity.csv`. The search runs
-on your device and clears when you close the menu.
+on your device and clears when you close the menu or leave the page.
+Share **Find a tool** to send the empty search box. Your question stays out of the link.
 
 Enter opens a single matching tool. With several matches, Enter moves to the
 first one. To choose a spelling suggestion, tap the result or press Tab, then

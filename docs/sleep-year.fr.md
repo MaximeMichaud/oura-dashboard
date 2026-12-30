@@ -10,10 +10,11 @@ dès la première nuit. Cinq nuits par semaine suffisent pour comparer les deux 
 et choisissez deux années. Le lecteur conserve par défaut les dates mesurées les deux années.
 Le graphique fonctionne dès la première nuit enregistrée.
 
-Ouvrez **Outils** et posez une question comme `combien de pas cette année`
+Ouvrez [**Outils**](https://maximemichaud.github.io/oura-dashboard/?lang=fr#find-tool) et posez une question comme `combien de pas cette année`
 ou `combien de siestes`. Vous pouvez aussi saisir `Garmin`, `VFC`, `Apple Excel`,
 `tags`, `hors ligne`, `Docker` ou un nom de fichier comme `dailyactivity.csv`.
-La recherche reste sur votre appareil et s’efface à la fermeture du menu.
+La recherche reste sur votre appareil et s’efface quand vous fermez le menu ou quittez la page.
+Partagez **Chercher un outil** pour envoyer le champ de recherche vide. Le lien ne contient pas votre question.
 
 Entrée ouvre l’outil trouvé. Si plusieurs résultats correspondent, Entrée place
 le curseur sur le premier. Pour choisir une suggestion orthographique, touchez-la

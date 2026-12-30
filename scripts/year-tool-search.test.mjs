@@ -8,6 +8,43 @@ const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 const results = page => page.locator("#tools-list [data-tool]:visible").evaluateAll(list => list.map(el => el.dataset.tool));
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " a shared tool finder opens ready to type and never carries the query", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 360, height: 640 } });
+    page.setDefaultTimeout(6500);
+    const input = page.locator("#tool-filter");
+    const dialog = page.locator("#tools-dialog");
+    for (const lang of ["fr", "en"]) {
+      const url = viewer.href + "?lang=" + lang + "#find-tool";
+      await page.goto(url);
+      await dialog.waitFor();
+      assert.ok(await input.evaluate(field => field === document.activeElement));
+      assert.equal(await input.inputValue(), "");
+      await page.keyboard.type("private40793");
+      assert.equal(await input.inputValue(), "private40793");
+      assert.equal(page.url(), url);
+      assert.equal(await page.textContent("#public-address"), publicSite + "#find-tool");
+      await page.keyboard.press("Escape");
+      assert.equal(await input.inputValue(), "");
+      await input.fill(lang === "fr" ? "combien de siestes" : "how many naps");
+      await input.press("Enter");
+      await page.waitForSelector("#naps-dialog[open]");
+      assert.equal(await page.textContent("#public-address"), publicSite + "#naps");
+      await page.keyboard.press("Escape");
+      await page.goBack();
+      await dialog.waitFor();
+      assert.equal(await input.inputValue(), "");
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      assert.equal(await page.evaluate(() => document.activeElement.id), "tools");
+      await page.goto(viewer.href + "?lang=" + lang + "#find-tool?private40793");
+      await page.waitForFunction(() => document.querySelector("#link-to").value === "viewer");
+      assert.equal(await dialog.isVisible(), false);
+      assert.equal(await page.textContent("#public-address"), publicSite);
+    }
+  });
+
   test(engine + " finds tools in both languages without searching private readings", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
@@ -29,7 +66,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.goto(url);
       await open();
       const all = await results(page);
-      assert.deepEqual(all.slice().sort(), [...destinations.keys(), "share", "offline", "sync"].sort());
+      // The finder has a public link but never offers itself as a result.
+      const keys = [...destinations.keys()].filter(key => key !== "finder");
+      assert.deepEqual(all.slice().sort(), [...keys, "share", "offline", "sync"].sort());
       for (const [key, paths] of destinations) {
         if (!Array.isArray(paths)) continue;
         const guide = page.locator('#tools-list [data-tool="' + key + '"]');

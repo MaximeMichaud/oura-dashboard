@@ -21,7 +21,8 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 
 * **In your browser**, [open the viewer](https://maximemichaud.github.io/oura-dashboard/) and choose an Oura ZIP, sleep CSV or
   [Apple Health export](docs/sleep-year.md#use-an-apple-health-export). Or [reopen a saved report](https://maximemichaud.github.io/oura-dashboard/#reopen) from Streamlit or v0.5.0.
-  Use **Tools** to find [Oura tags by month](https://maximemichaud.github.io/oura-dashboard/#tag-dates)
+  [Find a tool](https://maximemichaud.github.io/oura-dashboard/#find-tool) by asking “How many steps this year?” or go straight to
+  [Oura tags by month](https://maximemichaud.github.io/oura-dashboard/#tag-dates)
   or [heart rate readings](https://maximemichaud.github.io/oura-dashboard/#heart-rate-csv) in your ZIP (both in beta).
 * **While you wait for your ZIP**, use the sleep durations shown in your app, if available.
   Choose **Compare with my goal** after one night or enter five nights in each week to compare two weeks.

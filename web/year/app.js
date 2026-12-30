@@ -2038,6 +2038,12 @@ function showGuide() {
   if (location.hash === "#apple-health" || location.hash === "#apple-spreadsheet") offerHealth(null);
   if (location.hash === "#enter-nights") enterNights(null);
   if (location.hash === "#oura-export") el("help-dialog").showModal();
+  if (location.hash === "#find-tool") {
+    // Give a direct visitor a useful focus target when the dialog closes.
+    el("tools").focus({ preventScroll: true });
+    chooseTool();
+    toolFilter.focus();
+  }
 }
 el("recommend").hidden = false;
 translate();

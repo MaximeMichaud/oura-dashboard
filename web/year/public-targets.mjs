@@ -2,6 +2,7 @@
 export const publicSite = "https://maximemichaud.github.io/oura-dashboard/";
 export const destinations = new Map([
   ["viewer", ""],
+  ["finder", "#find-tool"],
   ["reopen", "#reopen"],
   ["totals", "#sleep-totals"],
   ["naps", "#naps"],
