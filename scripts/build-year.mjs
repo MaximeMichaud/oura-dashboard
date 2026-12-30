@@ -96,8 +96,7 @@ function inlineModule(source) {
   return lines.map((line, i) => {
     if (i >= first && i <= last) return line;
     if (!preserve && /^ +\/\/ /.test(line)) return "";
-    // Skip the outer wrapper level in this copy. Keep deeper blocks indented.
-    return line.replace(/^(?:  )+/, spaces => " ".repeat(spaces.length / 2 - 1));
+    return line.replace(/^ +/, "");
   }).join("\n");
 }
 const script =
