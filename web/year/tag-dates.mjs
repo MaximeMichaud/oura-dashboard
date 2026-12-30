@@ -122,16 +122,27 @@ export const makeTagDates = (records) => {
     return { tags, warnings };
   }
 
-  function preview(dates, offset, [from, to], nights, marks) {
-    if (offset !== 0 && offset !== 1) fail("TAG_ALIGNMENT");
-    const add = [];
-    const rows = dates.map(day => {
-      const night = new Date(Date.parse(day) + offset * 86400000).toISOString().slice(0, 10);
+  function preview(dates, offset, [from, to], nights, marks, length = 1) {
+    if ((offset !== 0 && offset !== 1) || !Number.isInteger(length) || length < 1 || length > 7) fail("TAG_ALIGNMENT");
+    // The reader supplies unique, sorted dates. Expand in calendar days before
+    // checking coverage so a missing night cannot shift the end of the window.
+    const origins = new Map();
+    for (const day of dates) {
+      const start = Date.parse(day) + offset * 86400000;
+      for (let i = 0; i < length; i++) {
+        const time = start + i * 86400000;
+        if (!origins.has(time)) origins.set(time, []);
+        origins.get(time).push(day);
+      }
+    }
+    const add = [], rows = [];
+    for (const [time, days] of origins) {
+      const night = new Date(time).toISOString().slice(0, 10);
       const state = night < from || night > to ? "outside" :
         !nights.has(night) ? "missing" : marks.has(night) ? "marked" : "add";
       if (state === "add") add.push(night);
-      return { day, night, state };
-    });
+      rows.push({ days, night, state });
+    }
     return { rows, add };
   }
 

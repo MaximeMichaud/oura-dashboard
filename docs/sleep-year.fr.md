@@ -889,14 +889,22 @@ La nuit peut donc figurer au lendemain dans le bilan.
 4. Pour une séance le soir du 31 décembre, choisissez **Lendemain** afin
    de marquer le 1er janvier. Si le tag pour cette nuit porte déjà la date du 1er janvier,
    choisissez **Même date**.
-5. Pour inclure des dates plus anciennes, vous pouvez étendre l’aperçu à tout votre historique
-   de sommeil. Vérifiez les dates. Fermer l’aperçu ne change rien. **Ajouter** applique
+5. Laissez **Nuits consécutives** à **1** ou choisissez jusqu’à **7** nuits. Pour les trois
+   nuits après une séance du 31 décembre, choisissez **Lendemain** et **3**. L’aperçu
+   indique les 1er, 2 et 3 janvier. Si le 2 manque, le 4 ne le remplace pas. Si deux
+   séances correspondent à la même nuit, leurs deux dates figurent sur une seule ligne.
+6. L’aperçu s’ouvre à la première page qui contient une date de la période, s’il y en a une.
+   **Précédentes** affiche les dates antérieures. Vous pouvez aussi étendre l’aperçu à tout
+   votre historique de sommeil. Fermer l’aperçu ne change rien. **Ajouter** applique
    la période et marque les nuits enregistrées. Chaque date compte une fois. **Annuler**
    retire les dernières marques ajoutées et conserve la période.
 
-Le lecteur utilise les dates de début inscrites dans le fichier. Il ne complète pas les jours
-entre deux dates et ne déduit aucune répétition. Vérifiez l’aperçu dans votre appli, surtout
-si vous travaillez de nuit. Fermer le sélecteur efface les noms et l’aperçu. Le lecteur
+Le lecteur calcule une seule médiane pour l’ensemble des nuits marquées. Avec trois nuits
+par séance, deux séances peuvent suffire à marquer six nuits. Le lecteur
+utilise les dates de début du fichier et la durée que vous choisissez. Il ne déduit aucune
+répétition et la date de fin d’un événement ne prolonge pas la sélection.
+Vérifiez l’aperçu dans votre appli, surtout si vous travaillez de nuit.
+Fermer le sélecteur efface les noms et l’aperçu. Le lecteur
 n’utilise jamais les commentaires comme noms de tags. Les marques et les noms de tags restent
 absents du bilan enregistré et des téléchargements.
 

@@ -25,6 +25,52 @@ const one = (name, body) => ({ name, mimeType: "text/csv", buffer: Buffer.from(b
 const privateText = /PRIVATE|HIDDEN|tag_generic_(tea|walk)/;
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " previews consecutive dates per tag, then applies and undoes one set of marks", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, timezoneId: "Pacific/Kiritimati", viewport: { width: 320, height: 540 } });
+    page.setDefaultTimeout(8000);
+    const tag = id => page.locator("#tag-" + id);
+    const nights = () => page.locator('#mark-days [aria-pressed="true"]').evaluateAll(nodes => nodes.map(n => n.dataset.day));
+    const events = ["start_day;tag_type_code;custom_name",
+      ...[0, 1, 1, 7, 15].map(i => day(i) + ";custom;PRIVATE")].join("\n");
+    await page.goto(viewer.href.replace("lang=en", "lang=fr"));
+    await page.check("#include-tags");
+    await page.setInputFiles("#picker", ouraZip({ "sleepmodel.csv": sleep, "enhancedtag.csv": events }));
+    assert.equal(await tag("length").inputValue(), "1");
+    await tag("name").selectOption({ index: 1 });
+    await tag("length").selectOption("3");
+    assert.ok(await tag("preview").isHidden());
+    await tag("when").selectOption("1");
+    assert.deepEqual(await nights(), []);
+    // Dec 31, Jan 1 (missing), Jan 2, Jan 3, Jan 7-9, and three dates past the end.
+    const cells = tag("list").locator("tr");
+    assert.equal(await tag("apply").textContent(), "Ajouter 6 marques");
+    assert.equal(await tag("page").textContent(), "1–8 / 10");
+    assert.equal(await cells.nth(1).locator("td").first().evaluate(td => td.lastChild.textContent), day(0) + "\n" + day(1));
+    assert.match(await cells.nth(1).textContent(), /2027-01-01.*Sans relevé/);
+    assert.equal(await tag("dialog").evaluate(d => d.scrollWidth <= d.clientWidth), true);
+    await tag("next").press("Enter");
+    assert.match(await tag("list").textContent(), /Hors période/);
+    await tag("length").selectOption("1");
+    assert.ok(await tag("pages").isHidden());
+    assert.equal(await tag("apply").textContent(), "Ajouter 2 marques");
+    await tag("length").selectOption("3");
+    await tag("apply").press("Enter");
+    assert.deepEqual(await nights(), [3, 4, 8, 9, 10].map(day));
+    await page.locator("#mark-prev").press("Enter");
+    assert.deepEqual(await nights(), [day(1)]);
+    assert.doesNotMatch(await page.content(), privateText);
+    await page.locator("#mark-undo").press("Enter");
+    assert.deepEqual(await nights(), []);
+    await page.locator("#mark-next").press("Enter");
+    assert.deepEqual(await nights(), []);
+    await page.locator("#mark-tags").press("Enter");
+    assert.equal(await tag("length").inputValue(), "1");
+    assert.equal(await tag("when").inputValue(), "");
+    assert.ok(await tag("overlap").isHidden());
+  });
+
   test(engine + " protects marks from a second tap through the tag picker and forgets them on page exit", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
@@ -139,7 +185,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await tag("name").selectOption({ index: 1 });
       await tag("when").selectOption("0");
       assert.equal(await tag("apply").textContent(), "Add 1 mark");
+      await tag("length").selectOption("3");
+      assert.equal(await tag("apply").textContent(), "Add 3 marks");
+      assert.equal(await tag("page").textContent(), "9–12 / 12");
+      assert.equal(await tag("list").locator(".tag-add").count(), 3);
+      await tag("prev").press("Enter");
+      assert.equal(await tag("list").locator(".tag-outside").count(), 8);
       await tag("whole").check();
+      assert.equal(await tag("page").textContent(), "1–8 / 12");
+      assert.equal(await tag("apply").textContent(), "Add 12 marks");
+      await tag("length").selectOption("1");
       assert.equal(await tag("apply").textContent(), "Add 6 marks");
       assert.equal(await page.inputValue("#mark-from"), day(-12));
       assert.equal(await count(), "0 nights in 0 days");

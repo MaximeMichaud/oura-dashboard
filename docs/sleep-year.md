@@ -829,13 +829,21 @@ which can be a day earlier than the night in your report.
    with this tag appear.
 4. For an evening workout on December 31, choose **Next day** to mark January 1.
    For a tag already dated January 1 about that night, choose **Same date**.
-5. If older dates fall outside the period, you can preview the whole sleep history.
+5. Leave **Consecutive nights** at **1** or choose up to **7**. For the three nights
+   after a December 31 workout, choose **Next day** and **3**. The preview shows
+   January 1, 2 and 3. If January 2 is missing, January 4 does not replace it.
+   If two workouts point to the same night, both dates appear on one row.
+6. The preview opens on the first page with a date in your period, if any.
+   Use **Previous** for earlier dates or preview the whole sleep history.
    Check the dates before you choose **Add**. Closing the preview changes nothing.
    **Add** applies the period and marks only recorded nights. Each date counts once.
    **Undo** removes the last set of marks and keeps the period.
 
-The viewer uses only the start dates in the file. It never fills in the days between two dates
-or infers repetitions. Check the preview against your app, especially if you work nights.
+The viewer groups all marked nights together. For three nights per workout, you get
+one median for the group. The number of workouts can be much smaller than the number
+of marked nights. The viewer uses the recorded start dates and the length you choose.
+It never infers repetitions or uses the event’s end date to extend a group.
+Check the preview against your app, especially if you work nights.
 Closing the picker discards the tag names and the preview. The viewer never uses notes as
 labels. The report and its downloads contain no tag names or marks.
 

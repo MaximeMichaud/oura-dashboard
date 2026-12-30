@@ -69,6 +69,8 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     historyFor(null);
     name.replaceChildren();
     filter.value = when.value = input.value = "";
+    get("length").value = "1";
+    get("overlap").hidden = true;
     get("whole").checked = false;
     set("matches", "");
     get("list").replaceChildren();
@@ -95,11 +97,11 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     const list = get("list");
     list.replaceChildren();
     const end = Math.min(offset + size, preview.rows.length);
-    for (const { day, night, state } of preview.rows.slice(offset, end)) {
+    for (const { days, night, state } of preview.rows.slice(offset, end)) {
       const tr = node("tr", "");
       const outcome = node("td", status[state]);
       outcome.className = "tag-" + state;
-      tr.append(node("td", day), node("td", night), outcome);
+      tr.append(node("td", days.join("\n")), node("td", night), outcome);
       for (const [i, cell] of [...tr.cells].entries()) {
         const label = node("span", get("head").rows[0].cells[i].textContent);
         label.setAttribute("aria-hidden", "true");
@@ -119,10 +121,12 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     get("list").replaceChildren();
     set("count", "");
     preview = null;
+    const length = Number(get("length").value);
+    get("overlap").hidden = length === 1;
     if (!comparison || !tag || !when.value) return;
     const { nights, prefs, span } = comparison;
     const bounds = get("whole").checked ? span : prefs.bounds;
-    preview = reader.preview(tag.dates, Number(when.value), bounds, nights, prefs.marks);
+    preview = reader.preview(tag.dates, Number(when.value), bounds, nights, prefs.marks, length);
     const counts = new Map();
     for (const { state } of preview.rows) counts.set(state, (counts.get(state) || 0) + 1);
     for (const [state, label] of Object.entries(status)) {
@@ -135,7 +139,10 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     const n = preview.add.length;
     set("apply", t("Add " + n + (n === 1 ? " mark" : " marks"), "Ajouter " + n + (n === 1 ? " marque" : " marques")));
     get("apply").disabled = !n;
-    offset = 0;
+    // Long histories may begin years before the selected period. Keep the
+    // chronological pages, but land on the first one within the chosen dates.
+    const first = preview.rows.findIndex(row => row.state !== "outside");
+    offset = Math.floor(Math.max(0, first) / size) * size;
     page();
     get("preview").hidden = false;
   }
@@ -257,6 +264,7 @@ export const tagPicker = ({ el, node, put, t, format, address }) => {
     });
     listen("year", "change", listMonths);
     listen("when", "change", show);
+    listen("length", "change", show);
     listen("whole", "change", () => {
       period();
       show();

@@ -156,3 +156,31 @@ test("mapping uses calendar dates and never modifies a prior selection", () => {
   assert.deepEqual([...args[2]], [days[2]]);
   assert.equal(reader.preview(["2024-02-28"], 1, ...args).rows[0].night, "2024-02-29");
 });
+
+test("a tag can cover several consecutive dates without replacing holes or counting overlaps twice", () => {
+  const tags = ["2026-12-30", "2026-12-31", "2027-01-03"];
+  const bounds = ["2027-01-01", "2027-01-05"];
+  const nights = new Set(["2026-12-31", "2027-01-01", "2027-01-03", "2027-01-04", "2027-01-05"]);
+  const marks = new Set(["2027-01-03"]);
+  const plan = length => reader.preview(tags, 1, bounds, nights, marks, length);
+  assert.deepEqual(plan(3), {
+    rows: [
+      { days: tags.slice(0, 1), night: "2026-12-31", state: "outside" },
+      { days: tags.slice(0, 2), night: "2027-01-01", state: "add" },
+      { days: tags.slice(0, 2), night: "2027-01-02", state: "missing" },
+      { days: tags.slice(1, 2), night: "2027-01-03", state: "marked" },
+      { days: tags.slice(2), night: "2027-01-04", state: "add" },
+      { days: tags.slice(2), night: "2027-01-05", state: "add" },
+      { days: tags.slice(2), night: "2027-01-06", state: "outside" },
+    ],
+    add: ["2027-01-01", "2027-01-04", "2027-01-05"],
+  });
+  assert.deepEqual(plan(1), plan());
+  assert.deepEqual([...marks], ["2027-01-03"]);
+  for (const invalid of [0, -1, 1.5, 8, "2", null, Infinity, NaN]) {
+    assert.throws(() => plan(invalid), { code: "TAG_ALIGNMENT" });
+  }
+  const days = ["2024-02-28", "2024-02-29", "2024-03-01", "2024-03-02", "2024-03-03", "2024-03-04", "2024-03-05"];
+  const window = reader.preview([days[0]], 0, [days[0], days.at(-1)], new Set(days), new Set(), 7);
+  assert.deepEqual(window.add, days);
+});

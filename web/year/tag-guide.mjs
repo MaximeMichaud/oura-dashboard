@@ -56,6 +56,17 @@ ${sharing}
  <h2>${t("Reading the results", "Lire les résultats")}</h2>
  <div>
   <details open>
+   <summary>${t("How do I compare the next three nights?", "Comment comparer les trois nuits suivantes ?")}</summary>
+   <p>${t(
+    "For an evening walk on December 31, choose <b>Next day</b> and set <b>Consecutive nights</b> to <b>3</b>. Check January 1, 2 and 3 in the preview. If January 2 is missing, January 4 won’t take its place.",
+    "Pour une marche le soir du 31 décembre, choisissez <b>Lendemain</b> et réglez <b>Nuits consécutives</b> sur <b>3</b>. Vérifiez les 1er, 2 et 3 janvier dans l’aperçu. Si le 2 manque, le 4 ne le remplace pas.",
+   )}</p>
+   <p>${t(
+    "You can choose one to seven nights. The viewer groups all marked nights together. Two walks can point to the same night. Both walk dates appear on one row and the night counts once.",
+    "Vous pouvez choisir entre une et sept nuits. Le lecteur regroupe toutes les nuits marquées. Si deux marches correspondent à la même nuit, leurs dates figurent sur une seule ligne et la nuit compte une fois.",
+   )}</p>
+  </details>
+  <details open>
    <summary>${t("What does the difference mean?", "Que signifie l’écart ?")}</summary>
    <p>${t(
     "The viewer compares the median time asleep on marked nights with the median on other recorded nights. You need five nights in each group. The initial window covers up to 28 days. You can include your full sleep history in the preview.",

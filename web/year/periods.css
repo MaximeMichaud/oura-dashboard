@@ -178,7 +178,14 @@
 #tag-count { display: flex; flex-wrap: wrap; gap: 6px; font-size: .9rem; }
 #tag-count span { padding: 5px 9px; background: #18333d; border-radius: 8px; }
 #tag-count p { margin: 0; font-size: inherit; }
+#tag-list td:first-child { white-space: pre-line; }
 #tag-list td span { display: none; }
+.tag-window-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  column-gap: 16px;
+  align-items: end;
+}
 #tag-dialog #tag-selected, #tag-dialog #tag-count { color: var(--mint); }
 #tag-dialog #tag-selected { white-space: pre-wrap; }
 #tag-dialog table { white-space: normal; width: 100%; border-collapse: collapse; font-size: .93rem; text-align: left; }

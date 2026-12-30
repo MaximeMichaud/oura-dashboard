@@ -1011,13 +1011,22 @@
     <input id="tag-whole" type="checkbox" autocomplete="off">
     <span data-fr="Comparer sur tout mon historique de sommeil à l’ajout">Compare across my full sleep history when I add marks</span>
    </label>
-   <label><span data-fr="Quelle nuit marquer ?">Which night should be marked?</span>
-    <select id="tag-when" autocomplete="off">
-     <option value="" data-fr="Choisir">Choose</option>
-     <option value="0" data-fr="Même date">Same date</option>
-     <option value="1" data-fr="Lendemain">Next day</option>
-    </select>
-   </label>
+   <div class="tag-window-options">
+    <label><span data-fr="Première nuit">First night</span>
+     <select id="tag-when" autocomplete="off">
+      <option value="" data-fr="Choisir">Choose</option>
+      <option value="0" data-fr="Même date">Same date</option>
+      <option value="1" data-fr="Lendemain">Next day</option>
+     </select>
+    </label>
+    <label><span data-fr="Nuits consécutives">Consecutive nights</span>
+     <select id="tag-length" autocomplete="off">
+      <option>1</option><option>2</option><option>3</option><option>4</option>
+      <option>5</option><option>6</option><option>7</option>
+     </select>
+    </label>
+   </div>
+   <p id="tag-overlap" class="hint" hidden data-fr="Les nuits communes à plusieurs dates de tag comptent une seule fois. Une nuit manquante ne décale pas les suivantes.">Each night counts once, even if it follows more than one tag date. Missing nights don’t shift the following dates.</p>
    <p class="hint" data-fr="Un tag posé avant de dormir le soir du 31 décembre ? Choisissez le lendemain pour marquer le 1er janvier. Seul le début de chaque événement compte.">Tagged an event before bed on December 31? Choose the next day to mark January 1. Only the start of each event counts.</p>
    <p class="hint" data-fr="Seules les marques confirmées restent dans le bilan ouvert.">Only the marks you confirm stay in the open report.</p>
   </div>
@@ -1026,7 +1035,7 @@
   <div id="tag-count" role="status"></div>
   <table>
    <caption data-fr="Vérifier les dates avant de les ajouter">Check the dates before adding them</caption>
-   <thead id="tag-head"><tr><th scope="col" data-fr="Tag">Tag</th><th scope="col" data-fr="Nuit">Night</th><th scope="col" data-fr="Marque">Mark</th></tr></thead>
+   <thead id="tag-head"><tr><th scope="col" data-fr="Dates du tag">Tag dates</th><th scope="col" data-fr="Nuit">Night</th><th scope="col" data-fr="Marque">Mark</th></tr></thead>
    <tbody id="tag-list"></tbody>
   </table>
   <div id="tag-pages" class="tag-actions" hidden>

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YO+arl5tWw49t1frQ2FngOqUkkmDnZlknU+JV/zvswU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RHHThty4vsNlY5fW0yfJXGi/2roz3QbQldJdZO99pjk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3862,7 +3862,14 @@ th {
 #tag-count { display: flex; flex-wrap: wrap; gap: 6px; font-size: .9rem; }
 #tag-count span { padding: 5px 9px; background: #18333d; border-radius: 8px; }
 #tag-count p { margin: 0; font-size: inherit; }
+#tag-list td:first-child { white-space: pre-line; }
 #tag-list td span { display: none; }
+.tag-window-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  column-gap: 16px;
+  align-items: end;
+}
 #tag-dialog #tag-selected, #tag-dialog #tag-count { color: var(--mint); }
 #tag-dialog #tag-selected { white-space: pre-wrap; }
 #tag-dialog table { white-space: normal; width: 100%; border-collapse: collapse; font-size: .93rem; text-align: left; }
@@ -6443,13 +6450,22 @@ SOFTWARE.
     <input id="tag-whole" type="checkbox" autocomplete="off">
     <span data-fr="Comparer sur tout mon historique de sommeil à l’ajout">Compare across my full sleep history when I add marks</span>
    </label>
-   <label><span data-fr="Quelle nuit marquer ?">Which night should be marked?</span>
-    <select id="tag-when" autocomplete="off">
-     <option value="" data-fr="Choisir">Choose</option>
-     <option value="0" data-fr="Même date">Same date</option>
-     <option value="1" data-fr="Lendemain">Next day</option>
-    </select>
-   </label>
+   <div class="tag-window-options">
+    <label><span data-fr="Première nuit">First night</span>
+     <select id="tag-when" autocomplete="off">
+      <option value="" data-fr="Choisir">Choose</option>
+      <option value="0" data-fr="Même date">Same date</option>
+      <option value="1" data-fr="Lendemain">Next day</option>
+     </select>
+    </label>
+    <label><span data-fr="Nuits consécutives">Consecutive nights</span>
+     <select id="tag-length" autocomplete="off">
+      <option>1</option><option>2</option><option>3</option><option>4</option>
+      <option>5</option><option>6</option><option>7</option>
+     </select>
+    </label>
+   </div>
+   <p id="tag-overlap" class="hint" hidden data-fr="Les nuits communes à plusieurs dates de tag comptent une seule fois. Une nuit manquante ne décale pas les suivantes.">Each night counts once, even if it follows more than one tag date. Missing nights don’t shift the following dates.</p>
    <p class="hint" data-fr="Un tag posé avant de dormir le soir du 31 décembre ? Choisissez le lendemain pour marquer le 1er janvier. Seul le début de chaque événement compte.">Tagged an event before bed on December 31? Choose the next day to mark January 1. Only the start of each event counts.</p>
    <p class="hint" data-fr="Seules les marques confirmées restent dans le bilan ouvert.">Only the marks you confirm stay in the open report.</p>
   </div>
@@ -6458,7 +6474,7 @@ SOFTWARE.
   <div id="tag-count" role="status"></div>
   <table>
    <caption data-fr="Vérifier les dates avant de les ajouter">Check the dates before adding them</caption>
-   <thead id="tag-head"><tr><th scope="col" data-fr="Tag">Tag</th><th scope="col" data-fr="Nuit">Night</th><th scope="col" data-fr="Marque">Mark</th></tr></thead>
+   <thead id="tag-head"><tr><th scope="col" data-fr="Dates du tag">Tag dates</th><th scope="col" data-fr="Nuit">Night</th><th scope="col" data-fr="Marque">Mark</th></tr></thead>
    <tbody id="tag-list"></tbody>
   </table>
   <div id="tag-pages" class="tag-actions" hidden>
@@ -15651,16 +15667,27 @@ const makeTagDates = (records) => {
     return { tags, warnings };
   }
 
-  function preview(dates, offset, [from, to], nights, marks) {
-    if (offset !== 0 && offset !== 1) fail("TAG_ALIGNMENT");
-    const add = [];
-    const rows = dates.map(day => {
-      const night = new Date(Date.parse(day) + offset * 86400000).toISOString().slice(0, 10);
+  function preview(dates, offset, [from, to], nights, marks, length = 1) {
+    if ((offset !== 0 && offset !== 1) || !Number.isInteger(length) || length < 1 || length > 7) fail("TAG_ALIGNMENT");
+    // The reader supplies unique, sorted dates. Expand in calendar days before
+    // checking coverage so a missing night cannot shift the end of the window.
+    const origins = new Map();
+    for (const day of dates) {
+      const start = Date.parse(day) + offset * 86400000;
+      for (let i = 0; i < length; i++) {
+        const time = start + i * 86400000;
+        if (!origins.has(time)) origins.set(time, []);
+        origins.get(time).push(day);
+      }
+    }
+    const add = [], rows = [];
+    for (const [time, days] of origins) {
+      const night = new Date(time).toISOString().slice(0, 10);
       const state = night < from || night > to ? "outside" :
         !nights.has(night) ? "missing" : marks.has(night) ? "marked" : "add";
       if (state === "add") add.push(night);
-      return { day, night, state };
-    });
+      rows.push({ days, night, state });
+    }
     return { rows, add };
   }
 
@@ -15738,6 +15765,8 @@ const tagPicker = ({ el, node, put, t, format, address }) => {
     historyFor(null);
     name.replaceChildren();
     filter.value = when.value = input.value = "";
+    get("length").value = "1";
+    get("overlap").hidden = true;
     get("whole").checked = false;
     set("matches", "");
     get("list").replaceChildren();
@@ -15764,11 +15793,11 @@ const tagPicker = ({ el, node, put, t, format, address }) => {
     const list = get("list");
     list.replaceChildren();
     const end = Math.min(offset + size, preview.rows.length);
-    for (const { day, night, state } of preview.rows.slice(offset, end)) {
+    for (const { days, night, state } of preview.rows.slice(offset, end)) {
       const tr = node("tr", "");
       const outcome = node("td", status[state]);
       outcome.className = "tag-" + state;
-      tr.append(node("td", day), node("td", night), outcome);
+      tr.append(node("td", days.join("\n")), node("td", night), outcome);
       for (const [i, cell] of [...tr.cells].entries()) {
         const label = node("span", get("head").rows[0].cells[i].textContent);
         label.setAttribute("aria-hidden", "true");
@@ -15788,10 +15817,12 @@ const tagPicker = ({ el, node, put, t, format, address }) => {
     get("list").replaceChildren();
     set("count", "");
     preview = null;
+    const length = Number(get("length").value);
+    get("overlap").hidden = length === 1;
     if (!comparison || !tag || !when.value) return;
     const { nights, prefs, span } = comparison;
     const bounds = get("whole").checked ? span : prefs.bounds;
-    preview = reader.preview(tag.dates, Number(when.value), bounds, nights, prefs.marks);
+    preview = reader.preview(tag.dates, Number(when.value), bounds, nights, prefs.marks, length);
     const counts = new Map();
     for (const { state } of preview.rows) counts.set(state, (counts.get(state) || 0) + 1);
     for (const [state, label] of Object.entries(status)) {
@@ -15804,7 +15835,10 @@ const tagPicker = ({ el, node, put, t, format, address }) => {
     const n = preview.add.length;
     set("apply", t("Add " + n + (n === 1 ? " mark" : " marks"), "Ajouter " + n + (n === 1 ? " marque" : " marques")));
     get("apply").disabled = !n;
-    offset = 0;
+    // Long histories may begin years before the selected period. Keep the
+    // chronological pages, but land on the first one within the chosen dates.
+    const first = preview.rows.findIndex(row => row.state !== "outside");
+    offset = Math.floor(Math.max(0, first) / size) * size;
     page();
     get("preview").hidden = false;
   }
@@ -15926,6 +15960,7 @@ const tagPicker = ({ el, node, put, t, format, address }) => {
     });
     listen("year", "change", listMonths);
     listen("when", "change", show);
+    listen("length", "change", show);
     listen("whole", "change", () => {
       period();
       show();
