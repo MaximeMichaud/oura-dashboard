@@ -241,6 +241,21 @@ class TestOAuthSetup:
         ("callback_path", "expected_error", "browser_message"),
         [
             ("/callback?error=access_denied&state=test-state", "access_denied", "Oura OAuth failed."),
+            (
+                "/callback?error=invalid_scope&state=test-state&error_description=private",
+                "invalid_scope. Check OURA_OAUTH_SCOPES",
+                "Check the requested permissions",
+            ),
+            (
+                "/callback?error=invalid_scope&state=wrong-state",
+                "state_mismatch",
+                "Oura OAuth failed (state mismatch).",
+            ),
+            (
+                "/callback?error=invalid_scope&error=private&state=test-state",
+                "authorization_failed",
+                "Oura OAuth failed.",
+            ),
             ("/callback?code=grant&state=test-state&error=private", "authorization_failed", "Oura OAuth failed."),
             ("/callback?state=test-state", "missing_code", "Oura OAuth failed."),
             ("/callback?code=grant&code=other&state=test-state", "invalid_code", "Oura OAuth failed."),

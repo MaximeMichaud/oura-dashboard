@@ -254,12 +254,17 @@ def test_manual_oauth_requires_a_client_secret_and_keeps_the_pending_attempt(tok
     assert _authorization(app)["state"] != first["state"]
 
 
-@pytest.mark.parametrize("failure", [307, 400, "timeout", "invalid-json", "invalid-body", "missing-token"])
+@pytest.mark.parametrize(
+    "failure", [307, 400, "timeout", "bad-request", "invalid-json", "invalid-body", "missing-token"]
+)
 def test_manual_oauth_does_not_display_private_exchange_errors(token_http, failure, caplog):
     app = _start_app()
     original = _authorization(app)
     if failure == "timeout":
         token_http.side_effect = requests.Timeout("private transport details")
+    elif failure == "bad-request":
+        token_http.return_value.status_code = 400
+        token_http.return_value.json.side_effect = ValueError("private response details")
     elif failure == "invalid-json":
         token_http.return_value.json.side_effect = ValueError("private response details")
     elif failure == "invalid-body":
@@ -273,6 +278,43 @@ def test_manual_oauth_does_not_display_private_exchange_errors(token_http, failu
     _submit(app, f"{DEFAULT_REDIRECT_URI}?code=private-code&state={original['state'][0]}")
     token_http.assert_called_once()
     assert app.error and "private" not in app.error[0].value + caplog.text
+    assert _authorization(app) == original
+    assert "oura_access_token" not in app.session_state
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "state=other&error=invalid_scope",
+        "state=known&error=invalid_scope&error=private",
+        "state=known&error=private&error_description=invalid_scope",
+    ],
+)
+def test_scope_hint_requires_a_matching_callback_and_an_unambiguous_error_code(query):
+    with pytest.raises(OAuthError) as error:
+        extract_authorization_code(
+            f"{DEFAULT_REDIRECT_URI}?{query}", redirect_uri=DEFAULT_REDIRECT_URI, expected_state="known"
+        )
+    assert "invalid_scope" not in str(error.value)
+    assert "private" not in str(error.value)
+
+
+@pytest.mark.parametrize("during_exchange", [False, True])
+def test_scope_mismatch_tells_the_user_what_to_check_without_displaying_provider_details(token_http, during_exchange):
+    app = _start_app()
+    original = _authorization(app)
+    callback = f"{DEFAULT_REDIRECT_URI}?state={original['state'][0]}"
+    if during_exchange:
+        token_http.return_value.status_code = 400
+        token_http.return_value.json.return_value = {"error": "invalid_scope", "error_description": "private details"}
+        callback += "&code=private-code"
+    else:
+        callback += "&error=invalid_scope&error_description=private"
+    _submit(app, callback)
+    assert token_http.call_count == int(during_exchange)
+    message = app.error[0].value
+    assert "invalid_scope" in message and "Oura application" in message and "permissions" in message
+    assert "private" not in message
     assert _authorization(app) == original
     assert "oura_access_token" not in app.session_state
 

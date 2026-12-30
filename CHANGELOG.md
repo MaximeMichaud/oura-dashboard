@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* If Oura returns [invalid_scope](docs/setup.md#if-oura-shows-invalid_scope), the setup helper and Streamlit now explain which permissions to check.
+
 * [Check missing heart rate and HRV readings](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night) from bedtime to wake-up. The CSV now includes time in bed. Samples exactly at wake-up are excluded even when the timestamps include fractions of a second.
 * [Follow average heart rate](docs/sleep-year.md#track-sleep-and-hrv-over-time) from the Oura sleep file across nights. The app can show a different average.
 

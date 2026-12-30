@@ -268,7 +268,10 @@ Select the scopes the setup helper requests by default.
 personal daily heartrate tag workout session spo2 ring_configuration stress heart_health
 ```
 
-The scopes you grant on the Oura application must include every scope the helper requests, otherwise authorization fails. To request fewer, set `OURA_OAUTH_SCOPES` to your reduced list and grant exactly those.
+Enable each requested permission on your Oura application. If you want to share fewer
+data types, set `OURA_OAUTH_SCOPES` to the corresponding space-separated list and
+enable those permissions. Some panels may then lack data.
+[If Oura shows invalid_scope](#if-oura-shows-invalid_scope), check the lists before retrying.
 
 Then run the local OAuth setup helper from the repository root.
 
@@ -307,6 +310,23 @@ If you are not using Docker for setup, install the ingestion dependencies first,
 pip install -r ingestion/requirements.txt
 PYTHONPATH=ingestion python -m oura_ingest.cli --oauth-setup
 ```
+
+### If Oura shows invalid_scope
+
+1. Open the application for the client ID you entered. Use the
+   [developer portal](https://developer.ouraring.com/) or, for an app created on Oura Cloud,
+   [the original portal](https://cloud.ouraring.com/oauth/applications).
+2. Compare its permissions with **Scopes to select** in Streamlit or the permissions
+   printed by `make setup`. For a custom installation, check `OURA_OAUTH_SCOPES`.
+   Match the spelling of each name and separate names with spaces.
+3. Save any changes. For automatic sync, let the previous setup exit and run
+   `make oauth-setup` again from your project folder. For a live Streamlit session,
+   choose **Authorize in Oura** again. If you changed the container’s environment,
+   recreate it with the updated settings first.
+
+The portal can show an error before it redirects you. Keep your callback URL, secret,
+and `.env` private. You can [open an Oura export](#open-an-oura-export) while you
+sort out live access.
 
 ## Start the importer
 

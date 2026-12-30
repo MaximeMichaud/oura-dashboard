@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .auth import (
+    SCOPE_ERROR,
     EnvTokenProvider,
     OAuthError,
     OAuthStoreUnavailable,
@@ -106,7 +107,9 @@ def _run_oauth_setup(env_file: str | None, host: str, port: int) -> int:
             except OAuthError as exc:
                 result.update({"ok": False, "error": str(exc)})
                 message = "Oura OAuth failed. You can close this tab."
-                if str(exc) == "state_mismatch":
+                if str(exc) == SCOPE_ERROR:
+                    message = "Oura returned invalid_scope. Check the requested permissions in the terminal."
+                elif str(exc) == "state_mismatch":
                     message = "Oura OAuth failed (state mismatch). You can close this tab."
             else:
                 try:

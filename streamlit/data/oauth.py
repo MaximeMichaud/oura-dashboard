@@ -18,6 +18,10 @@ TOKEN_URL = "https://api.ouraring.com/oauth/token"
 DEFAULT_REDIRECT_URI = "http://localhost:8765/callback"
 DEFAULT_SCOPES = "personal daily heartrate tag workout session spo2 ring_configuration stress heart_health"
 TOKEN_REFRESH_MARGIN_SECONDS = 300
+_SCOPE_ERROR = (
+    "Oura returned invalid_scope. Check that your Oura application allows the permissions requested by this dashboard. "
+    "Save any changes and choose Authorize in Oura again."
+)
 
 
 @dataclass
@@ -82,6 +86,8 @@ def extract_authorization_code(value: str, *, redirect_uri: str, expected_state:
     states = params.get("state", [])
     if len(states) != 1 or not secrets.compare_digest(states[0].encode(), expected_state.encode()):
         raise OAuthError("The callback state does not match. Open the authorization URL shown in this session.")
+    if params.get("error") == ["invalid_scope"]:
+        raise OAuthError(_SCOPE_ERROR)
     if "error" in params:
         raise OAuthError("Oura did not grant access. Open the authorization URL to try again.")
     codes = params.get("code", [])
@@ -157,7 +163,14 @@ def _post_token(data: dict[str, str]) -> OAuthToken:
     except requests.RequestException:
         raise OAuthError("Could not reach Oura. Please try again.") from None
     if not 200 <= resp.status_code < 300:
-        # The response may echo submitted credentials. Never render it in the sidebar.
+        # Use only a known error code. Provider messages may include private details.
+        if resp.status_code == 400:
+            try:
+                error = resp.json()
+            except ValueError:
+                error = None
+            if isinstance(error, dict) and error.get("error") == "invalid_scope":
+                raise OAuthError(_SCOPE_ERROR)
         raise OAuthError(f"OAuth token request failed with HTTP {resp.status_code}")
 
     try:

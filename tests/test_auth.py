@@ -515,6 +515,11 @@ def test_post_token_requires_access_token():
     ("body", "expected"),
     [
         (
+            {"error": "invalid_scope", "error_description": "private details"},
+            "OAuth token request failed with HTTP 400: invalid_scope. Check OURA_OAUTH_SCOPES against the permissions "
+            "enabled for your Oura application.",
+        ),
+        (
             {"error": "invalid_grant", "error_description": "Authorization code expired"},
             "OAuth token request failed with HTTP 400: invalid_grant",
         ),

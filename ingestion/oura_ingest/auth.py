@@ -17,6 +17,7 @@ from .config import Config, cfg
 
 AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize"
 TOKEN_URL = "https://api.ouraring.com/oauth/token"
+SCOPE_ERROR = "invalid_scope. Check OURA_OAUTH_SCOPES against the permissions enabled for your Oura application."
 TOKEN_STORE_RETRY_DELAYS = (0.25, 0.5, 1, 2, 4, 4, 4, 4, 4)
 TOKEN_STORE_RETRY_WINDOW = 25
 
@@ -240,6 +241,8 @@ def extract_authorization_code(value: str, *, expected_state: str) -> str:
         raise OAuthError("state_mismatch")
     if "error" in params:
         # Never print arbitrary callback parameters in the terminal.
+        if params["error"] == ["invalid_scope"]:
+            raise OAuthError(SCOPE_ERROR)
         raise OAuthError("access_denied" if params["error"] == ["access_denied"] else "authorization_failed")
     codes = params.get("code", [])
     if not codes:
@@ -334,13 +337,14 @@ def _format_oauth_error(resp: requests.Response) -> str:
     except ValueError:
         return message
     code = body.get("error") if isinstance(body, dict) else None
+    if code == "invalid_scope":
+        return f"{message}: {SCOPE_ERROR}"
     if isinstance(code, str) and code in {
         "invalid_request",
         "invalid_client",
         "invalid_grant",
         "unauthorized_client",
         "unsupported_grant_type",
-        "invalid_scope",
     }:
         return f"{message}: {code}"
     return message
