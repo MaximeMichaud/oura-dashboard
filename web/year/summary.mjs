@@ -246,6 +246,19 @@ export const OuraYear = (() => {
     return (day === 6 || day === 0) === (filter === "sat_sun");
   }
 
+  // Keep the calendar intact. The object used for drawing can omit nights,
+  // but the first and last dates, weekday filter and denominators stay fixed.
+  function trendOverlap(model, a, b, from, to, filter) {
+    const days = new Map();
+    let single = 0;
+    for (const [day, row] of model.days) {
+      if (day < from || day > to || !trendDay(Date.parse(day), filter)) continue;
+      if (row[a] != null && row[b] != null) days.set(day, row);
+      else if (row[a] != null || row[b] != null) single++;
+    }
+    return { days, single };
+  }
+
   // Each bucket owns an inclusive range. Step through calendar days, including
   // days with no main sleep, so the two charts never slide past one another.
   function trend(model, key, from, to, unit, filter = "all") {
@@ -470,6 +483,7 @@ export const OuraYear = (() => {
     collection,
     trend,
     trendDay,
+    trendOverlap,
     trendClocks,
     clockStart,
     available,

@@ -528,6 +528,10 @@
      <button class="learn" id="trend-all" data-fr="Toutes les dates">All dates</button>
     </div>
    </div>
+   <div id="trend-pairing" hidden>
+    <label><input id="trend-paired" type="checkbox" autocomplete="off" aria-describedby="trend-overlap"><span data-fr="Utiliser les mêmes nuits pour les deux courbes">Use the same nights for both charts</span></label>
+    <span id="trend-overlap" role="status"></span>
+   </div>
    <p id="trend-problem" class="hint" role="alert" hidden></p>
    <div id="trend-view" hidden>
     <p class="hint" id="trend-note"></p>
@@ -536,6 +540,7 @@
      <output id="trend-label" for="trend-position"></output>
      <button class="secondary" id="trend-next" aria-label="Next period"><svg aria-hidden="true"><use href="#forward"/></svg></button>
     </div>
+    <p id="trend-common" hidden></p>
     <div id="trend-charts"></div>
     <input id="trend-position" type="range" min="0" max="0" value="0" step="1" aria-label="Selected period" autocomplete="off">
     <div id="trend-axis" aria-hidden="true"></div>

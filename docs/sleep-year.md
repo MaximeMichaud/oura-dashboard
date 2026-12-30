@@ -866,7 +866,13 @@ blank when it’s missing, unreadable or disputed. It never estimates it from th
   to your dates. A group can have just one reading. Check the count beside
   each value. For example, 4/7 means four nights measured in seven dates.
   With weekends selected, 1/2 means one measured night out of two weekend
-  dates. The two medians can use different nights.
+  dates. By default, each chart uses every reading it has.
+* Two counts of 4/7 can have just one night in common. **Date range** shows
+  how many nights have both readings, and how many have just one. The cursor
+  also shows the overlap for the selected week or month when readings differ.
+  Check **Use the same nights for both charts** to compare only those nights.
+  In this example both counts become 1/7. Dates stay in place, including gaps.
+  Choosing **None** for the second measure turns the option off.
 * Tap a chart or move the slider with the arrow keys. Switch to **Each night**
   to check individual dates. A genuine zero gets a dot. Missing readings stay blank.
   Widely scattered clock times can show **Varies** instead of a median.
@@ -886,8 +892,11 @@ in May leaves a gap in both charts.
 
 The chart shades dates outside the filter. The arrows skip them but stop on
 selected dates with no reading. The CSV omits groups with no selected dates.
-A filtered CSV adds `report_days` (`mon_fri` or `sat_sun`) and `selected_dates`
+A filtered CSV adds `report_days` (`mon_fri`, `sat_sun` or `all`) and `selected_dates`
 (the number of matching dates in the group, including missing readings).
+With the same nights selected, the filename includes `paired` and
+`both_readings_only` is 1. A week with no shared readings has two blank values
+and two counts of zero.
 
 **Save trends CSV** exports the two date limits of each group, the selected
 values and their separate counts. It uses seconds for durations, 24-hour clock
@@ -896,8 +905,8 @@ and wake times to the minute. A median can fall halfway between minutes.
 **Varies** leaves the value blank with a nonzero count. Only measured main nights
 can contribute scores or [the previous day’s steps](#add-scores-and-steps).
 For activity on its own dates, including dates with no night, choose the
-[daily table](#export-daily-scores-and-steps). To check only nights with
-both values, use [correlations](#explore-correlations).
+[daily table](#export-daily-scores-and-steps). To plot individual pairs of readings
+against each other, use [correlations](#explore-correlations).
 
 ## Explore correlations
 

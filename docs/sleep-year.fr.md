@@ -930,7 +930,15 @@ Le lecteur ne la déduit jamais de la courbe du pouls.
   comptent. Une seule mesure suffit. Vérifiez l’effectif à côté de la valeur.
   Par exemple, 4/7 signifie quatre nuits mesurées sur sept dates. Avec
   **Sam et dim**, 1/2 indique une nuit mesurée sur les deux dates retenues.
-  Les médianes peuvent porter sur des nuits différentes.
+  Par défaut, chaque courbe utilise tous les relevés dont elle dispose.
+* Deux comptes de 4/7 peuvent n’avoir qu’une nuit en commun. **Période**
+  indique combien de nuits ont les deux mesures et combien en ont une seule.
+  Quand les relevés diffèrent, le curseur indique aussi le nombre de nuits
+  communes de la semaine ou du mois choisi. Cochez **Utiliser les mêmes nuits
+  pour les deux courbes** pour limiter la comparaison aux nuits communes.
+  Dans cet exemple, les deux comptes passent à 1/7. Les dates restent en
+  place, même en cas de trou. Choisir **Aucune** en deuxième mesure désactive
+  cette option.
 * Touchez un graphique ou déplacez le curseur avec les flèches du clavier.
   Passez à **Chaque nuit** pour regarder une date précise. Un vrai zéro a un
   point. Une mesure absente laisse un blanc. Des horaires trop dispersés
@@ -951,8 +959,11 @@ semaine sans mesure en mai laisse un trou sur les deux courbes.
 
 Les flèches sautent les dates grisées, hors filtre, et s’arrêtent sur les
 dates retenues sans mesure. Le CSV omet les groupes sans date retenue.
-Avec un filtre, il ajoute `report_days` (`mon_fri` ou `sat_sun`) et
+Avec un filtre, il ajoute `report_days` (`mon_fri`, `sat_sun` ou `all`) et
 `selected_dates` (nombre de dates retenues dans le groupe, même sans mesure).
+Si vous limitez les deux courbes aux nuits communes, le nom du fichier
+contient `paired` et la colonne `both_readings_only` vaut 1. Une semaine
+sans nuit commune donne deux valeurs vides et deux effectifs à zéro.
 
 **Enregistrer les tendances en CSV** conserve les dates de début et de fin de chaque
 groupe, les valeurs choisies et leurs effectifs respectifs. Les durées sont en
@@ -962,8 +973,8 @@ Avec **Variable**, la valeur est vide et l’effectif reste positif. Le fichier 
 les colonnes et le point décimal. Seules les nuits principales mesurées peuvent
 recevoir les scores et les pas de la veille. Pour suivre les pas à la date de
 l’activité, même sans nuit, choisissez le [tableau quotidien](https://maximemichaud.github.io/oura-dashboard/?lang=fr#daily-csv).
-Pour voir seulement les nuits où les deux mesures existent, ouvrez les
-[corrélations](#explorer-les-corrélations).
+Pour examiner les paires de mesures nuit par nuit dans un nuage de points,
+ouvrez les [corrélations](#explorer-les-corrélations).
 
 ## Explorer les corrélations
 

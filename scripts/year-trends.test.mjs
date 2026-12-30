@@ -145,6 +145,35 @@ test("weekday filters count report dates before looking for measurements, even a
   assert.deepEqual(counts("unknown"), []);
 });
 
+test("shared nights respect the report date, including zero readings across a year boundary", () => {
+  const history = OuraYear.collection({ nights: [
+    { day: "2026-12-30", sleep: 19000, steps: 2, deep: 12 },
+    { day: "2026-12-31", sleep: 21000, steps: 0, deep: 300 },
+    { day: "2027-01-01", sleep: 23000, steps: 400 },
+    { day: "2027-01-02", sleep: 25000, steps: 1123, deep: 0 },
+    { day: "2027-01-03", sleep: 27000, deep: 450 },
+    { day: "2027-01-04", sleep: 29000 },
+  ] });
+  const from = "2026-12-31", to = "2027-01-04";
+  for (const [filter, common, single] of [
+    ["all", ["2026-12-31", "2027-01-02"], 2],
+    ["sat_sun", ["2027-01-02"], 1],
+    ["mon_fri", ["2026-12-31"], 1],
+  ]) {
+    const subset = OuraYear.trendOverlap(history, "steps", "deep", from, to, filter);
+    assert.deepEqual([...subset.days.keys()].sort(), common);
+    assert.equal(subset.single, single);
+    assert.deepEqual(subset, OuraYear.trendOverlap(history, "deep", "steps", from, to, filter));
+    for (const key of ["steps", "deep"]) {
+      const points = OuraYear.trend(subset, key, from, to, "day", filter);
+      assert.deepEqual(points.filter(p => p.median != null).map(p => p.from), common);
+      const zero = points.find(p => p.from === (key === "steps" ? from : "2027-01-02"));
+      if (zero.dates) assert.equal(zero.median, 0);
+    }
+  }
+  assert.equal(history.days.size, 6);
+});
+
 test("activity follows the night it is attached to, and a missing night still counts toward coverage", () => {
   const history = OuraYear.collection({ nights: [
     { day: "2024-02-29", sleep: 26000, steps: 0 },
@@ -305,6 +334,89 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await csv(), /2026-06-01,2026-06-02,41\.1,2,,2/);
     await page.locator("#clear").press("Enter");
     assert.equal(await page.textContent("#trend-note"), "");
+  });
+
+  test(engine + " can limit both trend medians to the same nights without dropping calendar dates", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 640 } });
+    page.setDefaultTimeout(7000);
+    const lines = [
+      "day,type,total_sleep_duration,average_hrv,average_heart_rate,deep_sleep_duration",
+      "2026-12-28,long_sleep,21600,24,,100",
+      "2026-12-29,long_sleep,25200,30,,",
+      "2026-12-30,long_sleep,28800,36,,140",
+      "2026-12-31,long_sleep,25200,60,52,0",
+      "2027-01-01,long_sleep,25200,,64,",
+      "2027-01-02,long_sleep,21600,,70,",
+      "2027-01-03,long_sleep,21600,,76,",
+    ];
+    const file = { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(lines.join("\n")) };
+    await page.goto(viewer.href + "?lang=en#sleep-trends");
+    await page.setInputFiles("#picker", file);
+    await page.waitForSelector("#trends[open] canvas");
+    await page.selectOption("#trend-primary", "avgHr");
+    await page.selectOption("#trend-second", "hrv");
+    await page.selectOption("#trend-unit", "week");
+    const values = () => page.locator(".trend-reading strong").allTextContents();
+    const both = page.locator("#trend-paired");
+    const detail = page.locator("#trend-overlap");
+    assert.deepEqual(await values(), ["67 bpm · 4/7", "33 ms · 4/7"]);
+    assert.ok(await both.isVisible());
+    assert.equal(await both.isChecked(), false);
+    assert.match(await detail.innerText(), /1 night with both readings.*6 with only one/);
+    assert.equal(await page.innerText("#trend-common"), "This week · 1 night with both readings");
+    await both.press("Space");
+    assert.ok(await page.isHidden("#trend-common"));
+    assert.deepEqual(await values(), ["52 bpm · 1/7", "60 ms · 1/7"]);
+    const save = async () => {
+      const [file] = await Promise.all([page.waitForEvent("download"), page.click("#trend-csv")]);
+      assert.match(file.suggestedFilename(), /-paired-/);
+      return (await readFile(await file.path(), "utf8")).trim().split("\r\n");
+    };
+    assert.deepEqual(await save(), [
+      "from,to,median_average_hr_bpm,average_hr_count,median_hrv_ms,hrv_count,report_days,selected_dates,both_readings_only",
+      "2026-12-28,2027-01-03,52,1,60,1,all,7,1",
+    ]);
+    await page.click("#language");
+    assert.ok(await both.isChecked());
+    assert.match(await detail.innerText(), /1 nuit avec les deux mesures/);
+    await page.selectOption("#trend-days", "sat_sun");
+    assert.equal(await detail.innerText(), "Période · 0 nuit avec les deux mesures · 2 avec une seule");
+    assert.equal((await save())[1], "2026-12-28,2027-01-03,,0,,0,sat_sun,2,1");
+    await page.selectOption("#trend-days", "mon_fri");
+    assert.equal((await save())[1], "2026-12-28,2027-01-03,52,1,60,1,mon_fri,5,1");
+    await page.selectOption("#trend-unit", "month");
+    assert.deepEqual((await save()).slice(1), [
+      "2026-12-28,2026-12-31,52,1,60,1,mon_fri,4,1",
+      "2027-01-01,2027-01-03,,0,,0,mon_fri,1,1",
+    ]);
+    await both.uncheck();
+    const cursor = page.locator("#trend-position");
+    await cursor.press("Home");
+    assert.match(await cursor.getAttribute("aria-valuetext"), /Ce mois · 1 nuit avec les deux mesures/);
+    await cursor.press("End");
+    assert.match(await page.innerText("#trend-common"), /Ce mois · 0 nuit avec les deux mesures/);
+    await both.check();
+    await page.selectOption("#trend-second", "deep");
+    await page.selectOption("#trend-unit", "day");
+    assert.equal((await save())[4], "2026-12-31,2026-12-31,52,1,0,1,mon_fri,1,1");
+    await page.fill("#trend-first", "2027-01-02");
+    await page.fill("#trend-last", "2026-12-31");
+    assert.equal(await detail.textContent(), "");
+    assert.ok(await page.isHidden("#trend-csv"));
+    await page.click("#trend-all");
+    await page.selectOption("#trend-second", "");
+    assert.ok(await both.isHidden());
+    assert.equal(await both.isChecked(), false);
+    await page.selectOption("#trend-second", "hrv");
+    await both.check();
+    await page.click("#clear");
+    assert.equal(await detail.textContent(), "");
+    await page.setInputFiles("#picker", file);
+    await page.waitForSelector("#trends[open] canvas");
+    assert.equal(await both.isChecked(), false);
+    assert.equal(await page.inputValue("#trend-days"), "all");
   });
 
   test(engine + " keeps the same dates on both trends and the downloaded medians", async (t) => {
