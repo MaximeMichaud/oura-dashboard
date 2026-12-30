@@ -8,6 +8,59 @@ const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 const results = page => page.locator("#tools-list [data-tool]:visible").evaluateAll(list => list.map(el => el.dataset.tool));
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " tools accept typing after a click and leave the on-screen keyboard closed after a tap", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, hasTouch: true, viewport: { width: 390, height: 844 } });
+    page.setDefaultTimeout(6000);
+    await page.goto(viewer.href + "?lang=fr");
+    await page.tap("#tools");
+    assert.ok(await page.locator("#tools-dialog .close").evaluate(button => document.activeElement === button));
+    await page.keyboard.press("Escape");
+    await page.click("#tools");
+    await page.keyboard.type("mes couronnes");
+    assert.equal(await page.inputValue("#tool-filter"), "mes couronnes");
+    assert.deepEqual(await results(page), ["crowns"]);
+  });
+
+  test(engine + " holding Enter in tools stops at the selected destination", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true });
+    page.setDefaultTimeout(6500);
+    const sideEffects = [];
+    page.on("filechooser", () => sideEffects.push("file picker"));
+    page.on("download", () => sideEffects.push("download"));
+    const repeat = async () => {
+      for (let i = 0; i < 4; i++) await page.keyboard.down("Enter");
+      await page.keyboard.up("Enter");
+    };
+    await page.goto(viewer.href + "?lang=fr");
+    await page.focus("#tools");
+    await page.keyboard.down("Enter");
+    await page.waitForSelector("#tools-dialog[open]");
+    await repeat();
+    assert.ok(await page.locator("#tool-filter").evaluate(field => document.activeElement === field));
+    await page.fill("#tool-filter", "hors ligne");
+    await page.keyboard.down("Enter");
+    await page.waitForSelector("#privacy-dialog[open]");
+    await repeat();
+    assert.ok(await page.isVisible("#offline-copy"));
+    assert.deepEqual(sideEffects, []);
+    await page.keyboard.press("Escape");
+    await page.locator("#tools").press("Enter");
+    await page.fill("#tool-filter", "rouvrir mon bilan");
+    await page.keyboard.down("Enter");
+    await page.waitForSelector("#reopen-label");
+    await repeat();
+    assert.equal(await page.evaluate(() => document.activeElement.id), "choose");
+    assert.deepEqual(sideEffects, []);
+    const choice = page.waitForEvent("filechooser");
+    await page.keyboard.press("Enter");
+    await (await choice).setFiles([]);
+    assert.deepEqual(sideEffects, ["file picker"]);
+  });
+
   test(engine + " a shared tool finder opens ready to type and never carries the query", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

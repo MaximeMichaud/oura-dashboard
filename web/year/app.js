@@ -1966,12 +1966,19 @@ toolFilter.onkeydown = event => {
   }
 };
 
-// Holding Enter must not activate the newly focused result.
-el("tools-dialog").addEventListener("keydown", event => {
-  if (event.key === "Enter" && event.repeat) {
+// A held Enter can move focus out of Tools to a file picker or download.
+let enterFromTools = false;
+document.addEventListener("keydown", event => {
+  if (event.key !== "Enter" || event.isComposing) return;
+  if (!event.repeat) {
+    enterFromTools = event.target === el("tools") || el("tools-dialog").contains(event.target);
+  } else if (enterFromTools) {
     event.preventDefault();
     event.stopPropagation();
   }
+}, true);
+document.addEventListener("keyup", event => {
+  if (event.key === "Enter") enterFromTools = false;
 }, true);
 
 function chooseTool(event) {
@@ -2071,10 +2078,12 @@ function chooseTool(event) {
   filterTools();
   dialog.showModal();
   dialog.scrollTop = 0;
-  // Only keyboard activation should start typing straight away. A tap opens
-  // the menu without covering half the choices with the on-screen keyboard.
-  if (event?.detail === 0) toolFilter.focus();
+  // A tap should leave the list visible above the on-screen keyboard.
+  if (event?.detail === 0 || openedByMouse) toolFilter.focus();
+  openedByMouse = false;
 }
+let openedByMouse = false;
+el("tools").addEventListener("pointerdown", event => { openedByMouse = event.pointerType === "mouse"; });
 action("tools", chooseTool);
 el("tools-dialog").onclose = () => {
   if (el("tools-dialog").open) return;
