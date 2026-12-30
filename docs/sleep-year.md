@@ -267,7 +267,8 @@ Uncheck the column to leave it out of a custom spreadsheet.
 Choose your Oura ZIP, or select `dailysleep.csv`, `dailyreadiness.csv` and
 `dailyactivity.csv` together from a single export. Even one of these files works.
 From **Daily scores and steps**, **Scores and crowns for the whole file**
-uses the daily files already open, across all dates and columns. No sleep file is needed.
+uses the daily files already open, across all dates and columns. If selecting CSVs here,
+leave out the nightly file (`sleepmodel.csv` or `sleep.csv`). A zero score counts as missing.
 If one daily CSV is unreadable but another has scores, choose **Open readable files**
 to count the available scores. The viewer names the excluded files and marks the total
 as partial on screen and on the card. The CSV leaves the missing scores blank.
@@ -279,7 +280,10 @@ Open **My weekly or monthly scores**. Each column shows its median score out of 
 and the number of days used. If Monday has only a Sleep Score, it counts for sleep
 alone. To put the three columns on equal footing, check **Only use days with all
 three scores**. That Monday then drops out. A dash means no score qualified for
-that column. The calendar and crown counts stay the same.
+that column. If each column has readings but the dates differ, the row gives the
+number of days shared by all three. Three counts of `1/7` can mean a different day
+for each score. In that case the row says **0 shared**. The calendar and crown counts
+stay the same.
 
 By default, weeks run Monday through Sunday within the selected year. If you have
 scores from several years, check **All years in this table** to keep the week of
@@ -291,6 +295,8 @@ The denominator counts calendar days in the week or month, even when the export
 ends earlier. Empty periods between the first and last score stay visible.
 **Medians CSV** saves the periods in date order. Check `basis` for
 `available` or `all_three` and `days_with_all_three` for the overlap.
+For a spreadsheet that expects `85,5`, select **Medians CSV with decimal commas**.
+This uses semicolons between columns and only affects the medians file.
 The viewer uses the daily scores in your files. Other reports may use different
 dates or averages.
 

@@ -105,12 +105,12 @@ export const CrownCounts = (() => {
     return groups;
   }
 
-  function periodCSV(groups, matched) {
-    const lines = ["from,to,calendar_days,days_with_all_three,basis,sleep_score_median,sleep_days," +
-      "readiness_score_median,readiness_days,activity_score_median,activity_days"];
+  function periodCSV(groups, matched, line = cells => cells.join(",")) {
+    const lines = [line(["from", "to", "calendar_days", "days_with_all_three", "basis",
+      "sleep_score_median", "sleep_days", "readiness_score_median", "readiness_days", "activity_score_median", "activity_days"])];
     for (const g of groups)
-      lines.push([g.from, g.to, g.dates, g.common, matched ? "all_three" : "available",
-        ...g.values.flatMap((score, i) => [score, g.counts[i]])].join(","));
+      lines.push(line([g.from, g.to, g.dates, g.common, matched ? "all_three" : "available",
+        ...g.values.flatMap((score, i) => [score, g.counts[i]])]));
     return lines.join("\n") + "\n";
   }
 
@@ -270,6 +270,11 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
         th.setAttribute("aria-label", label);
         th.replaceChildren(node("span", label), node("span", fmt.labels[m] + suffix));
       }
+      if (!same && g.counts.every(Boolean) && g.counts.some(n => n !== g.common)) {
+        const days = t(g.common === 1 ? " day" : " days", g.common < 2 ? " jour" : " jours");
+        th.append(node("small", g.common + t(" shared", " en commun")));
+        th.setAttribute("aria-label", label + " · " + g.common + days + t(" with all three scores", " avec les trois scores"));
+      }
       th.scope = "row";
       tr.append(th);
       g.values.forEach((score, i) => {
@@ -290,7 +295,9 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
   unitPick.onchange = common.onchange = history.onchange = renderPeriods;
   get("save-periods").onclick = () => {
     if (!groups || get("save-periods").disabled) return;
-    download(new Blob([CrownCounts.periodCSV(groups, common.checked)], { type: "text/csv;charset=utf-8" }),
+    const comma = get("comma").checked;
+    const csv = CrownCounts.periodCSV(groups, common.checked, cells => NightRelations.csvLine(cells, comma));
+    download(new Blob([csv], { type: "text/csv;charset=utf-8" }),
       "oura-scores-" + unitPick.value + "-" + (history.checked ? "all" : result.year) + (common.checked ? "-all_three" : "") + ".csv");
   };
 
@@ -393,7 +400,7 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
   function clear() {
     report = result = groups = null;
     unitPick.value = "month";
-    common.checked = history.checked = false;
+    get("comma").checked = common.checked = history.checked = false;
     get("count").replaceChildren();
     table.tHead.rows[0].cells[0].replaceChildren();
     table.tBodies[0].replaceChildren();

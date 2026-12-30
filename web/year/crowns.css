@@ -136,6 +136,7 @@
 }
 #crowns-scores th span + span { display: none; }
 #crowns-scores small { color: var(--sub); }
+#crowns-scores th small { display: block; margin-top: .15rem; font-weight: 400; font-size: .78rem; }
 #crowns-scores tr > :nth-child(2) { --tint: #8debd5; }
 #crowns-scores tr > :nth-child(3) { --tint: #b5afff; }
 #crowns-scores tr > :nth-child(4) { --tint: #ffd190; }

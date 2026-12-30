@@ -240,6 +240,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await lines.count(), 12);
     assert.deepEqual(await lines.first().locator("td b").allTextContents(), ["90", "85", "85,5"]);
     assert.deepEqual(await lines.first().locator("td small").allTextContents(), ["3/31", "2/31", "4/31"]);
+    assert.equal(await lines.first().locator("th small").innerText(), "2 en commun");
     await page.locator("#crowns-common").press("Space");
     assert.deepEqual(await lines.first().locator("td b").allTextContents(), ["85", "85", "90,5"]);
     assert.deepEqual(await lines.first().locator("td small").allTextContents(), ["2/31", "2/31", "2/31"]);
@@ -260,6 +261,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(await lines.first().locator("td b").allTextContents(), ["95", "85", "85,5"]);
     assert.deepEqual(await lines.first().locator("td small").allTextContents(), ["4/7", "2/7", "4/7"]);
     assert.match(await lines.first().innerText(), /2026.*2027/s);
+    await page.check("#crowns-comma");
+    const localized = await download("#crowns-save-periods", "oura-scores-week-all.csv");
+    assert.equal(localized.toString().split("\n").at(-2), "2026-12-28;2027-01-03;7;2;available;95;4;85;2;85,5;4");
+    await page.uncheck("#crowns-comma");
     const combined = await download("#crowns-save-periods", "oura-scores-week-all.csv");
     assert.equal(combined.toString().split("\n").at(-2), "2026-12-28,2027-01-03,7,2,available,95,4,85,2,85.5,4");
     await page.check("#crowns-common");
@@ -321,14 +326,33 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.selectOption("#crowns-year", "2026");
     assert.equal(await page.inputValue("#crowns-score"), "activityScore");
     assert.equal(await page.inputValue("#crowns-month"), "12");
+    await page.locator("#crowns-periods summary").press("Enter");
+    await page.check("#crowns-comma");
     const original = await card();
     await page.click("#crowns-clear");
     assert.doesNotMatch(await dialog.textContent(), /2026|2027|90 · 85|privat/);
     assert.equal(await lines.count(), 0);
     assert.equal(await page.isChecked("#crowns-common"), false);
+    assert.equal(await page.isChecked("#crowns-comma"), false);
     assert.equal(await page.inputValue("#crowns-unit"), "month");
     assert.equal(await grid.locator("button").count(), 0);
     assert.equal(await page.innerText("#crowns-reading"), "");
+    // Three 1/7 counts need not involve the same day. Another month has all three.
+    await open(names.map((name, i) => ({
+      name, mimeType: "text/csv",
+      buffer: Buffer.from("day,score\n2026-06-0" + (i + 1) + "," + [91, 51, 71][i] + "\n2026-12-01,81"),
+    })));
+    await page.locator("#crowns-periods summary").press("Enter");
+    assert.equal(await lines.first().locator("th small").count(), 0);
+    assert.match(await lines.last().locator("th").getAttribute("aria-label"), /0 jour avec les trois scores/);
+    await page.selectOption("#crowns-unit", "week");
+    assert.deepEqual(await lines.last().locator("td small").allTextContents(), ["1/7", "1/7", "1/7"]);
+    assert.equal(await lines.last().locator("th small").innerText(), "0 en commun");
+    assert.ok(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+    await page.check("#crowns-common");
+    assert.deepEqual(await lines.last().locator("td b").allTextContents(), ["–", "–", "–"]);
+    assert.equal(await lines.last().locator("th small").count(), 0);
+    await page.click("#crowns-clear");
     // Change every recorded date in December and an individual score, keeping the same totals.
     await open(Object.entries(files).map(([name, data]) => ({
       name, mimeType: "text/csv", buffer: Buffer.from(data.replaceAll("2026-12-", "2026-08-").replace(";90;", ";97;")),

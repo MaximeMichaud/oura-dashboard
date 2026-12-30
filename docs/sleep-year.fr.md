@@ -283,7 +283,8 @@ Choisissez votre ZIP Oura ou sélectionnez ensemble `dailysleep.csv`, `dailyread
 et `dailyactivity.csv` d’un même export. Un seul de ces fichiers suffit. Dans
 **Scores et pas par jour**, le lien **Scores et couronnes sur tout le fichier**
 utilise tous les scores quotidiens ouverts, même hors des dates et des colonnes choisies.
-Le fichier des nuits est facultatif.
+Si vous choisissez les CSV ici, laissez de côté le fichier des nuits (`sleepmodel.csv` ou
+`sleep.csv`). Un score de zéro compte comme une mesure absente.
 Si un CSV quotidien est illisible et qu’un autre contient des scores, choisissez
 **Ouvrir les fichiers lisibles** pour compter les scores disponibles. Le lecteur nomme
 les fichiers exclus et indique un total partiel à l’écran et sur la carte. Les scores
@@ -296,8 +297,10 @@ Ouvrez **Mes scores par semaine ou par mois**. Chaque colonne indique la médian
 sur 100 et le nombre de jours retenus. Si vous avez seulement un score de sommeil
 le lundi, il compte pour le sommeil seul. Cochez **Garder seulement les jours avec
 les trois scores** pour comparer les mêmes dates. Ce lundi sera alors exclu.
-Un tiret indique qu’aucun score n’a été retenu dans cette colonne. Le calendrier
-et le décompte des couronnes restent inchangés.
+Un tiret indique qu’aucun score n’a été retenu dans cette colonne. Si les trois colonnes
+ont des mesures à des dates différentes, la ligne indique le nombre de jours communs.
+Trois comptes de `1/7` peuvent correspondre à trois jours distincts. La ligne indique
+alors **0 en commun**. Le calendrier et le décompte des couronnes restent inchangés.
 
 Par défaut, les semaines vont du lundi au dimanche dans les limites de l’année
 choisie. Si vos scores couvrent plusieurs années, cochez **Toutes les années dans ce
@@ -311,6 +314,8 @@ termine plus tôt. Les périodes vides entre le premier et le dernier score rest
 visibles. **Médianes en CSV** enregistre ces périodes dans
 l’ordre chronologique. La colonne `basis` indique le choix des dates (`available`
 ou `all_three`) et `days_with_all_three` le nombre de jours avec les trois scores.
+Si votre tableur attend `85,5`, cochez **Médianes en CSV avec virgule décimale**.
+Les colonnes du fichier des médianes seront alors séparées par un point-virgule.
 Le lecteur reprend les scores quotidiens des fichiers. D’autres bilans peuvent
 utiliser des dates différentes ou des moyennes.
 
