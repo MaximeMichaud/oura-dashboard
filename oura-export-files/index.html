@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XSPUqZVFLC1GFvV6CrtoktfhDJfuMTqDA5xdyiS9rVo='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ya35tIH2UWBFnV9CgXCtWx9u8rWtxByJPB0DIgKoXtE='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Oura Ring ZIP files and CSV columns explained | Oura Dashboard</title>
-<meta name="description" content="Find the CSV, column and unit for sleep, HRV, heart rate, steps, scores or tags in an Oura Ring export. See which date to use and open the right tool offline.">
+<meta name="description" content="Find the CSV, column and unit for sleep, HRV, heart rate, workouts, steps, scores or tags in an Oura Ring export. See which date to use and open the right tool offline.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-export-files/">
 <link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-export-files/">
 <link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/fichiers-export-oura/">
@@ -16,7 +16,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="fr_CA">
 <meta property="og:title" content="Oura Ring ZIP files and CSV columns explained">
-<meta property="og:description" content="Find the CSV, column and unit for sleep, HRV, heart rate, steps, scores or tags in an Oura Ring export. See which date to use and open the right tool offline.">
+<meta property="og:description" content="Find the CSV, column and unit for sleep, HRV, heart rate, workouts, steps, scores or tags in an Oura Ring export. See which date to use and open the right tool offline.">
 <meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/oura-export-files/">
 <meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/oura-export-files/preview.png">
 <meta property="og:image:width" content="1200">
@@ -295,7 +295,7 @@ SOFTWARE.
    <p id="field-count" role="status"></p>
    <ul id="field-matches"></ul>
   </div>
-  <nav id="file-index" aria-label="Files by topic"><a href="#sleepmodel">Sleep and naps</a><a href="#dailysleep">Sleep score</a><a href="#dailyreadiness">Readiness score</a><a href="#dailyactivity">Activity, steps and calories</a><a href="#heartrate">Heart rate by time</a><a href="#tag">Tag dates</a><a href="#customtagtype">Custom tag names</a><a href="#enhancedtag">Tag start dates</a></nav>
+  <nav id="file-index" aria-label="Files by topic"><a href="#sleepmodel">Sleep and naps</a><a href="#dailysleep">Sleep score</a><a href="#dailyreadiness">Readiness score</a><a href="#dailyactivity">Activity, steps and calories</a><a href="#workout">Workouts by activity</a><a href="#heartrate">Heart rate by time</a><a href="#tag">Tag dates</a><a href="#customtagtype">Custom tag names</a><a href="#enhancedtag">Tag start dates</a></nav>
   <p class="note">This list covers the columns used by the offline viewer. Your export may contain other files or omit some columns.</p>
  </div>
 </section>
@@ -430,6 +430,32 @@ SOFTWARE.
    <div id="dailyactivity-non_wear_time" data-words="non port wear time" tabindex="-1">
     <dt><code>non_wear_time</code><b>Time without the ring</b></dt>
     <dd>Seconds. The viewer skips steps and active calories at 86,400 or more. It keeps a zero count only with a valid shorter non-wear time.<span class="field-action"><code>dailyactivity.csv</code><a href="../index.html?lang=en#daily-csv">View daily scores <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+  </dl>
+ </section>
+ <section class="export-file" aria-labelledby="workout" data-alias="workouts exercise training séances sport">
+  <div>
+   <h2 id="workout" tabindex="-1"><code>workout.csv</code></h2>
+   <h3>Workouts by activity</h3>
+   <p>Count your runs or look up the dates and lengths of past yoga sessions. The viewer reads only <code>workout.csv</code> for this tool. It skips GPS routes and private labels.</p>
+   <div class="file-actions"><a href="../index.html?lang=en#workouts">Find my workouts <span aria-hidden="true">→</span></a><a href="../index.html?lang=en#heart-rate-csv">Check pulse by time <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="workout-day" data-words="" tabindex="-1">
+    <dt><code>day</code><b>Oura date</b></dt>
+    <dd>Keep the date as written, even when another time zone would give a different date.<span class="field-action"><code>workout.csv</code><a href="../index.html?lang=en#workouts">Find my workouts <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+   <div id="workout-activity" data-words="yoga running cycling walking vélo marche course" tabindex="-1">
+    <dt><code>activity</code><b>Activity type</b></dt>
+    <dd>A type such as <code>cycling</code> or <code>yoga</code>. The downloaded CSV keeps the original code.<span class="field-action"><code>workout.csv</code><a href="../index.html?lang=en#workouts">Find my workouts <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+   <div id="workout-start_datetime" data-words="duration seconds durée secondes" tabindex="-1">
+    <dt><code>start_datetime</code> <code>end_datetime</code><b>Start and finish</b></dt>
+    <dd>Elapsed seconds between these timestamps include any breaks. Keep both UTC offsets, especially when clocks change.<span class="field-action"><code>workout.csv</code><a href="../index.html?lang=en#workouts">Find my workouts <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+   <div id="workout-id" data-words="" tabindex="-1">
+    <dt><code>id</code><b>Record ID</b></dt>
+    <dd>When present, helps identify copies or conflicting versions of a record.<span class="field-action"><code>workout.csv</code><a href="../index.html?lang=en#workouts">Find my workouts <span aria-hidden="true">→</span></a></span></dd>
    </div>
   </dl>
  </section>
@@ -587,13 +613,13 @@ SOFTWARE.
   }
 
   function lookupKey(value) {
-    // Only sleep and daily files support the archive's two-date suffix.
+    // The sleep, daily and workout files support a two-date suffix.
     function validDay(day) {
       const date = new Date(day);
       return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
     }
     const text = value.trim().replace(/^App Data[\\/]/i, "")
-      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
+      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|workout)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
         (full, name, start, end) => start <= end && validDay(start) && validDay(end) ? name + ".csv" : full)
       .replace(/\bheartrate_(?:0|[1-9]\d{0,2})\.csv\b/gi, "heartrate.csv");
     const key = fold(text)

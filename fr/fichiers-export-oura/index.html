@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XSPUqZVFLC1GFvV6CrtoktfhDJfuMTqDA5xdyiS9rVo='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ya35tIH2UWBFnV9CgXCtWx9u8rWtxByJPB0DIgKoXtE='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Fichiers du ZIP Oura Ring et colonnes des CSV | Oura Dashboard</title>
-<meta name="description" content="Retrouvez le fichier, la colonne et l’unité du sommeil, de la VFC, du pouls, des pas, des scores ou des tags dans votre ZIP Oura. Vérifiez la date à utiliser.">
+<meta name="description" content="Retrouvez le fichier, la colonne et l’unité du sommeil, de la VFC, du pouls, des séances, des pas, des scores ou des tags dans votre ZIP Oura. Vérifiez la date à utiliser.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/fichiers-export-oura/">
 <link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-export-files/">
 <link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/fichiers-export-oura/">
@@ -16,7 +16,7 @@
 <meta property="og:locale" content="fr_CA">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="Fichiers du ZIP Oura Ring et colonnes des CSV">
-<meta property="og:description" content="Retrouvez le fichier, la colonne et l’unité du sommeil, de la VFC, du pouls, des pas, des scores ou des tags dans votre ZIP Oura. Vérifiez la date à utiliser.">
+<meta property="og:description" content="Retrouvez le fichier, la colonne et l’unité du sommeil, de la VFC, du pouls, des séances, des pas, des scores ou des tags dans votre ZIP Oura. Vérifiez la date à utiliser.">
 <meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/fr/fichiers-export-oura/">
 <meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/fr/fichiers-export-oura/preview.png">
 <meta property="og:image:width" content="1200">
@@ -295,7 +295,7 @@ SOFTWARE.
    <p id="field-count" role="status"></p>
    <ul id="field-matches"></ul>
   </div>
-  <nav id="file-index" aria-label="Fichiers par sujet"><a href="#sleepmodel">Sommeil et siestes</a><a href="#dailysleep">Score de sommeil</a><a href="#dailyreadiness">Score de préparation</a><a href="#dailyactivity">Activité, pas et calories</a><a href="#heartrate">Pouls horodaté</a><a href="#tag">Dates des tags</a><a href="#customtagtype">Noms des tags personnalisés</a><a href="#enhancedtag">Dates de début des tags</a></nav>
+  <nav id="file-index" aria-label="Fichiers par sujet"><a href="#sleepmodel">Sommeil et siestes</a><a href="#dailysleep">Score de sommeil</a><a href="#dailyreadiness">Score de préparation</a><a href="#dailyactivity">Activité, pas et calories</a><a href="#workout">Entraînements par activité</a><a href="#heartrate">Pouls horodaté</a><a href="#tag">Dates des tags</a><a href="#customtagtype">Noms des tags personnalisés</a><a href="#enhancedtag">Dates de début des tags</a></nav>
   <p class="note">Cette liste décrit les colonnes utilisées par le lecteur hors ligne. Votre export peut contenir d’autres fichiers ou omettre certaines colonnes.</p>
  </div>
 </section>
@@ -430,6 +430,32 @@ SOFTWARE.
    <div id="dailyactivity-non_wear_time" data-words="non port wear time" tabindex="-1">
     <dt><code>non_wear_time</code><b>Temps sans la bague</b></dt>
     <dd>Secondes. À partir de 86 400, le lecteur écarte les pas et calories actives. Pour conserver un zéro, il exige une durée de non-port valide et inférieure à ce seuil.<span class="field-action"><code>dailyactivity.csv</code><a href="../../index.html?lang=fr#daily-csv">Voir les scores par jour <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+  </dl>
+ </section>
+ <section class="export-file" aria-labelledby="workout" data-alias="workouts exercise training séances sport">
+  <div>
+   <h2 id="workout" tabindex="-1"><code>workout.csv</code></h2>
+   <h3>Entraînements par activité</h3>
+   <p>Comptez vos courses à pied ou retrouvez les dates et durées de vos séances de yoga. Cet outil lit seulement <code>workout.csv</code>. Il ignore les tracés GPS et les noms privés.</p>
+   <div class="file-actions"><a href="../../index.html?lang=fr#workouts">Retrouver mes entraînements <span aria-hidden="true">→</span></a><a href="../../index.html?lang=fr#heart-rate-csv">Voir le pouls par heure <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="workout-day" data-words="" tabindex="-1">
+    <dt><code>day</code><b>Date Oura</b></dt>
+    <dd>Gardez la date du fichier, même si un changement de fuseau donnerait une autre date.<span class="field-action"><code>workout.csv</code><a href="../../index.html?lang=fr#workouts">Retrouver mes entraînements <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+   <div id="workout-activity" data-words="yoga running cycling walking vélo marche course" tabindex="-1">
+    <dt><code>activity</code><b>Type d’activité</b></dt>
+    <dd>Un type comme <code>cycling</code> ou <code>yoga</code>. Le CSV téléchargé garde le code d’origine.<span class="field-action"><code>workout.csv</code><a href="../../index.html?lang=fr#workouts">Retrouver mes entraînements <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+   <div id="workout-start_datetime" data-words="duration seconds durée secondes" tabindex="-1">
+    <dt><code>start_datetime</code> <code>end_datetime</code><b>Début et fin</b></dt>
+    <dd>Le nombre de secondes entre ces deux instants inclut les pauses. Gardez les deux décalages UTC, en particulier au changement d’heure.<span class="field-action"><code>workout.csv</code><a href="../../index.html?lang=fr#workouts">Retrouver mes entraînements <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+   <div id="workout-id" data-words="" tabindex="-1">
+    <dt><code>id</code><b>Identifiant du relevé</b></dt>
+    <dd>S’il est présent, il aide à repérer les copies ou les versions contradictoires d’un relevé.<span class="field-action"><code>workout.csv</code><a href="../../index.html?lang=fr#workouts">Retrouver mes entraînements <span aria-hidden="true">→</span></a></span></dd>
    </div>
   </dl>
  </section>
@@ -587,13 +613,13 @@ SOFTWARE.
   }
 
   function lookupKey(value) {
-    // Only sleep and daily files support the archive's two-date suffix.
+    // The sleep, daily and workout files support a two-date suffix.
     function validDay(day) {
       const date = new Date(day);
       return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
     }
     const text = value.trim().replace(/^App Data[\\/]/i, "")
-      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
+      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|workout)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
         (full, name, start, end) => start <= end && validDay(start) && validDay(end) ? name + ".csv" : full)
       .replace(/\bheartrate_(?:0|[1-9]\d{0,2})\.csv\b/gi, "heartrate.csv");
     const key = fold(text)
