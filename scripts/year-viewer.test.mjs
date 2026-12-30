@@ -2332,6 +2332,99 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await label('#metrics [aria-pressed="true"]'), "VFC");
       assert.equal(await page.locator("html").getAttribute("lang"), "fr");
     });
+    await t.test("Back keeps the controls and numbers of a saved report together", async () => {
+      const rows = ["day,type,total_sleep_duration,average_hrv,lowest_heart_rate"];
+      for (const year of [2024, 2025, 2026]) {
+        for (let d = 1; d <= 20; d++) {
+          const day = year + (d <= 10 ? "-01-" : "-03-") + String(d).padStart(2, "0");
+          rows.push([day, "long_sleep", 25200 + (year - 2024) * 900, 38 + d, 61 - d].join(","));
+        }
+      }
+      await page.goto(viewer.href);
+      await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      await page.waitForSelector("#results");
+      await page.click("#relations summary");
+      await page.click("#export");
+      const file = await getDownload(page, "#save-report", root);
+      await page.goto(pathToFileURL(file.path).href);
+      await page.waitForSelector("#stored");
+      const state = () => page.evaluate(() => {
+        const el = (id) => document.getElementById(id);
+        return {
+          choices: ["year", "baseline", "scope", "relation-x", "relation-y", "relation-month"].map(id => el(id).value),
+          matched: el("matched").checked,
+          figures: ["change-title", "periods", "change", "coverage", "relation-count"].map(id => el(id).textContent),
+        };
+      });
+      const saved = await state();
+      assert.deepEqual(saved.choices.slice(0, 3), ["2026", "2025", "-1"]);
+      await page.selectOption("#year", "2025");
+      await page.selectOption("#baseline", "2024");
+      await page.uncheck("#matched");
+      await page.selectOption("#scope", "2");
+      await page.selectOption("#relation-x", "low");
+      await page.selectOption("#relation-y", "hrv");
+      await page.selectOption("#relation-month", "2");
+      const edited = await state();
+      assert.notDeepEqual(saved.figures, edited.figures);
+      await page.goto(viewer.href);
+      await page.goBack();
+      await page.waitForSelector("#stored");
+      const back = await state();
+      // A cached page can retain all edits. A fresh load must use the file throughout.
+      assert.deepEqual(back, back.choices[0] === saved.choices[0] ? saved : edited);
+    });
+    await t.test("an unavailable reading keeps the chosen comparison year in a saved report", async () => {
+      const metric = (name) => page.getByRole("button", { name, exact: true }).click();
+      for (const choose of [true, false]) {
+        await page.goto(viewer.href + "#compare-years");
+        const rows = ["day,type,total_sleep_duration,average_hrv"];
+        for (let d = 10; d <= 19; d++) {
+          rows.push("2024-01-" + d + ",long_sleep,29400," + (choose ? "" : 44));
+          rows.push("2025-01-" + d + ",long_sleep,25200," + (choose ? 47 : ""));
+          rows.push("2026-01-" + d + ",long_sleep,27000,49");
+        }
+        await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+        await page.waitForSelector("#results");
+        if (choose) await page.selectOption("#baseline", "2024");
+        const change = choose ? "40 min less" : "30 min longer";
+        assert.equal(await label("#change"), change);
+        await metric("HRV");
+        const fallback = choose ? "2025" : "2024";
+        assert.equal(await page.inputValue("#baseline"), fallback);
+        await page.click("#export");
+        const file = await getDownload(page, "#save-report", root);
+        await page.goto(pathToFileURL(file.path).href);
+        await page.waitForSelector("#stored");
+        assert.equal(await page.inputValue("#baseline"), fallback);
+        await metric("Time asleep");
+        assert.equal(await page.inputValue("#baseline"), choose ? "2024" : "2025");
+        assert.equal(await label("#change"), change);
+      }
+    });
+    await t.test("a saved single-year reading remembers a request for matching years", async () => {
+      await page.goto(viewer.href + "?lang=en#compare-years");
+      const rows = ["day,type,total_sleep_duration,average_hrv"];
+      for (let d = 10; d <= 19; d++) {
+        rows.push("2025-01-" + d + ",long_sleep,25200,");
+        rows.push("2026-01-" + (d + 6) + ",long_sleep,27000,48");
+      }
+      await read({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      await page.waitForSelector("#results");
+      assert.equal(await page.inputValue("#baseline"), "2025");
+      const change = await label("#change");
+      await page.getByRole("button", { name: "HRV", exact: true }).click();
+      assert.ok(await page.isVisible("#years-unavailable"));
+      await page.click("#export");
+      const file = await getDownload(page, "#save-report", root);
+      await page.goto(pathToFileURL(file.path).href);
+      await page.waitForSelector("#stored");
+      assert.ok(await page.isVisible("#years-unavailable"));
+      await page.getByRole("button", { name: "Time asleep", exact: true }).click();
+      assert.equal(await page.inputValue("#baseline"), "2025");
+      assert.ok(await page.isChecked("#matched"));
+      assert.equal(await label("#change"), change);
+    });
     await t.test("only a deliberate comparison carries over to other readings", async () => {
       await page.goto(viewer.href);
       const rows = ["day,type,total_sleep_duration,average_hrv"];

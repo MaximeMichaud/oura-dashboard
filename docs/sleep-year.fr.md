@@ -1693,7 +1693,10 @@ Les bilans ne contiennent pas ces séries détaillées.
 * **Enregistrer** crée un bilan HTML privé contenant **toutes les années ouvertes**, les dates et les mesures
   des nuits. Les réglages de l’outil **Comparer des dates** et des tendances sont remis à zéro à la réouverture.
   Le bilan conserve la langue, la mesure, l’année du bilan et la période de comparaison du graphique principal, le zoom et la
-  nuit sélectionnée. Les deux mesures et la période du graphique de corrélation sont conservés même si
+  nuit sélectionnée. Si vous choisissez une année de comparaison et passez à une mesure absente
+  cette année-là, le lecteur peut en afficher une autre. Revenez à la mesure initiale pour retrouver
+  votre choix, même après réouverture. Un choix automatique reste automatique.
+  Le graphique de corrélation garde ses deux mesures et sa période même si
   la section est repliée. Le fichier n’est pas chiffré. Les commentaires et identifiants de la bague sont exclus.
 * **Créer une affiche** produit une image PNG. Par défaut, les traits sont classés par valeur, sans date
   ni chiffre. Leur répartition peut révéler des habitudes. Une option ajoute le calendrier, l’année et les

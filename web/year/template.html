@@ -253,7 +253,7 @@
   <div class="report-head">
    <div class="titles">
     <h1 tabindex="-1" id="report-title" aria-describedby="coverage sleep-result"><span id="report-prefix"></span>
-     <label class="year-picker"><select id="year" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
+     <label class="year-picker"><select id="year" autocomplete="off" aria-label="Year"></select><svg aria-hidden="true"><use href="#forward"/></svg></label>
     </h1>
     <p id="coverage"></p>
     <p id="sleep-result" hidden><strong id="sleep-reading"></strong> <span id="sleep-caption"></span></p>
@@ -319,7 +319,7 @@
      <canvas id="wheel" width="640" height="640" aria-hidden="true"></canvas>
      <div class="center"><span id="center-label"></span><strong id="center-value"></strong><span id="center-caption"></span></div>
     </div>
-    <div class="scope"><label for="scope" data-fr="Agrandir">Zoom</label><select id="scope"></select></div>
+    <div class="scope"><label for="scope" data-fr="Agrandir">Zoom</label><select id="scope" autocomplete="off"></select></div>
     <div class="legend"><span id="min"></span><span class="gradient"></span><span id="max"></span><span id="gap" data-fr="Sans relevé">No reading</span></div>
     <p class="hint" id="chart-help"></p>
     <div class="scrub">
@@ -342,10 +342,10 @@
    </div>
    <div class="insights">
     <section class="change">
-     <div class="section-head"><h2 id="change-title"></h2><select id="baseline" aria-label="Compare with" aria-describedby="change range-note"></select></div>
+     <div class="section-head"><h2 id="change-title"></h2><select id="baseline" autocomplete="off" aria-label="Compare with" aria-describedby="change range-note"></select></div>
      <p class="finding" id="change"></p>
      <div class="pair" id="periods"></div>
-     <label id="matched-box"><input type="checkbox" id="matched"><span data-fr="Garder les dates mesurées les deux années">Only dates measured in both years</span></label>
+     <label id="matched-box"><input type="checkbox" id="matched" autocomplete="off"><span data-fr="Garder les dates mesurées les deux années">Only dates measured in both years</span></label>
      <p class="hint" id="range-note"></p>
      <button class="learn" id="change-year" hidden><span data-fr="Changer l’année du bilan">Change report year</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
      <button class="learn" id="choose-periods"><span data-fr="Comparer des dates">Compare dates</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
@@ -578,9 +578,9 @@
   <details id="relations" hidden>
    <summary data-fr="Explorer les corrélations entre deux mesures">Explore correlations between two measures</summary>
    <div class="relation-inputs">
-    <label><span data-fr="Axe horizontal (X)">Horizontal axis (X)</span><select id="relation-x"></select></label>
-    <label><span data-fr="Axe vertical (Y)">Vertical axis (Y)</span><select id="relation-y"></select></label>
-    <label><span data-fr="Période">Period</span><select id="relation-month"></select></label>
+    <label><span data-fr="Axe horizontal (X)">Horizontal axis (X)</span><select id="relation-x" autocomplete="off"></select></label>
+    <label><span data-fr="Axe vertical (Y)">Vertical axis (Y)</span><select id="relation-y" autocomplete="off"></select></label>
+    <label><span data-fr="Période">Period</span><select id="relation-month" autocomplete="off"></select></label>
    </div>
    <div class="relation-inputs relation-options">
     <label><span data-fr="Nuit de l’axe Y">Night on Y</span>

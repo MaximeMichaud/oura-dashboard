@@ -1020,7 +1020,9 @@ function currentView() {
   return {
     year: data.year,
     metric: data.key,
-    baseline: compareByYear && Number.isInteger(baseline) ? baseline : chosenBaseline,
+    // A different measure can temporarily lack the requested year.
+    baseline: chosenBaseline,
+    byYear: compareByYear,
     matched: el("matched").checked,
     relation: relations.state(),
     month,
@@ -1127,7 +1129,8 @@ function openReport(payload, origin = "import", tagZip = null) {
   el("demo").hidden = !model.demo;
   const yearLink = startTool && startMode === "years";
   if (yearLink && !Number.isInteger(chosenBaseline)) chosenBaseline = null;
-  compareByYear = yearLink || Number.isInteger(chosenBaseline) || (editing && compareByYear);
+  compareByYear = yearLink || Number.isInteger(chosenBaseline) ||
+    (chosenBaseline === null && view?.byYear === true) || (editing && compareByYear);
   el("matched").checked = yearLink || view?.matched !== false;
   el("welcome").hidden = true;
   el("results").hidden = false;

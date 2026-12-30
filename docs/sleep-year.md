@@ -1573,6 +1573,9 @@ These detailed series aren’t saved in reports.
 * **Save** downloads a private, **unencrypted** HTML report with all years you opened, including
   the dates and nightly measurements behind the chart. It keeps your selected year, measure,
   comparison year or period in the main chart, language, zoom and selected night.
+  If you pick a year for comparison and switch to a measure missing in that year,
+  the viewer can show another year. Switch back to the original measure to recover
+  your choice, even after reopening the report. An automatic choice stays automatic.
   The separate **Compare dates** tool and the trends panel reset when you reopen it. The two measures and period in the correlation
   panel are saved even when the panel is closed. The report leaves out the original files, source
   names, record IDs and comments. Close the tab when finished. Clearing the view leaves files on disk.
