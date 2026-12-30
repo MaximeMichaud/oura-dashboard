@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ezkn3UGQNiymfxfN7oyhQeuPxiZ5vkTI5qLIlNgQ+bI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qtSpAQA2BWxg67FwxHy8VCt1BDg2A4qTY6jb4jKxhCA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4204,6 +4204,8 @@ row-gap: 10px;
 #mark-counts span { font-size: .96rem; }
 #mark-outside { grid-column: 1 / -1; margin: 0; color: #ffda9a; }
 #mark-outside:empty { display: none; }
+#mark-compare { margin: 1rem 0; }
+#mark-sheet { margin-top: .4rem; min-height: 44px; color: var(--mint); }
 @media (max-width: 825px) {
 #mark-settings { grid-template-columns: minmax(0, 1fr); margin-top: 4px; }
 #mark-counts { column-gap: 12px; }
@@ -7180,6 +7182,10 @@ SOFTWARE.
    <div><strong data-fr="B · Nuits marquées">B · Marked nights</strong><span id="mark-picked"></span></div>
    <p id="mark-outside"></p>
   </div>
+  <div id="mark-compare" hidden>
+   <div id="mark-mean" class="sleep-sum" role="status"></div>
+   <button id="mark-sheet" class="learn" data-fr="Exporter les nuits non marquées">Export unmarked nights</button>
+  </div>
  </section>
  <div id="ranges-fields">
   <fieldset>
@@ -7203,7 +7209,7 @@ SOFTWARE.
  </div>
  <p id="ranges-state" role="status"></p>
  <div id="ranges-result" hidden>
-  <p class="hint" data-fr="Chaque médiane indique le nombre de relevés sur les dates choisies. L’écart demande cinq relevés de chaque côté.">Each median shows readings out of calendar dates. A difference needs five readings on each side.</p>
+  <p class="hint" data-fr="Sous chaque médiane, voyez le nombre de relevés sur les dates du groupe. Il faut cinq relevés par groupe pour comparer les médianes.">Counts below each median show readings out of calendar dates. Comparing medians requires five readings per group.</p>
   <table id="ranges-table" aria-label="Medians by period">
    <thead><tr>
     <th scope="col" data-fr="Mesure">Measure</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th>
@@ -7870,6 +7876,7 @@ SOFTWARE.
  <h2 id="sheet-title" tabindex="-1" autofocus data-fr="Exporter vers un tableur">Export a spreadsheet</h2>
  <p id="sheet-intro" data-fr="Une ligne par nuit dont la durée de sommeil est connue. Les mesures absentes restent vides.">One row per night with a known sleep duration. Missing readings stay blank.</p>
  <p id="sheet-primary" class="banner" hidden data-fr="Seules les nuits de la source A sont incluses.">Only nights from source A are included.</p>
+ <p id="sheet-excluded" class="banner" hidden></p>
  <div id="sheet-alerts" class="banner" hidden></div>
  <p id="sheet-history" class="hint" hidden></p>
  <div id="sheet-recall" class="hint" hidden>
@@ -7882,7 +7889,7 @@ SOFTWARE.
   <button class="learn" id="sheet-7" data-fr="7 derniers jours">Last 7 days</button>
   <button class="learn" id="sheet-30" data-fr="30 derniers jours">Last 30 days</button>
  </div>
- <div class="sheet-dates">
+ <div id="sheet-dates" class="sheet-dates">
   <label class="month-field"><span data-fr="Mois">Month</span><select id="sheet-month" autocomplete="off"></select></label>
   <label><span data-fr="Du">From</span><input type="date" id="sheet-first" autocomplete="off"></label>
   <label><span data-fr="Au">Through</span><input type="date" id="sheet-last" autocomplete="off"></label>
@@ -16084,10 +16091,10 @@ const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 
-function select(model, first, last, wanted = keys) {
+function select(model, first, last, wanted = keys, excluded) {
  const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
  const rows = first && last
-  ? [...model.days.values()].filter(({ day }) => day >= first && day <= last).sort((a, b) => (a.day < b.day ? -1 : 1))
+  ? [...model.days.values()].filter(({ day }) => day >= first && day <= last && !excluded?.has(day)).sort((a, b) => (a.day < b.day ? -1 : 1))
   : [];
  const counts = Object.fromEntries(keys.map((key) => [key, 0]));
  for (const row of rows) for (const key of keys) if (row[key] != null) counts[key]++;
@@ -16284,7 +16291,7 @@ dialog.onclose = () => {
  for (const [button] of recent) button.onclick = null;
  picker.replaceChildren();
  picker.onchange = null;
- for (const id of ["sheet-alerts", "sheet-history", "sheet-offsets", "sheet-sleep-sum"]) {
+ for (const id of ["sheet-alerts", "sheet-history", "sheet-offsets", "sheet-sleep-sum", "sheet-excluded"]) {
   put(id, "");
   el(id).hidden = true;
  }
@@ -16300,7 +16307,7 @@ dialog.onclose = () => {
  fields.onchange = first.oninput = last.oninput = current.onclick = all.onclick = save.onclick = null;
 };
 
-return (model, year, twoSources) => {
+return (model, year, twoSources, marked) => {
  const fmt = format();
  const { t } = fmt;
  const dates = [...model.days.keys()].sort();
@@ -16312,10 +16319,18 @@ return (model, year, twoSources) => {
   button.hidden = start < "2000-01-01";
   if (!button.hidden) ranges.push([button, [start, dates.at(-1)]]);
  }
+
+ const excluded = marked && new Set(marked.second.dates);
+ el("sheet-period").hidden = el("sheet-dates").hidden = !!marked;
+ el("sheet-excluded").hidden = !marked;
+ put("sheet-excluded", marked ? fmt.span(marked.first.from, marked.first.to, true) + t(
+  " · Marked nights excluded from every column · ",
+  " · Nuits marquées exclues de toutes les colonnes · ",
+ ) + fmt.nights(marked.second.nights.length) + t(". Your report is unchanged.", ". Le bilan reste intact.") : "");
  const previous = lastExport.get(model);
  const sameYear = previous?.year === year;
- recall.hidden = !previous;
- if (previous) put("sheet-recalled", sameYear
+ recall.hidden = !previous || !!marked;
+ if (previous && !marked) put("sheet-recalled", sameYear
   ? t("Dates, columns and format from your last export.", "Dates, colonnes et format du dernier export.")
   : t("Current year selection. Columns and format from your last export.", "Année sélectionnée. Colonnes et format du dernier export."));
  type.value = previous?.format ?? "xlsx";
@@ -16339,10 +16354,10 @@ return (model, year, twoSources) => {
 
  function update() {
   syncMonth();
-  const a = first.value;
-  const b = last.value;
+  const a = marked ? marked.first.from : first.value;
+  const b = marked ? marked.first.to : last.value;
   const valid = a && b && first.validity.valid && last.validity.valid;
-  const plan = NightWorkbook.select(model, valid ? a : "", b, checkedKeys());
+  const plan = NightWorkbook.select(model, valid ? a : "", b, checkedKeys(), excluded);
   for (const [button, range] of ranges)
    button.setAttribute("aria-pressed", String(a === range[0] && b === range.at(-1)));
   for (const [key, { box, count }] of boxes) {
@@ -16355,7 +16370,7 @@ return (model, year, twoSources) => {
   const columns = plan.keys.length + (csv ? 2 : 1);
   const duration = plan.keys.some(OuraYear.isDuration);
   const clock = plan.keys.some((key) => key === "bed" || key === "wake");
-  const summary = SleepTotals.selection(plan, a, b, fmt);
+  const summary = SleepTotals.selection(plan, a, b, fmt, !!marked);
   put("sheet-sleep-sum", summary);
   el("sheet-sleep-sum").hidden = !summary;
   el("sheet-sleep-guide").hidden = !plan.counts.sleep || !!summary;
@@ -16427,7 +16442,7 @@ return (model, year, twoSources) => {
  put("sheet-alerts", warnings.join("\n"));
  el("sheet-alerts").hidden = !warnings.length;
  all.hidden = model.years.length === 1;
- if (!all.hidden) {
+ if (!all.hidden && !marked) {
   put("sheet-history", fmt.nights(dates.length) + " · " + model.years.at(-1) + " – " + model.years[0]);
   el("sheet-history").hidden = false;
  }
@@ -16441,6 +16456,7 @@ return (model, year, twoSources) => {
   current.focus();
  };
  save.onclick = () => {
+  if (!dialog.open) return;
   const plan = update();
   if (save.disabled) return;
   try {
@@ -16449,8 +16465,9 @@ return (model, year, twoSources) => {
     ? NightWorkbook.file(plan, fmt, OuraArchive)
     : new Blob([OuraRecords.selectionCSV(plan, type.value === "csv-comma")], { type: "text/csv;charset=utf-8" });
    const name = plan.source === "demo" ? "oura-demo" : plan.source;
-   download(file, name + "-nights-" + first.value + "-" + last.value + (xlsx ? ".xlsx" : ".csv"));
-   lastExport.set(model, {
+   const range = marked ? "unmarked-" + marked.first.from + "-" + marked.first.to : first.value + "-" + last.value;
+   download(file, name + "-nights-" + range + (xlsx ? ".xlsx" : ".csv"));
+   if (!marked) lastExport.set(model, {
     year, first: first.value, last: last.value, format: type.value,
     columns: new Set(checkedKeys()),
    });
@@ -16459,7 +16476,7 @@ return (model, year, twoSources) => {
    put("sheet-summary", t("Try a shorter period or another format.", "Essayez une période plus courte ou un autre format."));
   }
  };
- range(sameYear ? [previous.first, previous.last] : visible);
+ range(marked ? [marked.first.from, marked.first.to] : sameYear ? [previous.first, previous.last] : visible);
  dialog.showModal();
  dialog.scrollTop = 0;
 };
@@ -17226,23 +17243,29 @@ const stats = ({ count, seconds }) => ({
  mean: count ? Math.round(seconds / count) : null,
 });
 
-
-function selection(plan, first, last, fmt) {
- if (!plan?.keys.includes("sleep")) return "";
- const days = 1 + (Date.parse(last) - Date.parse(first)) / 86400000;
- if (!Number.isInteger(days) || days < 1) return "";
+function readings(rows) {
  let count = 0, seconds = 0;
- for (const { sleep } of plan.rows) {
+ for (const { sleep } of rows) {
   if (sleep == null) continue;
   count++;
   seconds += sleep;
  }
+ return stats({ count, seconds });
+}
+
+
+function selection(plan, first, last, fmt, filtered = false) {
+ if (!plan?.keys.includes("sleep")) return "";
+ const days = 1 + (Date.parse(last) - Date.parse(first)) / 86400000;
+ if (!Number.isInteger(days) || days < 1) return "";
+ const totals = readings(plan.rows);
+ const { count } = totals;
  const { t } = fmt;
  const number = n => n.toLocaleString(t("en-US", "fr-CA"));
  const coverage = number(count) + " / " + number(days) +
-  (days === 1 ? t(" night recorded", " nuit mesurée") : t(" nights recorded", " nuits mesurées"));
+  (filtered ? t(" nights included", " nuits retenues") :
+   days === 1 ? t(" night recorded", " nuit mesurée") : t(" nights recorded", " nuits mesurées"));
  if (!count) return t("No sleep readings", "Aucune mesure de sommeil") + " · " + coverage;
- const totals = stats({ count, seconds });
  return [
   duration(totals.seconds, fmt) + t(" asleep", " de sommeil"),
   duration(totals.mean, fmt) + t(" per recorded night", " par nuit mesurée"),
@@ -17360,7 +17383,7 @@ function render(model, year, fmt, { el, put, node, selectYear, download }) {
   (model.demo ? "oura-demo-" : "oura-") + "sleep-months-" + year + ".csv",
  );
 }
-return { clock, duration, summarize, selection, csv, render, history, showHistory, clearHistory };
+return { clock, duration, readings, summarize, selection, csv, render, history, showHistory, clearHistory };
 })();
 
 // A tag describes an event. Its date alone cannot say which night to mark.
@@ -18177,7 +18200,7 @@ for (const { key, earlier, selected, change: difference, ambiguous, uncertain } 
 
 // Keep date choices with this open report only. The offline file contains
 // neither a comparison nor a list of the dates the reader investigated.
-const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
+const periodPicker = ({ el, node, put, tags, showPoster, download, unmarked }) => {
 const box = el("ranges-dialog");
 const get = (id) => el("ranges-" + id);
 const inputs = ["a-start", "a-end", "b-start", "b-end"].map(el);
@@ -18196,6 +18219,9 @@ const reset = () => {
  select.replaceChildren();
  for (const key of ["first", "second", "state", "page", "export"]) put("ranges-" + key, "");
  get("csv").onclick = null;
+ el("mark-compare").hidden = true;
+ el("mark-mean").replaceChildren();
+ el("mark-sheet").onclick = null;
  get("poster").onclick = null;
  get("poster").hidden = true;
  get("result").hidden = true;
@@ -18332,6 +18358,19 @@ return (model, fmt, twoSources, session, startMarked) => {
   if (marking) {
    put("mark-other", count(first));
    put("mark-picked", count(second));
+   if (first.nights.length && second.nights.length) {
+    const mean = rows => {
+     const { mean, count } = SleepTotals.readings(rows);
+     return SleepTotals.duration(mean, fmt) + " (" + nights(count) + ")";
+    };
+    el("mark-mean").append(
+     node("strong", t("Average sleep per night", "Sommeil moyen par nuit")),
+     node("div", t("All nights · ", "Toutes les nuits · ") + mean(first.nights.concat(second.nights))),
+     node("div", t("Without marked nights · ", "Sans les nuits marquées · ") + mean(first.nights)),
+    );
+    el("mark-sheet").onclick = () => unmarked(report);
+    el("mark-compare").hidden = false;
+   }
    if (!second.length) return state(t(
     "Choose a date on the calendar to mark it. Choose it again to remove the mark.",
     "Choisissez une date sur le calendrier pour la marquer. Touchez-la à nouveau pour la démarquer."));
@@ -18349,10 +18388,8 @@ return (model, fmt, twoSources, session, startMarked) => {
    state(marking
     ? t("One group has no recorded nights.", "L’un des groupes ne contient aucune nuit enregistrée.")
     : t("One period has no nights. Check its dates.", "Une période ne contient aucune nuit. Vérifiez ses dates."));
-  else if (results.every((r) => r.change == null))
-   state(marking
-    ? t("A difference needs five readings in each group.", "Un écart demande cinq relevés par groupe.")
-    : t("Try longer periods to compare the medians.", "Essayez des périodes plus longues pour comparer les médianes."));
+  else if (!marking && results.every((r) => r.change == null))
+   state(t("Try longer periods to compare the medians.", "Essayez des périodes plus longues pour comparer les médianes."));
   periodTable(node, fmt, report, get, labelFor);
   for (const { key } of results) select.append(new Option(metricLabels[key], key));
   if (results.some((r) => r.key === measure)) select.value = measure;
@@ -24033,7 +24070,9 @@ const tagHistory = tagPicker({
 el, node, put, t, download, format: () => fmt, address: () => addressFor("tags"),
 reportDay: () => model && !model.manual && !model.apple && !model.demo ? el("date").value : null,
 });
-const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster, download });
+const ranges = periodPicker({ el, node, put, tags: tagHistory, showPoster, download,
+unmarked: report => workbook(model, data.year, !el("source-result").hidden, report),
+});
 // Browsers may keep this exact page alive for Back. Drop the optional tag
 // selection and both sets of marks, without touching a report or manual entries.
 let returnToTags = false;
@@ -24059,6 +24098,7 @@ returnToTags = !model && el("tag-dialog").open;
 tagHistory.close();
 el("include-tags").checked = false;
 if (rangeChoices.marking || rangeChoices.marks?.size || rangeChoices.before?.size) {
+ if (!el("sheet-excluded").hidden) el("sheet-dialog").close();
  el("ranges-dialog").close();
  const { periods, marking } = rangeChoices;
  rangeChoices = { periods, marking };
