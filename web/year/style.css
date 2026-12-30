@@ -2100,6 +2100,37 @@ th {
   grid-column: 1 / -1;
   margin: 0;
 }
+#relation-examples {
+  gap: 8px;
+  margin: 0 0 18px;
+}
+#relation-examples button {
+  flex: 1 1 6em;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: var(--picked);
+  border: 1px solid #598191;
+  border-radius: 10px;
+  font-size: 0.94rem;
+}
+#relation-examples #relation-rem {
+  flex-basis: 11em;
+}
+#relation-examples button:hover {
+  border-color: var(--mint);
+}
+@container layout (width < 54rem) {
+  #relation-examples:not([hidden]) + .relation-inputs {
+    grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+    column-gap: 16px;
+  }
+  #relation-examples:not([hidden]) + .relation-inputs label:not(:last-child) {
+    display: block;
+  }
+  #relation-examples:not([hidden]) + .relation-inputs label:last-child {
+    grid-column: 1 / -1;
+  }
+}
 .relation-inputs span,
 #relation-count {
   color: var(--sub);

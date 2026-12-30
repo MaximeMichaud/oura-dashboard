@@ -108,6 +108,17 @@ ${sharing}
    )}</p>
   </details>
   <details open>
+   <summary>${t("Do I sleep longer after walking more?", "Est-ce que je dors plus longtemps quand je marche davantage ?")}</summary>
+   <p>${t(
+     'In <a href="' + viewer + '#correlations">Correlations</a>, select <b>Add scores and previous-day steps</b> before opening your Oura ZIP. Choose <b>Steps and sleep</b>. The chart pairs Monday’s steps with the night Oura dates Tuesday. Choose <b>Activity date</b> to see Monday’s sleep instead.',
+     'Dans <a href="' + viewer + '#correlations">Corrélations</a>, cochez <b>Ajouter les scores et les pas de la veille</b> avant d’ouvrir le ZIP Oura. Choisissez <b>Pas et sommeil</b>. Le graphique associe les pas du lundi à la nuit qu’Oura date du mardi. Choisissez <b>Jour de l’activité</b> pour voir le sommeil du lundi.',
+   )}</p>
+   <p>${t(
+     'To compare active calories with REM sleep, also check <b>Add the previous day’s active calories</b> before opening your ZIP. Then choose <b>Active calories and REM sleep</b>. The chart uses dates with both readings.',
+     'Pour comparer les calories actives et le sommeil paradoxal, cochez aussi <b>Ajouter les calories actives de la veille</b> avant d’ouvrir le ZIP. Choisissez ensuite <b>Calories actives et sommeil paradoxal</b>. Le graphique utilise les dates avec les deux mesures.',
+   )}</p>
+  </details>
+  <details open>
    <summary>${t("Can I export all three daily scores?", "Comment exporter les trois scores quotidiens ?")}</summary>
    <p>${t(
      'To <a href="' + viewer + '#crowns">compare all three Oura scores by week or month</a>, open the ZIP and select <b>My weekly or monthly scores</b>. See each median and its day count, switch to dates with all three scores or save the table as CSV.',

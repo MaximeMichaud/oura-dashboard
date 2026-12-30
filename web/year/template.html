@@ -129,7 +129,7 @@
     </div>
     <div id="start-correlations" hidden>
      <h1><span data-fr="Croisez">Compare</span><br><em data-fr="deux mesures.">two measures.</em></h1>
-     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou un ancien CSV de tendances. Comparez le sommeil et la VFC de la même nuit ou de deux nuits consécutives. Choisissez la période et les mesures.">Open your Oura ZIP or an older Trends CSV. Compare sleep and HRV on the same night or on consecutive nights. Choose the dates and measures.</p>
+     <p class="lead" data-fr="Comparez sommeil et VFC avec votre ZIP Oura ou un ancien CSV de tendances. Pour voir les pas, cochez « Ajouter les scores et les pas de la veille » avant d’ouvrir le ZIP. Vous pourrez alors cocher les calories actives.">Compare sleep and HRV with your Oura ZIP or an older Trends CSV. For steps, check “Add scores and previous-day steps” before opening the ZIP. You can then include active calories too.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-years" hidden>
@@ -584,17 +584,21 @@
   </details>
   <details id="relations" hidden>
    <summary data-fr="Explorer les corrélations entre deux mesures">Explore correlations between two measures</summary>
+   <div id="relation-examples" class="relation-presets" hidden>
+    <button id="relation-walk" data-fr="Pas et sommeil" hidden>Steps and sleep</button>
+    <button id="relation-rem" data-fr="Calories actives et sommeil paradoxal" hidden>Active calories and REM sleep</button>
+   </div>
    <div class="relation-inputs">
     <label><span data-fr="Axe horizontal (X)">Horizontal axis (X)</span><select id="relation-x" autocomplete="off"></select></label>
     <label><span data-fr="Axe vertical (Y)">Vertical axis (Y)</span><select id="relation-y" autocomplete="off"></select></label>
     <label><span data-fr="Période">Period</span><select id="relation-month" autocomplete="off"></select></label>
    </div>
    <div class="relation-inputs relation-options">
-    <label><span data-fr="Nuit de l’axe Y">Night on Y</span>
+    <label><span id="relation-offset-label"></span>
      <select id="relation-offset" autocomplete="off">
-      <option value="0" data-fr="Même nuit">Same night</option>
-      <option value="1" data-fr="Nuit suivante">Next night</option>
-      <option value="-1" data-fr="Nuit précédente">Previous night</option>
+      <option value="-1"></option>
+      <option value="0" selected></option>
+      <option value="1"></option>
      </select>
     </label>
     <label><span data-fr="Corrélation">Correlation</span>

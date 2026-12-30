@@ -134,9 +134,10 @@ with the median gap and counts at 5, 15 and 30 minutes. The card leaves out date
   For a watch outside Apple Health, fill in the two-column CSV template with wake dates and minutes asleep.
   Choose **All years** to compare December and January together. See the difference on each
   shared date and the median across at least five pairs.
-* **Do I sleep longer after a more active day?** Before opening your export, choose
-  [Add scores and previous-day steps](docs/sleep-year.md#add-scores-and-steps). Plot steps against time asleep
-  or [compare active calories with REM sleep](docs/sleep-year.md#compare-active-calories-with-rem-sleep).
+* **Do I sleep longer after a more active day?** In [Correlations](https://maximemichaud.github.io/oura-dashboard/#correlations),
+  select [Add scores and previous-day steps](docs/sleep-year.md#add-scores-and-steps) before opening your ZIP.
+  Choose **Steps and sleep** to pair Monday’s steps with Tuesday’s sleep. You can also
+  [compare active calories with REM sleep](docs/sleep-year.md#compare-active-calories-with-rem-sleep).
   Each point shows the activity date. Save the pairs as CSV.
 * **When I wake up later, do I sleep longer?** [Plot two measures together](https://maximemichaud.github.io/oura-dashboard/#correlations)
   for a month, the last 90 days or dates across years. Check any night behind the result or save

@@ -249,9 +249,11 @@ sleep differed on lower and higher step days.
 
 In [Correlations](https://maximemichaud.github.io/oura-dashboard/#correlations),
 check **Add scores and previous-day steps**, then **Add the previous day’s active calories**.
-Open your Oura ZIP. Choose **Previous day’s active calories** on X, **REM sleep** on Y
-and **Same night**. A point for January 1 pairs the December 31 activity reading with
-the January 1 night. **Next night** moves Y one more date, to January 2.
+Open your Oura ZIP and choose **Active calories and REM sleep**. This puts
+**Previous day’s active calories** on X and **REM sleep** on Y. **Day after activity**
+pairs December 31 activity with the night Oura dates January 1. **Two days later**
+moves Y to January 2. The shortcut keeps your period, day filter and correlation method.
+It appears only when the two measures are available.
 
 Only `active_calories` in `dailyactivity.csv` supplies this [estimate in kcal](https://support.ouraring.com/hc/en-us/articles/360025576833-How-Oura-Measures-Steps-Activity).
 The same wear rules as for steps apply. Partial wear can understate activity.
@@ -1269,8 +1271,12 @@ sleep includes its stages. A strong correlation can result from that overlap alo
 
 In the shifted CSV, `x_night` and `y_night` are the two night dates. If you include
 **Previous day’s steps**, `steps_day` gives the calendar day before the night on that axis.
-For example, with steps on X, **Same night** already pairs Monday’s steps with Tuesday’s
-sleep. **Next night** moves Y one more day, to Wednesday.
+Choose **Steps and sleep** to pair Monday’s steps with the night Oura dates Tuesday.
+When one axis shows steps or active calories, the menu uses the activity date as its
+starting point. **Activity date** pairs those steps with Monday’s sleep, **Day after activity**
+with Tuesday’s and **Two days later** with Wednesday’s. Swapping the axes keeps those dates.
+The day filter still applies to night dates. With **Day after activity** and **Sat and Sun**,
+the steps come from Friday and Saturday. Check the dates on the plot before interpreting the result.
 
 Under **Correlation**, choose which question you want to ask.
 

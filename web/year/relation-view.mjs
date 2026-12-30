@@ -51,10 +51,30 @@ export const RelationView = ({ el, put, node, t, download }) => {
     }
   }
 
+  // Activity for a night is filed on the previous day. Keep offsets in
+  // night coordinates for saved reports and name the dates from the activity.
+  function dateLabels(activity) {
+    const relative = activity.length === 1;
+    const onX = activity[0] === x.value;
+    put("relation-offset-label", relative
+      ? t("Report date on ", "Date du bilan sur ") + (onX ? "Y" : "X")
+      : t("Night on Y", "Nuit de l’axe Y"));
+    const labels = relative
+      ? [t("Activity date", "Jour de l’activité"), t("Day after activity", "Lendemain"), t("Two days later", "Deux jours après")]
+      : [t("Previous night", "Nuit précédente"), t("Same night", "Même nuit"), t("Next night", "Nuit suivante")];
+    for (const option of offset.options) {
+      const shift = Number(option.value);
+      const text = labels[1 + (relative && !onX ? -shift : shift)];
+      if (text !== option.textContent) option.textContent = text;
+    }
+  }
+
   function paint() {
     result = null;
     lastX = x.value;
     lastY = y.value;
+    const activity = ["steps", "burn"].filter(key => key === lastX || key === lastY);
+    dateLabels(activity);
     el("relation-groups").hidden = true;
     el("relation-scores").hidden = true;
     el("relation-steps").hidden = true;
@@ -107,7 +127,6 @@ export const RelationView = ({ el, put, node, t, download }) => {
       b = y.value;
     el("relation-scores").hidden = ![a, b].some((key) => key === "sleepScore" || key === "readiness");
     const shift = Number(offset.value);
-    const activity = ["steps", "burn"].filter(key => a === key || b === key);
     el("relation-burn").hidden = !activity.includes("burn");
     if (activity.length === 2) {
       put("relation-steps", t(
@@ -133,7 +152,10 @@ export const RelationView = ({ el, put, node, t, download }) => {
     }
     const linear = method.value === "pearson";
     if (shift) {
-      const direction = shift === 1
+      const direction = activity.length === 1
+        ? t("Activity is recorded against the following night in this report.",
+            "Dans ce bilan, l’activité est rattachée à la nuit datée du lendemain.")
+        : shift === 1
         ? t("Y is from the next night.", "Y vient de la nuit suivante.")
         : t("Y is from the previous night.", "Y vient de la nuit précédente.");
       put("relation-match", direction + " " + t(
@@ -147,6 +169,10 @@ export const RelationView = ({ el, put, node, t, download }) => {
         ? t("Both night dates must also match Report days.", "Les deux dates doivent aussi respecter le filtre des jours du bilan.")
         : t("The filter uses the date of each night in the report.", "Le filtre suit la date de chaque nuit dans le bilan.");
       el("relation-match").append(shift ? " " + note : note);
+      if (activity.length) el("relation-match").append(t(
+        " For activity, the filter uses the following day. Friday’s steps count toward Saturday.",
+        " Pour l’activité, le filtre suit le lendemain. Les pas du vendredi comptent pour le samedi.",
+      ));
       el("relation-match").hidden = false;
     }
     result = NightRelations.analyze(rows, a, b, shift);
@@ -276,6 +302,11 @@ export const RelationView = ({ el, put, node, t, download }) => {
     if (annual.length < 2) period = CUSTOM;
     const keys = current && period === CUSTOM ? OuraYear.available(model) : annual;
     panel.hidden = keys.length < 2;
+    const walk = keys.includes("steps") && keys.includes("sleep");
+    const rem = keys.includes("burn") && keys.includes("rem");
+    el("relation-examples").hidden = !walk && !rem;
+    el("relation-walk").hidden = !walk;
+    el("relation-rem").hidden = !rem;
     for (const field of [x, y, month]) field.replaceChildren();
     for (const field of [from, to]) field.value = field.min = field.max = "";
     offset.value = "0";
@@ -335,6 +366,15 @@ export const RelationView = ({ el, put, node, t, download }) => {
       paint();
     };
   }
+  function compareActivity(key, sleep) {
+    x.value = key;
+    y.value = sleep;
+    offset.value = "0";
+    selectedDay = null;
+    paint();
+  }
+  el("relation-walk").onclick = () => compareActivity("steps", "sleep");
+  el("relation-rem").onclick = () => compareActivity("burn", "rem");
   panel.ontoggle = method.onchange = days.onchange = paint;
   offset.onchange = () => {
     selectedDay = null;

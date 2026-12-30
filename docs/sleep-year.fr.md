@@ -262,9 +262,11 @@ les journées où vous avez marché le plus et le moins.
 
 Dans [Corrélations](https://maximemichaud.github.io/oura-dashboard/?lang=fr#correlations),
 cochez **Ajouter les scores et les pas de la veille**, puis **Ajouter les calories actives de la veille**.
-Ouvrez le ZIP Oura. Choisissez **Calories actives de la veille** en X, **Sommeil paradoxal**
-en Y et **Même nuit**. Le point du 1er janvier associe l’activité du 31 décembre à la nuit
-du 1er janvier. **Nuit suivante** avance encore Y d’un jour, au 2 janvier.
+Ouvrez le ZIP Oura et choisissez **Calories actives et sommeil paradoxal**.
+Ce bouton place les **Calories actives de la veille** en X et le **Sommeil paradoxal** en Y.
+**Lendemain** associe l’activité du 31 décembre à la nuit qu’Oura date du 1er janvier.
+**Deux jours après** décale Y au 2 janvier. Le bouton conserve votre période, votre filtre
+de jours et la méthode de corrélation. Il apparaît si les deux mesures sont disponibles.
 
 Seule la colonne `active_calories` de `dailyactivity.csv` fournit cette
 [estimation en kcal](https://support.ouraring.com/hc/fr/articles/360025576833).
@@ -1361,8 +1363,13 @@ Sur une même nuit, le temps au lit comprend le temps de sommeil, qui comprend
 
 Avec un décalage, le CSV indique les deux dates dans `x_night` et `y_night`. Pour les
 **Pas de la veille**, `steps_day` donne le jour qui précède la nuit de cet axe.
-Par exemple, avec les pas sur X, **Même nuit** associe déjà les pas du lundi au sommeil
-du mardi. **Nuit suivante** décale Y d’un jour de plus, au mercredi.
+Choisissez **Pas et sommeil** pour associer les pas du lundi à la nuit qu’Oura date du mardi.
+Quand un seul axe indique les pas ou les calories actives, le menu prend le jour de l’activité
+comme point de départ. **Jour de l’activité** associe ces pas au sommeil du lundi,
+**Lendemain** à celui du mardi et **Deux jours après** à celui du mercredi.
+Permuter les axes conserve ces dates. Le filtre des jours suit toujours les dates des nuits.
+Avec **Lendemain** et **Sam et dim**, les pas proviennent donc du vendredi et du samedi.
+Vérifiez les dates sur le graphique avant d’interpréter le résultat.
 
 Sous **Corrélation**, choisissez la méthode adaptée à votre question.
 
