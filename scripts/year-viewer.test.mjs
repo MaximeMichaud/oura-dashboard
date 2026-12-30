@@ -4137,6 +4137,49 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       });
     }
 
+    await t.test("daily CSVs without nights lead to their own table and never stay selected", async () => {
+      const csv = (name, text) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
+      const score = csv("dailysleep_2026-01-01_2026-12-31.csv", "day;score\n2026-12-31;92");
+      const activity = csv("DailyActivity.csv", "day;score;steps\n2026-12-31;87;7201");
+      const night = csv("sleepmodel.csv", "day;type;total_sleep_duration\n2026-12-31;long_sleep;26700");
+      for (const lang of ["en", "fr"]) {
+        await page.goto(viewer.href + "?lang=" + lang);
+        await read(score);
+        await page.waitForSelector("#daily-only");
+        assert.match(await label("#notice"), /sleepmodel\.csv/);
+        assert.ok(await page.isHidden("#results"));
+        assert.equal(await page.inputValue("#picker"), "");
+        await page.focus("#daily-only");
+        await page.keyboard.press("Enter");
+        await page.waitForSelector("#days-choose");
+        assert.equal(await page.inputValue("#days-picker"), "");
+        await page.setInputFiles("#days-picker", [score, activity]);
+        await page.waitForSelector("#days-count");
+        assert.match(await label("#days-excluded"), /same export|même export/);
+        assert.match(await label("#days-count"), /1 /);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector("#days-dialog", { state: "hidden" });
+        await page.check("#include-daily");
+        await page.check("#reuse-zip");
+        await read([activity, score]);
+        await page.waitForSelector("#daily-only");
+        await read([score, score]);
+        await page.waitForSelector("#daily-only", { state: "hidden" });
+        assert.match(await label("#notice"), /one copy|un seul exemplaire/i);
+        await read([night, score]);
+        await page.waitForSelector("#results");
+        assert.ok(await page.isVisible("#csv-origin"));
+        assert.ok(await page.isVisible("#csv-reuse"));
+        assert.ok(await page.isHidden("#current-zip"));
+        await page.click("#clear");
+        await read(night);
+        await page.waitForSelector("#results");
+        assert.ok(await page.isHidden("#csv-origin"));
+        assert.ok(await page.isHidden("#csv-reuse"));
+        await page.click("#clear");
+      }
+    });
+
     await t.test("the Oura guide accepts the same file selection by keyboard or drop", async () => {
       const file = (name, text) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
       const night = file("sleepmodel.csv", "day;type;total_sleep_duration\n2026-12-31;long_sleep;25200");

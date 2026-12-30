@@ -215,7 +215,9 @@ before choosing **Open my export**. You can do this on the start page or in
 
 Use the original file names from **one export**. The reader matches by date and cannot
 verify who the files belong to. Each CSV can be up to 64 MiB. Dates without a measured
-main sleep stay empty.
+main sleep stay empty. If you select only the daily CSVs on the start page, follow the
+shortcut to **Daily scores and steps** and select them there. The viewer does not keep
+the files from a failed import. **Keep my ZIP** applies only to a ZIP.
 
 | File | What appears for a night dated January 1 |
 | --- | --- |

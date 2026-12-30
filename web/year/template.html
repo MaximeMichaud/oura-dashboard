@@ -61,6 +61,7 @@
  <input type="file" accept=".csv,.zip,text/csv,application/zip" id="picker" hidden>
  <div id="notice" role="alert" hidden></div>
  <button class="learn" id="android-help" hidden data-fr="Comment obtenir le ZIP Oura">How to get the Oura ZIP</button>
+ <button class="learn" id="daily-only" hidden data-fr="Choisir mes CSV dans Scores et pas par jour">Choose my CSVs in Daily scores and steps</button>
  <button class="learn" id="check-missing" hidden data-fr="Vérifier les autres fichiers du ZIP">Check other files in the ZIP</button>
  <div id="activity" role="status" hidden></div>
  <div id="drop" role="status" hidden></div>
@@ -304,6 +305,8 @@
   <p class="banner" id="skipped" hidden></p>
   <p class="banner" id="unused-cells" hidden></p>
   <p class="banner" id="partial-import" hidden data-fr="Certaines lignes des CSV importés ont été ignorées ou contenaient des valeurs illisibles. Vérifiez les avertissements dans Streamlit avant de comparer vos nuits.">Some rows in the CSV import were skipped or contained unreadable values. Check the warnings in Streamlit before comparing nights.</p>
+  <p class="banner" id="csv-origin" hidden data-fr="Ces CSV sont associés par date. Vérifiez qu’ils viennent du même export. Le lecteur ne peut pas le confirmer.">These CSVs are paired by date. Check that they come from the same export. The viewer can’t verify this.</p>
+  <p class="banner" id="csv-reuse" hidden data-fr="L’option « Garder mon ZIP » ne s’applique pas aux CSV. Chaque outil vous demandera ses fichiers.">“Keep my ZIP” does not keep individual CSVs. Each tool will ask for its files.</p>
   <p class="banner" id="daily-zip" hidden data-fr="Les nuits sont prêtes. Pour ajouter des scores ou des pas, effacez cette vue, cochez de nouveau l’option et ouvrez le ZIP Oura ou sélectionnez sleepmodel.csv avec les CSV quotidiens du même export.">Your nights are ready. To add scores or steps, clear this view, check the option again and open the Oura ZIP or select sleepmodel.csv together with daily CSVs from the same export.</p>
   <details id="daily-files-box" hidden>
    <summary id="daily-title"></summary>

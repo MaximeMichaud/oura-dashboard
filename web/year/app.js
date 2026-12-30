@@ -89,11 +89,12 @@ const node = (tag, text) => {
 const action = (id, fn) => {
   el(id).addEventListener("click", fn);
 };
-function alertUser(message, zipError) {
+function alertUser(message, fileError) {
   put("notice", message);
   el("notice").hidden = !message;
-  el("check-missing").hidden = !["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT", "SHIFTED_ROWS"].includes(zipError);
-  el("android-help").hidden = zipError !== "HEALTH_CONNECT";
+  el("check-missing").hidden = !["NO_SLEEP_FILE", "NO_MAIN_SLEEP", "NIGHT_CONFLICT", "SHIFTED_ROWS"].includes(fileError);
+  el("daily-only").hidden = fileError !== "DAILY_ONLY";
+  el("android-help").hidden = fileError !== "HEALTH_CONNECT";
   if (message) el("notice").scrollIntoView({ block: "nearest" });
 }
 function showStart(mode) {
@@ -1067,7 +1068,7 @@ action("quick-goal", () => {
   openPanel("calendar");
 });
 
-function openReport(payload, origin = "import", tagZip = null) {
+function openReport(payload, origin = "import", tagZip = null, csv = {}) {
   const saved = origin === "report" || origin === "embedded";
   const next = OuraYear.collection(payload);
   const editing = model?.manual && next.manual;
@@ -1127,6 +1128,8 @@ function openReport(payload, origin = "import", tagZip = null) {
   el("year").value = String(year);
   if (!editing) el("stored").hidden = !saved || model.demo;
   el("demo").hidden = !model.demo;
+  el("csv-origin").hidden = !csv.separate;
+  el("csv-reuse").hidden = !csv.reuseUnavailable;
   const yearLink = startTool && startMode === "years";
   if (yearLink && !Number.isInteger(chosenBaseline)) chosenBaseline = null;
   compareByYear = yearLink || Number.isInteger(chosenBaseline) ||
@@ -1423,6 +1426,17 @@ async function loadFiles(files) {
   if (reopen && files.length !== 1) return alertUser(reportError("NOT_REPORT"));
   const group = daily && files.length > 1 ? DailyReadings.selectCSVs(files, OuraArchive.csvName) : null;
   const selection = daily ? el("csv-set").textContent : "";
+  function dailyOnly() {
+    const names = files.map(file => OuraArchive.csvName(file.name));
+    const known = Object.values(DaySheet.files);
+    return names.length > 0 && new Set(names).size === names.length && names.every(name => known.includes(name));
+  }
+  function missingSleep() {
+    alertUser(t(
+      "The sleep file is missing. To open these daily CSVs without sleepmodel.csv, choose Daily scores and steps.",
+      "Il manque le fichier des nuits. Pour ouvrir ces CSV sans sleepmodel.csv, choisissez Scores et pas par jour.",
+    ) + (selection ? " " + selection : ""), "DAILY_ONLY");
+  }
   function selectionError() {
     let reason = t(
       "Choose one Oura ZIP or keep the original names of the CSVs.",
@@ -1440,6 +1454,7 @@ async function loadFiles(files) {
     alertUser(reason + " " + selection);
   }
   if (files.length !== 1 && !group) {
+    if (files.length <= 3 && dailyOnly()) return missingSleep();
     if (daily) return selectionError();
     if (["trace", "stages", "log"].includes(startMode)) return alertUser(t(
       "Choose just the original Oura ZIP or sleepmodel.csv. Other Oura CSVs aren’t needed here.",
@@ -1492,7 +1507,9 @@ async function loadFiles(files) {
     const tools = reuse && isZip
       ? await OuraArchive.sleepTools(file).catch(() => []) : [];
     const keep = tools.length > 0 && el("reuse-zip").checked;
-    openReport(payload, "import", withTags && isZip && el("include-tags").checked ? file : null);
+    openReport(payload, "import", withTags && isZip && el("include-tags").checked ? file : null, {
+      separate: Boolean(group), reuseUnavailable: !isZip && reuse,
+    });
     if (keep) {
       toolZip = file;
       for (const key of tools) el(key + "-reuse").hidden = false;
@@ -1501,6 +1518,7 @@ async function loadFiles(files) {
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
+    if (!isZip && !group && dailyOnly()) return missingSleep();
     const sleepProvided = daily && !isZip && OuraArchive.csvName(file.name) === "sleepmodel.csv";
     alertUser(yearFileMessage(error.message, fr, selection, sleepProvided), isZip && error.code);
   } finally {
@@ -2049,6 +2067,11 @@ for (const [id, picker] of fileDialogs) {
     else picker.load([toolZip]);
   };
 }
+action("daily-only", () => {
+  alertUser("");
+  previewAddress("days");
+  dailySheet.show();
+});
 action("check-missing", () => {
   alertUser("");
   zipCheck.show();
