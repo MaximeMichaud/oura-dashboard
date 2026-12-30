@@ -423,6 +423,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
       for (const [query, key] of [
         ["FREQUENCE cardiaque CSV", "pulse"], ["Oura triple crown", "crowns"],
+        ["How often did I run this year?", "workouts"], ["When was my last yoga workout?", "workouts"],
+        ["workout.csv", "workouts"], ["App Data/WORKOUT_2026-01-01_2026-12-31.csv", "workouts"],
+        ["Combien de sorties à vélo en 2026 ?", "workouts"], ["historique des entraînements", "workouts"],
+        ["Pouls pendant un entraînement", "pulse"], ["Sommeil après le sport", "marks"],
         ["weekly scores", "crowns"], ["scores par semaine", "crowns"],
         ["scores par mois", "crowns"], ["monthly scores", "crowns"],
         ["readiness calendar", "crowns"], ["calendrier des scores", "crowns"],

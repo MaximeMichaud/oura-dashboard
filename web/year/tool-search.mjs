@@ -28,7 +28,8 @@ export const ToolSearch = (() => {
     sheet: "nights nuits spreadsheet libreoffice calc xlsx tableur hrv vfc sleepmodel.csv sleep.csv",
     healthsheet: "spreadsheet xlsx tableur",
     days: "intervals.icu wellness restingHR avgSleepingHR sleepSecs excel xlsx csv readiness activity préparation activité dailysleep.csv dailyreadiness.csv dailyactivity.csv export exporter active calories actives kcal",
-    pulse: "heartrate.csv bpm pulse pouls rythme workout entraînement export exporter",
+    pulse: "heartrate.csv bpm pulse pouls rythme export exporter",
+    workouts: "workout.csv entraînement",
     steps: "dailyactivity.csv total count month year annual yearly année pedometer podomètre",
     crowns: "triple triples 85 scores daily sleep readiness activity sommeil préparation activité monthly yearly mois an historique week weekly month semaine hebdomadaires mensuels",
     log: "pdf nights nuits paper papier",
@@ -72,6 +73,7 @@ export const ToolSearch = (() => {
     days: "dailysleep dailyreadiness score readiness préparation",
     viewer: "sleepmodel",
     pulse: "heartrate",
+    workouts: "workout entraînement",
     source: "garmin",
     trends: "hrv vfc",
     stages: "stages phases",
@@ -107,7 +109,7 @@ export const ToolSearch = (() => {
     "readiness préparation streak calendrier calendar étiquette étiquettes tag tags " +
     "correlation correlations pearson spearman graphique graphiques courbe courbes trends tendances " +
     "excel xlsx spreadsheet tableur pdf garmin docker grafana oauth streamlit " +
-    "attends attendant waiting vacances vacation holiday incomplet workout entraînement " +
+    "attends attendant waiting vacances vacation holiday incomplet " +
     "archive serveur server libreoffice papier paper iphone récapitulatif"
   ));
 
@@ -315,6 +317,22 @@ export const ToolSearch = (() => {
       !/\b(should|dois|doit|devrait|goal|objectif|compared?|comparer|vs|stages?|phases?|profond|deep|rem|leger|light|paradoxal|siestes?|naps?|vfc|hrv|pouls|heart|hr|scores?|pas|steps|bed|lit|pdf|print|imprimer|doctor|medecin|apnea|apnee|medication)\b/.test(text);
   }
 
+  // Workout history has its own file. Leave pulse, sleep and tag questions to their tools.
+  const workoutWords = new Set(words(
+    "workout workouts exercise exercises activities activity training entraînement entraînements activités activité sessions " +
+    "run runs running outside outdoor indoor ride rides cycling cycle bike yoga swimming walk walks walking hiking " +
+    "vélo couru courir courses course pied marche randonnée sport nage natation musculation séance séances sorties sortie " +
+    "logged log recorded records history list find filter search look up check total count often times past last all " +
+    "length time duration date dates days day long year years week month most recent csv export " +
+    "liste chercher rechercher retrouver compter total historique quand fois durée temps dates date jours jour " +
+    "tous toutes dernière dernier passées passés passée passé année années mois semaine ou pour depuis télécharge exporter"
+  ));
+  function workoutHistory(text) {
+    if (!/\b(workouts?|exercises?|activities|entrainements?|activites|runs?|running|rides?|cycling|cycle|yoga|swimming|hiking|velo|couru|courir|courses? a pied|natation|musculation|randonnee|seances? de sport|nombre de seances)\b/.test(text))
+      return false;
+    return text.split(" ").every(w => filler.has(w) || months.has(w) || workoutWords.has(w) || /^20\d\d$/.test(w));
+  }
+
   // Use the same date and file rules as import. A filename in a sentence
   // is a clue, never permission to take the user straight to a tool.
   function search(list, original, query, csvName, available) {
@@ -384,10 +402,11 @@ export const ToolSearch = (() => {
     const file = w => /^(csv|excel|spreadsheet|tableur|export|exporter|download|telecharger)$/.test(w);
     const tagCsv = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && tokens.some(tag) && tokens.some(file) &&
       tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers)$/.test(w));
-    if (timed || range || mean || watchEntry || years || monthPair || tagCsv || activity) hint = true;
+    const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
+    if (timed || range || mean || watchEntry || years || monthPair || tagCsv || activity || workouts) hint = true;
     let ranked = watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : mean ? rank("partial", "totals") : years ? rank("partial", "years")
-      : monthPair ? rank("partial", "dates") : tagCsv ? rank("partial", "tags")
+      : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv ? rank("partial", "tags")
       : activity ? rank("partial", "measures", "trends") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
