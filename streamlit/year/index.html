@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5gzIAb3XwQ6tzkFY5mPprRabO6/VY+6WSsE2jQ+5VG4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YO+arl5tWw49t1frQ2FngOqUkkmDnZlknU+JV/zvswU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3126,6 +3126,23 @@ th {
   max-width: 94vw;
   font-variant-numeric: tabular-nums;
 }
+.trace-date {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#trace-heading { padding-right: 0; flex: 1; min-width: 0; }
+.trace-date .close { position: static; }
+#trace-browse {
+  display: flex;
+  gap: 4px;
+}
+#trace-browse .round, #trace-dialog .close {
+  width: 44px;
+  height: 44px;
+}
+#trace-earlier svg { transform: rotate(180deg); }
+#trace-browse .round:disabled { opacity: .4; }
 #trace-clock, #trace-note, #trace-dialog .hint {
   font-size: .875rem;
   color: var(--sub);
@@ -6560,9 +6577,16 @@ SOFTWARE.
  </div>
 </dialog>
 <dialog id="trace-dialog" aria-labelledby="trace-heading">
- <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
- <h2 id="trace-heading" tabindex="-1" autofocus></h2>
+ <div class="trace-date">
+  <h2 id="trace-heading" tabindex="-1" aria-live="polite" autofocus></h2>
+  <div id="trace-browse" hidden>
+   <button class="round" id="trace-earlier"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+   <button class="round" id="trace-later"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+  </div>
+  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ </div>
  <p id="trace-clock"></p>
+ <p id="trace-skip" class="hint" role="status" hidden></p>
  <div id="trace-choices"></div>
  <div id="trace-readout">
   <span id="trace-time"></span>
@@ -8687,6 +8711,18 @@ const NightTrace = (() => {
     return { at, time: format(at), stage, groups };
   }
 
+  // The map follows export order. Look up neighbours by Oura date and
+  // series so a missing night never substitutes another signal or a nap.
+  function neighbours(traces, day, key) {
+    let earlier = null, later = null;
+    for (const [date, trace] of traces ?? []) {
+      if (trace.error || !trace[key]) continue;
+      if (date < day && (!earlier || date > earlier)) earlier = date;
+      if (date > day && (!later || date < later)) later = date;
+    }
+    return { earlier, later };
+  }
+
   function latest(traces) {
     let day = null;
     for (const [date, trace] of traces ?? [])
@@ -8694,7 +8730,7 @@ const NightTrace = (() => {
     return day;
   }
 
-  return { columns, read, stageAt, runs, readings, coverage, locate, around, latest, csv };
+  return { columns, read, stageAt, runs, readings, coverage, locate, around, neighbours, latest, csv };
 })();
 
 const mainSleepChoice = (t) => t(
@@ -8707,7 +8743,7 @@ const stageLabels = (t) => ({ 1: t("Deep", "Profond"), 2: t("Light", "Léger"), 
 
 // The scrubber follows real sample slots, including nulls. The stages view
 // steps through continuous runs, so even a short awakening has a stop.
-const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
+const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel, browse }) => {
   const dialog = el("trace-dialog");
   const canvas = el("trace-chart");
   const table = el("trace-rows");
@@ -8720,7 +8756,7 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
   const zone = (n) => "UTC" + (n < 0 ? "−" : "+") + time(Math.abs(n) * 60).slice(0, 5);
   let state = null;
 
-  function start(trace, day, date, hiddenClocks, anchor = null, recordedEnd = "") {
+  function start(trace, day, date, hiddenClocks, anchor = null, recordedEnd = "", preferred) {
     const labels = stageLabels(t);
     const names = { pulse: t("Heart rate", "Pouls"), variability: t("HRV", "VFC"), phases: t("Stages", "Phases") };
     const elapsed = hiddenClocks || trace.startOffset !== trace.endOffset;
@@ -8754,9 +8790,9 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
       button.onclick = () => choose(key);
       choices.append(button);
     }
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-    choose(anchor == null ? choices.firstChild.dataset.trace : "phases");
+    choose(preferred ?? (anchor == null ? choices.firstChild.dataset.trace : "phases"));
   }
 
   const lookup = el("trace-near");
@@ -8845,6 +8881,34 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
   };
   el("near-go").onclick = showTime;
 
+  // Only the dialog changes. Keep the annual report, including its selected
+  // date and comparison, intact behind it. Never reuse a time across nights.
+  function updateDates() {
+    const { day, key, names } = state;
+    const dates = neighbours(day, key);
+    el("trace-browse").hidden = !dates.earlier && !dates.later;
+    for (const dir of ["earlier", "later"]) {
+      const button = el("trace-" + dir);
+      const next = dates[dir];
+      const text = dir === "earlier" ? t("Previous night", "Nuit précédente") : t("Next night", "Nuit suivante");
+      const label = [text, names[key], next && dateLabel(next)].filter(Boolean).join(" · ");
+      button.title = label;
+      button.setAttribute("aria-label", label);
+      button.disabled = !next;
+      button.onclick = !next ? null : () => {
+        const skipped = Math.abs(Date.parse(day) - Date.parse(next)) / 86400000 - 1;
+        browse(next, key);
+        if (skipped) {
+          put("trace-skip", names[key] + " · " + (skipped === 1
+            ? t("One day in between without a chart", "Un jour sans courbe entre les deux nuits")
+            : t(skipped + " days in between without a chart", skipped + " jours sans courbe entre les deux nuits")));
+          el("trace-skip").hidden = false;
+        }
+        if (button.disabled) el("trace-heading").focus({ preventScroll: true });
+      };
+    }
+  }
+
   function choose(key) {
     if (state.key === key) return;
     const { trace, names, labels, clock } = state;
@@ -8860,6 +8924,9 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     const format = (n) => String(n).replace(".", t(".", ","));
     const value = (n) => n == null ? t("Missing", "Absente") : format(n) + " " + unit;
     Object.assign(state, { key, series, rows, low, high, value });
+    updateDates();
+    el("trace-skip").hidden = true;
+    put("trace-skip", "");
     const allStages = t("All stages", "Toutes les phases");
     put("trace-csv", (series ? names[key] : allStages) + " · " + t("Download CSV", "Télécharger le CSV"));
     put("trace-table-title", series ? t("Read as a table", "Voir le tableau") :
@@ -9222,14 +9289,20 @@ const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     put("trace-table-title", "");
     canvas.width = 0;
     for (const attr of ["aria-valuenow", "aria-valuemax", "aria-valuetext"]) canvas.removeAttribute(attr);
-    for (const suffix of ["heading", "clock", "choices", "time", "value", "phase", "shift", "labels", "limits", "csv", "ticks", "index", "note", "extremes"])
+    el("trace-browse").hidden = el("trace-skip").hidden = true;
+    for (const id of ["trace-earlier", "trace-later"]) {
+      el(id).onclick = null;
+      el(id).removeAttribute("title");
+      el(id).removeAttribute("aria-label");
+    }
+    for (const suffix of ["heading", "clock", "skip", "choices", "time", "value", "phase", "shift", "labels", "limits", "csv", "ticks", "index", "note", "extremes"])
       el("trace-" + suffix).replaceChildren();
     body.replaceChildren();
   }
   dialog.onclose = () => {
     if (!dialog.open) clear();
   };
-  return { start, clear };
+  return { start, clear, day: () => state?.day };
 };
 
 // Each row is an Oura sleep date, even if its first stage was before midnight.
@@ -20255,7 +20328,12 @@ function downloadTrace(rows, key) {
   const dates = rows.length === 1 ? rows[0].day : rows[0].day + "_" + rows.at(-1).day;
   download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "oura-" + prefix + "-" + dates + ".csv");
 }
-const traceView = NightTraceView({ el, node, put, t, downloadTrace });
+const traceView = NightTraceView({
+  el, node, put, t, downloadTrace,
+  neighbours: (day, key) => NightTrace.neighbours(traces, day, key),
+  dateLabel: (day) => fmt.date(day, true),
+  browse: (day, key) => inspectNight(day, null, key),
+});
 const stageMap = StageMapView({ el, node, t, inspect: inspectNight, downloadTrace });
 let lastStageDate = null;
 // A month zoom starts at its first reading. The comparison looks back from
@@ -20268,7 +20346,7 @@ function throughStages(day, selected) {
 function openStageMap() {
   if (!lastStageDate) return;
   const inDetail = el("trace-dialog").open;
-  const through = throughStages(el("date").value, inDetail || pin >= 0);
+  const through = inDetail ? traceView.day() : throughStages(el("date").value, pin >= 0);
   if (inDetail) el("trace-dialog").close();
   stageMap.start(model.days, traces, through, fmt);
 }
@@ -20383,12 +20461,12 @@ function recordedEnd(day) {
   const end = model.otherEndDates?.get(day);
   return end ? fmt.endDate(end) : "";
 }
-function inspectNight(day, anchor) {
+function inspectNight(day, anchor, preferred) {
   const trace = traces?.get(day);
   const night = model.days.get(day);
   if (!trace || trace.error) return;
   el("trace-map").hidden = !lastStageDate || el("map-dialog").open;
-  traceView.start(trace, day, fmt.date(day, true), night?.bed == null || night.wake == null, anchor, recordedEnd(day));
+  traceView.start(trace, day, fmt.date(day, true), night?.bed == null || night.wake == null, anchor, recordedEnd(day), preferred);
 }
 function openTrace() {
   inspectNight((data.days[pin] ?? initialDate()).day);

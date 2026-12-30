@@ -728,6 +728,63 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("browse the same overnight series across New Year without changing the report", async () => {
+      const href = new URL("../streamlit/year/index.html?lang=en#overnight", import.meta.url).href;
+      await page.goto(href);
+      const next = {
+        ...night, id: "latest", day: "2027-01-03",
+        bedtime_start: "2027-01-02T23:30:00+05:45", bedtime_end: "2027-01-03T00:30:00+05:45",
+        heart_rate: signal([67, 63], null), hrv: signal([44, 50], null),
+      };
+      const input = file({ ...older, hrv: signal([99], null) }, next, { ...night, hrv: "" });
+      await page.setInputFiles("#picker", ouraZip({ "sleepmodel.csv": await input.text() }));
+      const previous = page.locator("#trace-earlier");
+      const later = page.locator("#trace-later");
+      await previous.waitFor();
+      assert.ok(await later.isDisabled());
+      assert.match(await previous.getAttribute("aria-label"), /Heart rate.*Jan 1, 2027/);
+      await page.click("[data-trace=variability]");
+      assert.match(await previous.getAttribute("aria-label"), /HRV.*Dec 31, 2026/);
+      await page.click("#trace-near summary");
+      await page.fill("#near-time", "2330");
+      await page.click("#near-go");
+      assert.equal(await page.locator(".near-exact b").first().textContent(), "67 bpm");
+      await previous.press("Enter");
+      assert.ok(await previous.isDisabled());
+      assert.equal(await page.evaluate(() => document.activeElement.id), "trace-heading");
+      assert.equal(await page.textContent("#trace-heading"), "Dec 31, 2026");
+      assert.equal(await page.textContent("#trace-value"), "99 ms");
+      assert.match(await page.textContent("#trace-skip"), /HRV.*2 days/);
+      assert.ok(await page.isHidden("#near-time"));
+      assert.equal(await page.inputValue("#near-time"), "");
+      assert.equal(await page.textContent("#near-list"), "");
+      const readings = await exportSeries("#trace-csv", "oura-hrv-2026-12-31.csv");
+      assert.equal(readings.length, 2);
+      assert.match(readings[1], /^2026-12-31,0,23:30:00,99,/);
+      await page.click("[data-trace=phases]");
+      assert.ok(await page.isHidden("#trace-skip"));
+      await later.press("Enter");
+      assert.equal(await page.textContent("#trace-heading"), "Jan 1, 2027");
+      assert.equal(await page.textContent("#trace-value"), "Awake");
+      assert.ok(await page.isHidden("#trace-skip"));
+      assert.equal(await page.inputValue("#date"), next.day);
+      assert.equal(page.url(), href);
+      await page.click("#trace-map");
+      await page.waitForSelector("#map-dialog[open]");
+      assert.equal(await page.inputValue("#map-end"), day);
+      await page.keyboard.press("Escape");
+      assert.equal(await page.inputValue("#date"), next.day);
+      await page.click("#clear");
+      assert.doesNotMatch(await page.locator("#trace-dialog").evaluate(el => el.outerHTML), /2026|2027|99 ms/);
+      await page.setInputFiles("#picker", ouraZip({ "sleepmodel.csv": await file(night).text() }));
+      await page.waitForSelector("#trace-dialog[open]");
+      assert.ok(await page.isHidden("#trace-browse"));
+      assert.ok(await later.isDisabled());
+      assert.ok(await previous.isDisabled());
+      // Reusing the same fragment can keep the current report open.
+      await page.goto("about:blank");
+    });
+
     await t.test("follow a stage from a two-week comparison to its night and back", async () => {
       await page.setViewportSize({ width: 320, height: 568 });
       await page.goto(new URL("../streamlit/year/index.html?lang=en#overnight", import.meta.url).href);

@@ -219,9 +219,15 @@ try {
   for (const suffix of ["", "-fr"]) {
     const lang = suffix ? "fr" : "en";
     await page.goto(new URL("../streamlit/year/index.html?lang=" + lang + "#overnight", import.meta.url).href);
+    const previous = new Date(Date.parse(through) - 86400000).toISOString().slice(0, 10);
+    const first = overnightExample(previous).toString().trimEnd();
+    const last = overnightExample(through).toString().split("\n")[1];
     await page.locator("#picker").setInputFiles({
-      name: "sleepmodel.csv", mimeType: "text/csv", buffer: overnightExample(through),
+      name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(first + "\n" + last + "\n"),
     });
+    await page.waitForSelector("#trace-dialog[open]");
+    assert.ok(await page.isEnabled("#trace-earlier"));
+    assert.ok(await page.isDisabled("#trace-later"));
     await page.locator("#trace-extremes button").last().click();
     assert.equal(await page.textContent("#trace-time"), "02:25:00");
     assert.equal(await page.textContent("#trace-value"), "82 bpm");

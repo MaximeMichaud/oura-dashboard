@@ -60,8 +60,8 @@ ${sharing}
  <ol>
   <li><h3>${t("Open your original export", "Ouvrez le fichier d’origine")}</h3>
    <p>${t(
-    'Use your ZIP or <code>App Data/sleepmodel.csv</code>. The viewer opens the latest night with a timeline. To pick another date, close the chart, change the date under the circle and choose <b>Explore this night</b>.',
-    'Utilisez le ZIP ou <code>App Data/sleepmodel.csv</code>. Le lecteur ouvre la dernière nuit avec un tracé. Pour en choisir une autre, fermez le graphique, changez la date sous le cercle et choisissez <b>Explorer cette nuit</b>.',
+    'Use your ZIP or <code>App Data/sleepmodel.csv</code>. The viewer opens the latest night with a timeline. Use the arrows beside the date to see other nights with the same series. To pick a specific date, choose it under the circle and select <b>Explore this night</b>.',
+    'Utilisez le ZIP ou <code>App Data/sleepmodel.csv</code>. Le lecteur ouvre la dernière nuit avec un tracé. Les flèches à côté de la date parcourent les nuits qui ont la même série. Pour une date précise, choisissez-la sous le cercle puis touchez <b>Explorer cette nuit</b>.',
    )}</p>
    <a href="${viewer}#oura-export">${t("How to get the ZIP", "Comment obtenir le ZIP")} ${arrow}</a>
   </li>

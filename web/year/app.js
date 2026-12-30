@@ -502,7 +502,12 @@ function downloadTrace(rows, key) {
   const dates = rows.length === 1 ? rows[0].day : rows[0].day + "_" + rows.at(-1).day;
   download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "oura-" + prefix + "-" + dates + ".csv");
 }
-const traceView = NightTraceView({ el, node, put, t, downloadTrace });
+const traceView = NightTraceView({
+  el, node, put, t, downloadTrace,
+  neighbours: (day, key) => NightTrace.neighbours(traces, day, key),
+  dateLabel: (day) => fmt.date(day, true),
+  browse: (day, key) => inspectNight(day, null, key),
+});
 const stageMap = StageMapView({ el, node, t, inspect: inspectNight, downloadTrace });
 let lastStageDate = null;
 // A month zoom starts at its first reading. The comparison looks back from
@@ -515,7 +520,7 @@ function throughStages(day, selected) {
 function openStageMap() {
   if (!lastStageDate) return;
   const inDetail = el("trace-dialog").open;
-  const through = throughStages(el("date").value, inDetail || pin >= 0);
+  const through = inDetail ? traceView.day() : throughStages(el("date").value, pin >= 0);
   if (inDetail) el("trace-dialog").close();
   stageMap.start(model.days, traces, through, fmt);
 }
@@ -630,12 +635,12 @@ function recordedEnd(day) {
   const end = model.otherEndDates?.get(day);
   return end ? fmt.endDate(end) : "";
 }
-function inspectNight(day, anchor) {
+function inspectNight(day, anchor, preferred) {
   const trace = traces?.get(day);
   const night = model.days.get(day);
   if (!trace || trace.error) return;
   el("trace-map").hidden = !lastStageDate || el("map-dialog").open;
-  traceView.start(trace, day, fmt.date(day, true), night?.bed == null || night.wake == null, anchor, recordedEnd(day));
+  traceView.start(trace, day, fmt.date(day, true), night?.bed == null || night.wake == null, anchor, recordedEnd(day), preferred);
 }
 function openTrace() {
   inspectNight((data.days[pin] ?? initialDate()).day);

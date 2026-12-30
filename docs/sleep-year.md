@@ -1106,8 +1106,15 @@ Oura’s export contents can vary. This tool has been tested with generated file
 
 [Open the overnight chart](https://maximemichaud.github.io/oura-dashboard/#overnight)
 with your original Oura ZIP or `App Data/sleepmodel.csv`. The chart opens on the most recent
-night with a usable series, even if the newest dates have only totals. To change nights,
-close the chart, choose a date under the circle and select **Explore this night**.
+night with a usable series, even if the newest dates have only totals.
+
+* Use the arrows **beside the date** to browse nights with the same chart. For example,
+  choose **HRV**, then go back one night. If any dates in between have no HRV chart,
+  you’ll see how many were skipped. Each night starts at its first entry.
+* The arrows **under the chart** move one reading or stage at a time. The CSV always
+  follows the date and series shown in the chart.
+* Closing the chart returns to the original report date. To go straight to another date,
+  choose it under the circle and select **Explore this night**.
 
 ![Synthetic Oura night on December 30, 2026. At 02:25 the ring shows Awake, 82 bpm and 52 ms HRV, with the readings five minutes before and after.](images/overnight.png)
 

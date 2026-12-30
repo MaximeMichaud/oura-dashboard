@@ -1145,9 +1145,16 @@
  </div>
 </dialog>
 <dialog id="trace-dialog" aria-labelledby="trace-heading">
- <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
- <h2 id="trace-heading" tabindex="-1" autofocus></h2>
+ <div class="trace-date">
+  <h2 id="trace-heading" tabindex="-1" aria-live="polite" autofocus></h2>
+  <div id="trace-browse" hidden>
+   <button class="round" id="trace-earlier"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+   <button class="round" id="trace-later"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+  </div>
+  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ </div>
  <p id="trace-clock"></p>
+ <p id="trace-skip" class="hint" role="status" hidden></p>
  <div id="trace-choices"></div>
  <div id="trace-readout">
   <span id="trace-time"></span>

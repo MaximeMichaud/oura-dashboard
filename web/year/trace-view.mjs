@@ -8,7 +8,7 @@ const stageLabels = (t) => ({ 1: t("Deep", "Profond"), 2: t("Light", "Léger"), 
 
 // The scrubber follows real sample slots, including nulls. The stages view
 // steps through continuous runs, so even a short awakening has a stop.
-export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
+export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel, browse }) => {
   const dialog = el("trace-dialog");
   const canvas = el("trace-chart");
   const table = el("trace-rows");
@@ -21,7 +21,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
   const zone = (n) => "UTC" + (n < 0 ? "−" : "+") + time(Math.abs(n) * 60).slice(0, 5);
   let state = null;
 
-  function start(trace, day, date, hiddenClocks, anchor = null, recordedEnd = "") {
+  function start(trace, day, date, hiddenClocks, anchor = null, recordedEnd = "", preferred) {
     const labels = stageLabels(t);
     const names = { pulse: t("Heart rate", "Pouls"), variability: t("HRV", "VFC"), phases: t("Stages", "Phases") };
     const elapsed = hiddenClocks || trace.startOffset !== trace.endOffset;
@@ -55,9 +55,9 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
       button.onclick = () => choose(key);
       choices.append(button);
     }
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-    choose(anchor == null ? choices.firstChild.dataset.trace : "phases");
+    choose(preferred ?? (anchor == null ? choices.firstChild.dataset.trace : "phases"));
   }
 
   const lookup = el("trace-near");
@@ -146,6 +146,34 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
   };
   el("near-go").onclick = showTime;
 
+  // Only the dialog changes. Keep the annual report, including its selected
+  // date and comparison, intact behind it. Never reuse a time across nights.
+  function updateDates() {
+    const { day, key, names } = state;
+    const dates = neighbours(day, key);
+    el("trace-browse").hidden = !dates.earlier && !dates.later;
+    for (const dir of ["earlier", "later"]) {
+      const button = el("trace-" + dir);
+      const next = dates[dir];
+      const text = dir === "earlier" ? t("Previous night", "Nuit précédente") : t("Next night", "Nuit suivante");
+      const label = [text, names[key], next && dateLabel(next)].filter(Boolean).join(" · ");
+      button.title = label;
+      button.setAttribute("aria-label", label);
+      button.disabled = !next;
+      button.onclick = !next ? null : () => {
+        const skipped = Math.abs(Date.parse(day) - Date.parse(next)) / 86400000 - 1;
+        browse(next, key);
+        if (skipped) {
+          put("trace-skip", names[key] + " · " + (skipped === 1
+            ? t("One day in between without a chart", "Un jour sans courbe entre les deux nuits")
+            : t(skipped + " days in between without a chart", skipped + " jours sans courbe entre les deux nuits")));
+          el("trace-skip").hidden = false;
+        }
+        if (button.disabled) el("trace-heading").focus({ preventScroll: true });
+      };
+    }
+  }
+
   function choose(key) {
     if (state.key === key) return;
     const { trace, names, labels, clock } = state;
@@ -161,6 +189,9 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     const format = (n) => String(n).replace(".", t(".", ","));
     const value = (n) => n == null ? t("Missing", "Absente") : format(n) + " " + unit;
     Object.assign(state, { key, series, rows, low, high, value });
+    updateDates();
+    el("trace-skip").hidden = true;
+    put("trace-skip", "");
     const allStages = t("All stages", "Toutes les phases");
     put("trace-csv", (series ? names[key] : allStages) + " · " + t("Download CSV", "Télécharger le CSV"));
     put("trace-table-title", series ? t("Read as a table", "Voir le tableau") :
@@ -523,12 +554,18 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace }) => {
     put("trace-table-title", "");
     canvas.width = 0;
     for (const attr of ["aria-valuenow", "aria-valuemax", "aria-valuetext"]) canvas.removeAttribute(attr);
-    for (const suffix of ["heading", "clock", "choices", "time", "value", "phase", "shift", "labels", "limits", "csv", "ticks", "index", "note", "extremes"])
+    el("trace-browse").hidden = el("trace-skip").hidden = true;
+    for (const id of ["trace-earlier", "trace-later"]) {
+      el(id).onclick = null;
+      el(id).removeAttribute("title");
+      el(id).removeAttribute("aria-label");
+    }
+    for (const suffix of ["heading", "clock", "skip", "choices", "time", "value", "phase", "shift", "labels", "limits", "csv", "ticks", "index", "note", "extremes"])
       el("trace-" + suffix).replaceChildren();
     body.replaceChildren();
   }
   dialog.onclose = () => {
     if (!dialog.open) clear();
   };
-  return { start, clear };
+  return { start, clear, day: () => state?.day };
 };

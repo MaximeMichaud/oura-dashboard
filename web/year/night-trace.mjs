@@ -215,6 +215,18 @@ export const NightTrace = (() => {
     return { at, time: format(at), stage, groups };
   }
 
+  // The map follows export order. Look up neighbours by Oura date and
+  // series so a missing night never substitutes another signal or a nap.
+  function neighbours(traces, day, key) {
+    let earlier = null, later = null;
+    for (const [date, trace] of traces ?? []) {
+      if (trace.error || !trace[key]) continue;
+      if (date < day && (!earlier || date > earlier)) earlier = date;
+      if (date > day && (!later || date < later)) later = date;
+    }
+    return { earlier, later };
+  }
+
   function latest(traces) {
     let day = null;
     for (const [date, trace] of traces ?? [])
@@ -222,5 +234,5 @@ export const NightTrace = (() => {
     return day;
   }
 
-  return { columns, read, stageAt, runs, readings, coverage, locate, around, latest, csv };
+  return { columns, read, stageAt, runs, readings, coverage, locate, around, neighbours, latest, csv };
 })();

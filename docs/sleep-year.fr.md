@@ -1190,8 +1190,15 @@ Le contenu des exports Oura peut varier. Les essais de cet outil utilisent des f
 [Ouvrez le graphique de la nuit](https://maximemichaud.github.io/oura-dashboard/?lang=fr#overnight)
 avec le ZIP Oura d’origine ou son fichier `App Data/sleepmodel.csv`. Le lecteur ouvre la dernière
 nuit avec une série utilisable, même si les dates plus récentes n’ont que des totaux.
-Pour changer de nuit, fermez le graphique, choisissez une date sous le cercle, puis
-**Explorer cette nuit**.
+
+* Les flèches **à côté de la date** parcourent les nuits qui ont la même courbe.
+  Choisissez par exemple **VFC**, puis revenez une nuit en arrière. Si des dates
+  intermédiaires n’ont pas de courbe de VFC, leur nombre s’affiche. Le curseur
+  repart du début de chaque série.
+* Les flèches **sous le graphique** avancent ou reculent d’un relevé ou d’une phase.
+  Le CSV correspond à la date et à la série du graphique.
+* Fermez le graphique pour retrouver la date de départ du bilan. Pour aller directement
+  à une autre nuit, choisissez sa date sous le cercle, puis **Explorer cette nuit**.
 
 ![Nuit fictive du 30 décembre 2026. À 02 h 25, la bague indique un éveil, 82 bpm et une VFC de 52 ms. Les relevés cinq minutes avant et après sont visibles.](images/overnight-fr.png)
 

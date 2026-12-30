@@ -12,6 +12,23 @@
   max-width: 94vw;
   font-variant-numeric: tabular-nums;
 }
+.trace-date {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#trace-heading { padding-right: 0; flex: 1; min-width: 0; }
+.trace-date .close { position: static; }
+#trace-browse {
+  display: flex;
+  gap: 4px;
+}
+#trace-browse .round, #trace-dialog .close {
+  width: 44px;
+  height: 44px;
+}
+#trace-earlier svg { transform: rotate(180deg); }
+#trace-browse .round:disabled { opacity: .4; }
 #trace-clock, #trace-note, #trace-dialog .hint {
   font-size: .875rem;
   color: var(--sub);
