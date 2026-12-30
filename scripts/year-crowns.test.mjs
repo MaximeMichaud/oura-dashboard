@@ -114,6 +114,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       return png;
     };
     await page.goto(viewer.href + "?lang=fr#crowns");
+    await page.waitForSelector("#crowns-choose");
+    await page.setInputFiles("#crowns-picker", ouraZip({ "sleepmodel.csv": "private" }));
+    await page.waitForSelector("#crowns-error");
+    assert.match(await page.innerText("#crowns-error"), /ZIP.*dailysleep\.csv.*dailyreadiness\.csv.*dailyactivity\.csv/);
+    assert.doesNotMatch(await page.innerText("#crowns-error"), /private/);
     await open(ouraZip({ ...files, "sleepmodel.csv": "unused" }));
     assert.equal(await page.inputValue("#crowns-year"), "2027");
     assert.match(await page.innerText("#crowns-triple"), /Impossible/);

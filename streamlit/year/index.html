@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-e5dAqdCAHhVEZj5qO32v+4QGb34nkTpPiFT+YBs9+Dw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fznT7sZkug86Hingbtl7UGn42Qh/nlk3P8ppZpNIyOc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -9311,6 +9311,10 @@ const DaySheet = (() => {
 
 const dailyFileProblem = ({ code, duplicate, message }, t, format) => {
   if (code === "HEALTH_CONNECT") return yearFileMessage(message, t(false, true));
+  if (code === "EMPTY") return t(
+    "No daily files found in this ZIP. Check App Data for dailysleep.csv, dailyreadiness.csv or dailyactivity.csv.",
+    "Aucun fichier quotidien reconnu dans ce ZIP. Cherchez dailysleep.csv, dailyreadiness.csv ou dailyactivity.csv dans App Data.",
+  );
   const file = DaySheet.files[code];
   if (file) return t(
     "Could not read " + file + ". Check the headers or select the other daily CSVs together.",
@@ -10016,7 +10020,7 @@ const crownPicker = ({ el, node, t, download, format, address }) => {
       "No usable scores. Look for a day and a score column in each daily file.",
       "Aucun score utilisable. Vérifiez les colonnes day et score dans chaque fichier quotidien.",
     );
-    if (error.code === "SELECTION" || error.code === "EMPTY") return t(
+    if (error.code === "SELECTION") return t(
       "Choose your Oura ZIP or one or more of the three daily CSVs above.",
       "Choisissez votre ZIP Oura ou un ou plusieurs des trois CSV quotidiens indiqués.",
     );

@@ -277,7 +277,7 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
       "No usable scores. Look for a day and a score column in each daily file.",
       "Aucun score utilisable. Vérifiez les colonnes day et score dans chaque fichier quotidien.",
     );
-    if (error.code === "SELECTION" || error.code === "EMPTY") return t(
+    if (error.code === "SELECTION") return t(
       "Choose your Oura ZIP or one or more of the three daily CSVs above.",
       "Choisissez votre ZIP Oura ou un ou plusieurs des trois CSV quotidiens indiqués.",
     );

@@ -419,6 +419,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.goto(viewer + "?lang=en#spreadsheet");
     await page.click("#days-shortcut");
     await page.waitForSelector("#days-choose");
+    await page.setInputFiles("#days-picker", ouraZip({ "sleepmodel.csv": "sensitive" }));
+    await page.waitForSelector("#days-error");
+    assert.match(await page.innerText("#days-error"), /ZIP.*dailysleep\.csv.*dailyreadiness\.csv.*dailyactivity\.csv/);
+    assert.doesNotMatch(await page.innerText("#days-error"), /sensitive/);
     const copies = { "dailysleep.csv": "private", "dailysleep_2025-10-01_2026-03-01.csv": "private" };
     for (const input of [Object.entries(copies).map(([name, text]) => upload(name, text)), ouraZip(copies)]) {
       await page.setInputFiles("#days-picker", input);

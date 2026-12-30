@@ -131,6 +131,10 @@ export const DaySheet = (() => {
 
 export const dailyFileProblem = ({ code, duplicate, message }, t, format) => {
   if (code === "HEALTH_CONNECT") return yearFileMessage(message, t(false, true));
+  if (code === "EMPTY") return t(
+    "No daily files found in this ZIP. Check App Data for dailysleep.csv, dailyreadiness.csv or dailyactivity.csv.",
+    "Aucun fichier quotidien reconnu dans ce ZIP. Cherchez dailysleep.csv, dailyreadiness.csv ou dailyactivity.csv dans App Data.",
+  );
   const file = DaySheet.files[code];
   if (file) return t(
     "Could not read " + file + ". Check the headers or select the other daily CSVs together.",
