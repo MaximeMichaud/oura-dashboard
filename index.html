@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cgPrTjQwNorzRFV7p6hpaj41bCnd7L1uSw3tuFRkY5I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oaxm+r1q0W7OgRuuqIhii794gKZ+GNh80fguCKm3BKw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1170,6 +1170,7 @@ dialog .secondary {
 #sheet-dialog #sheet-summary.error {
   color: #ffd390;
 }
+#days-copy-csv:disabled,
 #days-save:disabled,
 #sheet-download:disabled {
   background: var(--line);
@@ -1218,6 +1219,7 @@ dialog .secondary {
 #apple-source,
 #apple-second,
 #sheet-format,
+#days-reading,
 #days-format,
 .relation-inputs select {
   display: block;
@@ -4622,6 +4624,19 @@ th {
   font-size: 0.9rem;
   min-width: 0;
 }
+#days-wellness {
+  margin-block: 1rem;
+}
+#days-wellness summary {
+  color: var(--mint);
+  cursor: pointer;
+  padding-block: .8rem;
+}
+#days-review {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
 #days-format {
   margin: 4px 0 0;
   font-size: 1rem;
@@ -7216,7 +7231,7 @@ SOFTWARE.
     <li><code>dailyreadiness.csv</code></li>
     <li><code>dailyactivity.csv</code></li>
    </ul>
-   <p id="days-sleep-note" class="hint" data-fr="Avec sleepmodel.csv, ajoutez le sommeil, le temps au lit, les phases, la VFC, le pouls et les horaires du sommeil principal.">Add sleepmodel.csv for time asleep, time in bed, stages, HRV, heart rate and times for the main sleep.</p>
+   <p id="days-sleep-note" class="hint" data-fr="Avec sleepmodel.csv, ajoutez le sommeil, le temps au lit, les phases, la VFC, le pouls et les horaires du sommeil principal. Cochez cette case pour le CSV Wellness d’Intervals.icu.">Add sleepmodel.csv for time asleep, time in bed, stages, HRV, heart rate and times for the main sleep. Check this box for the Intervals.icu Wellness CSV.</p>
    <p id="days-burn-note" class="hint" data-fr="Les kcal de dailyactivity.csv restent au jour de l’activité, même sans nuit le lendemain.">Keep kcal from dailyactivity.csv on the activity date, even without a sleep record the next day.</p>
   </details>
   <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank" data-fr="Demander un export dans Oura Membership Hub">Request an export in Oura Membership Hub</a>
@@ -7262,6 +7277,23 @@ SOFTWARE.
   </div>
   <p class="hint" data-fr="Le dernier jour peut être incomplet. Les valeurs absentes, les scores à zéro et les valeurs en conflit restent vides.">The last day may be incomplete. Missing readings, zero scores and conflicting values stay blank.</p>
   <p id="days-issues" hidden></p>
+  <details id="days-wellness" hidden>
+   <summary data-fr="Compléter mon historique Intervals.icu">Fill a gap in Intervals.icu</summary>
+   <p data-fr="Limitez les dates au trou dans votre historique. Choisissez une seule colonne cochée. Les dates sans cette mesure sont omises.">Limit the dates to the gap in your history. Choose one checked column. Dates without that reading are skipped.</p>
+   <p class="hint" data-fr="Seul le sommeil principal compte ici. La synchronisation Oura d’Intervals.icu peut inclure les siestes.">Only the main sleep counts here. Oura sync in Intervals.icu can include naps.</p>
+   <label><span data-fr="Mesure à inclure">Reading to include</span>
+    <select id="days-reading" autocomplete="off" aria-describedby="days-review">
+     <option value="" data-fr="Choisir une mesure">Choose a reading</option>
+     <option value="hrv" data-fr="VFC moyenne (ms)">Average HRV (ms)</option>
+     <option value="low" data-fr="Pouls minimum (bpm)">Lowest heart rate (bpm)</option>
+     <option value="avgHr" data-fr="Pouls moyen (bpm)">Average heart rate (bpm)</option>
+     <option value="sleep" data-fr="Sommeil (secondes)">Sleep (seconds)</option>
+    </select>
+   </label>
+   <p id="days-review" role="status"></p>
+   <p class="hint" data-fr="Ce bouton enregistre un CSV sur votre appareil. Si vous l’importez dans Intervals.icu, il peut remplacer des valeurs existantes. Vérifiez d’abord une date.">This button saves a CSV on your device. Importing it into Intervals.icu may replace existing values. Check one date first.</p>
+   <button class="primary" id="days-copy-csv" disabled data-fr="Télécharger le CSV Wellness">Download Wellness CSV</button>
+  </details>
   <button class="learn" id="days-crowns" data-fr="Couronnes par mois et par an sur tout le fichier" hidden>Monthly and yearly crowns for the whole file</button>
   <button class="learn" id="days-step-totals" data-fr="Pas par mois et par an sur tout le fichier" hidden>Monthly and yearly steps for the whole file</button>
   <section id="days-sample" aria-labelledby="days-page">
@@ -10128,7 +10160,27 @@ const DaySheet = (() => {
     return lines.join("\n") + "\n";
   }
 
-  return { files, keys, dailyKeys, read, select, csv, value };
+  // Intervals.icu Wellness CSV takes a date and case-sensitive fields.
+  // Export one reading at a time so the user can target a gap in just that field.
+  const wellnessFields = { hrv: "hrv", low: "restingHR", avgHr: "avgSleepingHR", sleep: "sleepSecs" };
+  function wellness(plan, key) {
+    if (!Object.hasOwn(wellnessFields, key) || !plan?.keys.includes(key)) return null;
+    const field = wellnessFields[key];
+    const lines = ["date," + field];
+    let fractional = 0;
+    for (const row of plan.rows) {
+      const reading = row[key];
+      if (!Number.isFinite(reading) || reading <= 0) continue;
+      if ((key === "low" || key === "sleep") && !Number.isInteger(reading)) {
+        fractional++;
+        continue;
+      }
+      lines.push(row.day + "," + reading);
+    }
+    return { field, count: lines.length - 1, fractional, lines };
+  }
+
+  return { files, keys, dailyKeys, read, select, csv, value, wellness };
 })();
 
 const dailyFileProblem = ({ code, duplicate, message }, t, format) => {
@@ -10228,6 +10280,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     get("excluded").textContent = "";
     get("progress").hidden = get("data").hidden = get("error").hidden = true;
     get("save").disabled = true;
+    review(null);
     get("picker").value = "";
     get("sleep").checked = get("burn").checked = false;
     get("step-totals").hidden = get("crowns").hidden = true;
@@ -10392,6 +10445,48 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     output.hidden = false;
   }
 
+  function review(selection) {
+    const picker = get("reading");
+    const container = get("wellness");
+    const output = get("review");
+    const button = get("copy-csv");
+    button.disabled = true;
+    output.textContent = "";
+    container.hidden = !data?.nights;
+    const checked = selection?.keys ?? (data ? chosenKeys() : []);
+    for (const option of picker.options) {
+      if (!option.value) continue;
+      option.disabled = !data?.series[option.value]?.values.size || !checked.includes(option.value);
+      if (option.disabled && option.selected) picker.value = "";
+    }
+    if (container.hidden) {
+      picker.value = "";
+      return;
+    }
+    if (!selection) {
+      output.textContent = t("Check the dates above.", "Vérifiez les dates ci-dessus.");
+      return;
+    }
+    const exportable = DaySheet.wellness(selection, picker.value);
+    if (!exportable) {
+      if ([...picker.options].every(option => !option.value || option.disabled))
+        output.textContent = t("Check a sleep, HRV or heart rate column with readings above.",
+          "Cochez ci-dessus une colonne de sommeil, de VFC ou de pouls avec des relevés.");
+      return;
+    }
+    const { count, lines, fractional } = exportable;
+    const preview = [t("Dates included · ", "Dates retenues · ") + count + " / " + selection.rows.length];
+    if (exportable.field === "restingHR") preview.push(t("Resting HR here uses the lowest heart rate during sleep.",
+      "Le champ restingHR reçoit le pouls minimum de la nuit."));
+    if (fractional) preview.push(t("Fractional readings skipped · ", "Valeurs non entières écartées · ") + fractional);
+    if (count) preview.push(lines[0], lines[1]);
+    if (count > 2) preview.push("…");
+    if (count > 1) preview.push(lines.at(-1));
+    output.textContent = preview.join("\n");
+    button.disabled = count === 0;
+    return exportable;
+  }
+
   function update() {
     if (!data) return;
     const month = syncMonth() && get("month").value;
@@ -10417,6 +10512,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     if (!plan) {
       get("count").textContent = t("Choose dates in order within ", "Choisissez des dates dans l’ordre, entre le ") +
         data.bounds.join(t(" to ", " et le ")) + ".";
+      review(null);
       return;
     }
     const { rows, withData } = plan;
@@ -10430,6 +10526,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
       const count = values ? rows.reduce((n, row) => n + Number(values.has(row.day)), 0) : 0;
       stat.textContent = count + t(count === 1 ? " day" : " days", count <= 1 ? " jour" : " jours");
     }
+    review(plan);
     if (wanted.length) preview(0);
   }
 
@@ -10523,6 +10620,18 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
   get("all").onclick = () => range();
   get("back").onclick = () => preview(page - pageSize);
   get("forward").onclick = () => preview(page + pageSize);
+  get("reading").onchange = update;
+  get("copy-csv").onclick = () => {
+    if (!data?.nights) return;
+    // Recheck the dates and columns on activation, including pending editor changes.
+    const result = review(DaySheet.select(data, first.value, last.value, chosenKeys()));
+    if (!result?.count) {
+      update();
+      return;
+    }
+    const file = new Blob([result.lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+    download(file, "oura-wellness-" + result.field + "-" + first.value + "-" + last.value + ".csv");
+  };
   get("save").onclick = () => {
     if (!data) return;
     // Use the current input values even if the date picker has not fired an input event.
@@ -19868,7 +19977,7 @@ const ToolSearch = (() => {
     source: "apple watch garmin connect compare comparer montre ring bague connectée smartwatch di_connect folder sleepdata json",
     sheet: "nights nuits spreadsheet libreoffice calc xlsx tableur hrv vfc sleepmodel.csv sleep.csv",
     healthsheet: "spreadsheet xlsx tableur",
-    days: "excel xlsx csv readiness activity préparation activité dailysleep.csv dailyreadiness.csv dailyactivity.csv export exporter active calories actives kcal",
+    days: "intervals.icu wellness restingHR avgSleepingHR sleepSecs excel xlsx csv readiness activity préparation activité dailysleep.csv dailyreadiness.csv dailyactivity.csv export exporter active calories actives kcal",
     pulse: "heartrate.csv bpm pulse pouls rythme workout entraînement export exporter",
     steps: "dailyactivity.csv total count month year annual yearly année pedometer podomètre",
     crowns: "triple triples 85 scores daily sleep readiness activity sommeil préparation activité monthly yearly mois an historique",

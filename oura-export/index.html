@@ -283,6 +283,9 @@ SOFTWARE.
     <p>Open <a id="daily-export" href="../index.html?lang=en#daily-csv">daily scores and steps (beta)</a> with your Oura ZIP. December 31 steps stay on December 31. You get one row per date, even without a recorded night. For HRV and sleep duration in the same table, check <b>Add nights</b> before opening the file. Choose dates and columns, then Excel or CSV.</p></details>
    <details><summary>Which night gets which measurements?</summary>
     <p>Each Oura date uses the longest main sleep with a valid duration. A nap alone adds no row. Sleep and readiness scores use that date. Steps come from the previous day, so a January 1 row can include December 31 steps. Missing readings stay blank.</p></details>
+   <details><summary>Missing Oura HRV in Intervals.icu?</summary>
+    <p>Open the <a href="../index.html?lang=en#daily-csv">daily table</a>. Check <b>Add nights</b> before opening your ZIP. Pick one missing date, expand <b>Fill a gap in Intervals.icu</b> and select HRV. The local Wellness CSV contains just the Oura date and your average HRV in ms.</p>
+    <p>This experimental download uses the main sleep only. It does not sync. Back up your existing readings before any manual import, which can replace values.</p></details>
    <details><summary>Can I open an extracted file offline?</summary>
     <p>In the viewer choose <b>Save offline HTML</b>. Disconnect, open that copy and pick <b>Convert my export to Excel or CSV</b>. Choose <code>App Data/sleepmodel.csv</code> for sleep alone. Keep the original ZIP for scores and steps.</p></details>
   </div>
