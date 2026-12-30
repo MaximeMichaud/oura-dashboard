@@ -4,8 +4,8 @@ export function goalGuide({ t, fr, viewer, arrow, sharing }) {
   const title = t("Oura sleep goal calculator | Compare your target and Sleep Need",
     "Objectif de sommeil Oura | Comparer votre durée et votre besoin");
   const description = t(
-    "Compare last night’s sleep with your own goal and Oura’s Sleep Need. Enter durations by hand or check 14 days from your Oura Ring export on this device.",
-    "Comparez votre nuit à votre objectif et au besoin estimé par Oura. Saisissez vos durées ou examinez 14 jours de votre export Oura sur cet appareil.",
+    "Compare last night’s sleep with your goal. No file needed. Add Oura’s Sleep Need or check 14 days from your Oura Ring export on this device.",
+    "Comparez votre nuit à votre objectif sans fichier. Ajoutez le besoin estimé par Oura ou vérifiez 14 jours de votre export sur cet appareil.",
   );
   const imageAlt = t("A crescent moon and two marks on a dial for your goal and Oura’s estimate.",
     "Un croissant de lune et deux repères sur un cadran pour votre objectif et l’estimation Oura.");

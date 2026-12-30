@@ -81,6 +81,9 @@ export function buildGuide(lang, guidePaths, content, css, js, digest) {
 <link rel="alternate" hreflang="en" href="${base + guidePaths.en}">
 <link rel="alternate" hreflang="fr" href="${base + guidePaths.fr}">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Oura Dashboard">
+<meta property="og:locale" content="${t("en_US", "fr_CA")}">
+<meta property="og:locale:alternate" content="${t("fr_CA", "en_US")}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 <meta property="og:url" content="${base + guidePaths[lang]}">

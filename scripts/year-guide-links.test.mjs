@@ -57,6 +57,21 @@ test("each canonical page has its own public preview and appears once in the sit
   for (const path of pages) {
     const html = await readFile(new URL(path + "index.html", dir), "utf8");
     assert.ok(html.includes('<link rel="canonical" href="' + site + path + '">'));
+    // Link preview crawlers read the initial HTML, before any navigation or language switch.
+    const fr = path.startsWith("fr/");
+    const head = html.slice(0, html.indexOf("</head>"));
+    assert.ok(Buffer.byteLength(html) < 1_000_000, path || "offline viewer");
+    assert.ok(head.includes('<meta property="og:site_name" content="Oura Dashboard">'));
+    assert.ok(head.includes('<meta property="og:locale" content="' + (fr ? "fr_CA" : "en_US") + '">'));
+    if (path) assert.ok(head.includes('<meta property="og:locale:alternate" content="' + (fr ? "en_US" : "fr_CA") + '">'));
+    assert.ok(head.includes('<meta property="og:image:type" content="image/png">'));
+    const description = head.match(/property="og:description" content="([^"]+)"/)[1].slice(0, 80);
+    if (!path) {
+      assert.match(head, /property="og:title" content="Your year in sleep"/);
+      assert.match(description, /one night.*Oura ZIP.*device/i);
+    }
+    if (path === "oura-sleep-goal/") assert.match(description, /no file/i);
+    if (path === "fr/objectif-sommeil-oura/") assert.match(description, /sans fichier/i);
     assert.ok(html.includes('<meta property="og:url" content="' + site + path + '">'));
     assert.ok(html.includes('<meta property="og:image" content="' + site + path + 'preview.png">'));
     assert.match(html, /property="og:image:alt" content="[^"]+Oura[^"]*"/);

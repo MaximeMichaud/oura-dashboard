@@ -40,12 +40,12 @@ try {
   .intro{grid-template-columns:48fr 52fr;height:630px;min-height:0;padding:0}
   .intro h1{font-size:108px;margin:0 0 32px}
   .intro-text{padding-top:58px}
-  .lead{font-size:26px;max-width:470px;line-height:1.42}
+  .lead{font-size:40px;max-width:488px;line-height:1.23;text-wrap:balance}
   .cover{width:102%;margin:0 -2% 0 0}
  `,
   });
   await page.locator("#start-year .lead").evaluate((n) => {
-    n.textContent = "Open your Oura Ring export. Compare nights across years. Works offline.";
+    n.textContent = "Enter one night by hand or open your Oura ZIP.";
   });
   await page.screenshot({ path: path("streamlit/year/preview.png") });
   await page.reload();
