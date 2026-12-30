@@ -855,3 +855,46 @@ async function checkDownload(t, engine) {
   assert.deepEqual(requests, initial);
   assert.equal(await tab.evaluate(() => localStorage.length + document.cookie.length), 0);
 }
+
+test("read average_heart_rate from the winning Oura session without estimating from the trace", async () => {
+  const day = "2026-12-31";
+  const base = { id: "main", day, average_hrv: 62, lowest_heart_rate: 45, average_heart_rate: 54.375 };
+  const a = member(base), b = member({ ...base, id: "short", average_heart_rate: 82, total_sleep_duration: 13600 });
+  const c = member({ ...base, id: "nap", type: "sleep", average_heart_rate: 96, total_sleep_duration: 29000 });
+  const d = member({ id: "new", day: "2027-01-01", lowest_heart_rate: 51 });
+  for (const delimiter of [";", ",", "\t"]) {
+    const data = await read(csv([b, c, a, d, a], { delimiter }));
+    assert.deepEqual(data.nights, [night({ day, hrv: 62, low: 45, avgHr: 54.375 }), night({ day: d.day, low: 51 })]);
+    const model = OuraYear.collection(data);
+    assert.ok(OuraYear.available(model, 2026).includes("avgHr"));
+    assert.ok(!OuraYear.available(model, 2027).includes("avgHr"));
+    assert.equal(OuraYear.describe(model, 2026, "avgHr").valid.length, 1);
+    assert.doesNotMatch(OuraRecords.csv(model, 2027), /average_hr_bpm/);
+    const saved = OuraRecords.csv(model, 2026);
+    assert.match(saved, /average_hr_bpm/);
+    assert.deepEqual((await read(saved)).nights, [data.nights[0]]);
+    const rows = data.nights, source = "oura";
+    const localized = OuraRecords.selectionCSV({ rows, source, keys: ["sleep", "avgHr"] }, true);
+    assert.match(localized, /54,3750/);
+    assert.equal((await read(localized)).nights[0].avgHr, 54.375);
+    assert.doesNotMatch(OuraRecords.selectionCSV({ rows, source, keys: ["sleep"] }), /54\.375|average_hr_bpm/);
+  }
+});
+
+test("an ambiguous or conflicting new average cannot erase unrelated nights or become a zero", async () => {
+  const original = member({ id: "a", day: "2026-01-01", lowest_heart_rate: 49, average_heart_rate: 53 });
+  for (const raw of [0, -2, 301, "9e1", "54,375", "private"]) {
+    const data = await read(csv([{ ...original, average_heart_rate: raw }]));
+    assert.deepEqual(data.nights, [night({ day: original.day, low: 49 })]);
+    assert.deepEqual(data.unread, { avgHr: 1 });
+  }
+  const two = { ...original, average_heart_rate: 54 };
+  for (const group of [[two, original, two], [original, two], [original, { ...original, average_heart_rate: "" }]]) {
+    const data = await read(csv(group));
+    assert.deepEqual(data.unread, { avgHr: 1 });
+    assert.deepEqual(data.nights, [night({ day: original.day, low: 49 })]);
+  }
+  assert.equal((await read(csv([{ ...original, average_heart_rate: "54,3" }]))).nights[0].avgHr, 54.3);
+  await assert.rejects(read(csv([original, { ...two, lowest_heart_rate: 50 }])), { code: "NIGHT_CONFLICT" });
+  await assert.rejects(read("day,sleep_minutes,average_hr_bpm,viewer_source\n2026-12-31,424,54,manual"));
+});

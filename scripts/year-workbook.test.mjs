@@ -189,3 +189,19 @@ test("a single measure still identifies synthetic, Apple Health and entered nigh
   for (const header of ["day,sleep_minutes", "day,sleep_minutes,hrv_ms", "day,sleep_minutes,deep_minutes"])
     await assert.rejects(OuraRecords.read(new Blob([header + "\n2026-12-31,420,43\n"])), /comparison template|supported sleep CSV/);
 });
+
+test("keep the file's average heart rate numeric and separate from the low in both languages", async () => {
+  const nights = [
+    { day: "2026-12-31", sleep: 25400, low: 46, avgHr: 55.375 },
+    { day: "2027-01-01", sleep: 22000, low: 47 },
+  ];
+  const plan = select("2026-12-31", "2027-01-01", ["low", "avgHr"], "membership", nights);
+  for (const fr of [false, true]) {
+    const book = await inspect(save(plan, fr));
+    assert.equal(book.labels.at(-1), fr ? "Pouls moyen (fichier) (bpm)" : "Average heart rate (file) (bpm)");
+    assert.equal(book.data[0].B2, 46);
+    assert.equal(book.data[0].C2, 55.375);
+    assert.equal(book.data[1].B3, 47);
+    assert.ok(!("C3" in book.data[1]));
+  }
+});

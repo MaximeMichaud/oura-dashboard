@@ -12,7 +12,7 @@ export const DaySheet = (() => {
   const columns = {
     sleepScore: "sleep_score", readiness: "readiness_score", activityScore: "activity_score", steps: "steps",
     sleep: "sleep_seconds", deep: "deep_seconds", light: "light_seconds", rem: "rem_seconds",
-    hrv: "hrv_ms", low: "lowest_hr_bpm", bed: "bedtime_hh_mm", wake: "wake_time_hh_mm",
+    hrv: "hrv_ms", low: "lowest_hr_bpm", avgHr: "average_hr_bpm", bed: "bedtime_hh_mm", wake: "wake_time_hh_mm",
   };
   const error = (code) => Object.assign(new Error("Could not read the daily export."), { code });
 
@@ -45,6 +45,7 @@ export const DaySheet = (() => {
     if (signal?.aborted) return null;
     const series = {}, unreadable = [];
     let first, last, nights;
+    let nightKeys = [];
     if (includeNights) {
       if (!sources.has(sleepFile)) throw error("MISSING_SLEEP");
       let report;
@@ -62,9 +63,11 @@ export const DaySheet = (() => {
       nights = { skipped: report.skipped, hiddenClocks: report.hiddenClocks };
       first = report.nights[0].day;
       last = report.nights.at(-1).day;
-      for (const key of nightly) series[key] = { values: new Map() };
+      nightKeys = report.unread?.avgHr || report.nights.some(row => row.avgHr != null)
+        ? [...nightly, "avgHr"] : nightly;
+      for (const key of nightKeys) series[key] = { values: new Map() };
       for (const row of report.nights) {
-        for (const key of nightly) if (row[key] != null) series[key].values.set(row.day, row[key]);
+        for (const key of nightKeys) if (row[key] != null) series[key].values.set(row.day, row[key]);
       }
     }
     for (const [kind, name] of Object.entries(files)) {
@@ -97,7 +100,7 @@ export const DaySheet = (() => {
     if (!first) throw error("DATES");
     return {
       series, bounds: [first, last], excluded: [...excluded, ...unreadable.map(kind => files[kind])],
-      nights, keys: nights ? [...keys, ...nightly] : keys,
+      nights, keys: nights ? [...keys, ...nightKeys] : keys,
     };
   }
 
@@ -309,7 +312,7 @@ export const daySheetPicker = ({ el, node, t, download, format, openSteps, openC
       return Math.floor(n / 3600) + ":" + part(n / 60) + ":" + part(n);
     }
     const text = DaySheet.value(key, n, t(",", ";"));
-    return text + (key === "hrv" ? " ms" : key === "low" ? " bpm" : "");
+    return text + (key === "hrv" ? " ms" : key === "low" || key === "avgHr" ? " bpm" : "");
   }
 
   function preview(index) {

@@ -37,6 +37,7 @@ export const OuraRecords = (() => {
         rem: "rem_sleep_duration",
         hrv: "average_hrv",
         low: "lowest_heart_rate",
+        avgHr: "average_heart_rate",
         start: "bedtime_start",
         end: "bedtime_end",
       },
@@ -49,6 +50,7 @@ export const OuraRecords = (() => {
         ...stageColumns,
         hrv: "hrv_ms",
         low: "lowest_hr_bpm",
+        avgHr: "average_hr_bpm",
         provenance: "viewer_source",
         fromClock: "start_hh_mm",
         toClock: "end_hh_mm",
@@ -143,7 +145,7 @@ export const OuraRecords = (() => {
       if (provenance === "manual") {
         // Hand-entered nights have only a date and a duration in whole minutes.
         const minutes = row.sleep ?? "";
-        const extra = ["deep", "hrv", "low", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
+        const extra = ["deep", "hrv", "low", "avgHr", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
         if (!/^\d{1,4}$/.test(minutes) || extra.some((key) => row[key] != null)) throw new Error(MALFORMED);
       }
       const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
@@ -160,7 +162,7 @@ export const OuraRecords = (() => {
       }
       if (format.source === "dashboard") {
         // A blank is expected. A nonempty cell the viewer couldn't use needs a visible count.
-        for (const key of ["deep", "hrv", "low", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]) {
+        for (const key of ["deep", "hrv", "low", "avgHr", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]) {
           if (row[key] != null && (night[key] ?? night.stages[key] ?? night.daily[key]) == null)
             unread[key] = (unread[key] || 0) + 1;
         }
@@ -192,6 +194,9 @@ export const OuraRecords = (() => {
     }
     const source = provenance === "oura" || !provenance ? format.source : provenance;
     const result = { source, ...finish([...nights.values()]), skipped };
+    if (source === "membership") {
+      for (const row of nights.values()) if (row.avgHr === null) unread.avgHr = (unread.avgHr || 0) + 1;
+    }
     if (timeline && source === "membership") {
       // Only the winning session for each day can supply a timeline. Keep
       // these separate from the summary rows used by HTML, CSV and XLSX.
@@ -362,7 +367,7 @@ export const OuraRecords = (() => {
     // A type that is missing or unknown could be a main sleep, so its row is counted as unreadable later.
     if (source === "membership") return !OTHER_SLEEP.includes(row.type?.toLowerCase());
     // Both daily files keep a row for a day without a night. Nothing was lost there.
-    return ["sleep", "deep", "hrv", "low", "inBed", "start", "end", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]
+    return ["sleep", "deep", "hrv", "low", "avgHr", "inBed", "start", "end", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]
       .some((name) => row[name] != null);
   }
 
@@ -402,6 +407,9 @@ export const OuraRecords = (() => {
     };
     const hrv = reading(row.hrv, 1000);
     const low = reading(row.low, 300);
+    // Keep the exported average separate from the minimum and the sampled
+    // series. A missing column is normal. A bad reading needs a warning.
+    const avgHr = reading(row.avgHr, 300);
     const daily = {};
     if (row.provenance === "oura" || row.provenance === "demo") {
       for (const key of Object.keys(dailyColumns)) {
@@ -422,6 +430,8 @@ export const OuraRecords = (() => {
       deep: deep !== null && sleep !== null && deep <= sleep ? deep : null,
       hrv: hrv >= 0.01 && hrv <= 1000 ? hrv : null,
       low: low >= 1 && low <= 300 ? low : null,
+      avgHr: row.avgHr == null || row.provenance === "apple-health" ? undefined
+        : avgHr >= 1 && avgHr <= 300 ? avgHr : null,
       inBed: seconds(row.inBed),
       start: instant(row.start),
       end: instant(row.end),
@@ -478,6 +488,10 @@ export const OuraRecords = (() => {
       return false;
     }
     const previous = seen.get(key);
+    // If only the averages disagree, keep the night and leave the disputed
+    // cell blank. Another copy cannot resolve which average is correct.
+    if (source === "membership" && previous && night && previous.avgHr !== night.avgHr)
+      previous.avgHr = night.avgHr = null;
     if (previous?.trace !== undefined && night?.trace !== undefined) {
       const { trace: first, ...left } = previous;
       const { trace: second, ...right } = night;
@@ -517,10 +531,11 @@ export const OuraRecords = (() => {
     };
     const results = nights
       .sort((a, b) => (a.day < b.day ? -1 : 1))
-      .map(({ day, sleep, deep, hrv, low, start, end, bed: localBed, wake: localWake, daily, stages }) => {
+      .map(({ day, sleep, deep, hrv, low, avgHr, start, end, bed: localBed, wake: localWake, daily, stages }) => {
         const plausible = plausibleWindow(start, end, sleep);
         const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
-        return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake, ...stages, ...daily };
+        return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake,
+          ...(avgHr != null ? { avgHr } : {}), ...stages, ...daily };
       });
     return hiddenClocks ? { nights: results, hiddenClocks } : { nights: results };
   }
@@ -551,7 +566,7 @@ export const OuraRecords = (() => {
   function selectionCSV({ source, keys, rows }, decimalComma = false) {
     const delimiter = decimalComma ? ";" : ",";
     const pad = (n) => String(Math.floor(n)).padStart(2, "0");
-    const fields = { day: "day", ...nightlyColumns, source: "viewer_source", ...dailyColumns, ...stageColumns };
+    const fields = { day: "day", ...nightlyColumns, avgHr: "average_hr_bpm", source: "viewer_source", ...dailyColumns, ...stageColumns };
     const columns = Object.keys(fields).filter((key) => key === "day" || key === "source" || keys.includes(key));
 
     function cell(row, key) {
@@ -577,7 +592,7 @@ export const OuraRecords = (() => {
   function csv(model, year) {
     const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
     const rows = model.byYear.get(year);
-    const extra = Object.keys(dailyColumns).filter((key) => !model.apple && rows.some((row) => row[key] != null));
+    const extra = ["avgHr", ...Object.keys(dailyColumns)].filter((key) => !model.apple && rows.some((row) => row[key] != null));
     const stages = Object.keys(stageColumns).filter((key) => rows.some((row) => row[key] != null));
     return selectionCSV({ source, rows, keys: [...Object.keys(nightlyColumns), ...extra, ...stages] });
   }

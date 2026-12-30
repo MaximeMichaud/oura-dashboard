@@ -106,7 +106,7 @@ If a daily CSV can’t be read, choose **Open readable daily files only** to use
 The daily table names each excluded file. A date with at least 24 hours of non-wear has
 no step count, even if another row for that date reports steps.
 
-Sleep duration, deep, light and REM sleep, HRV and lowest heart rate come from the longest valid
+Sleep duration, deep, light and REM sleep, HRV and the lowest and average heart rates come from the longest valid
 main sleep on each date in `sleepmodel.csv`. The three scores and steps use the dates in
 `dailysleep.csv`, `dailyreadiness.csv` and `dailyactivity.csv`. A score can exist without a
 night. A sleep score alone won’t tell you how long you slept. For daily files you already
@@ -345,7 +345,8 @@ or unusable values across all retained main nights, even outside your date range
 
 The extra CSV columns are
 `sleep_seconds`, `deep_seconds`, `light_seconds`, `rem_seconds`, `hrv_ms`, `lowest_hr_bpm`,
-`bedtime_hh_mm` and `wake_time_hh_mm`. In Excel, durations are numeric and display as
+`bedtime_hh_mm` and `wake_time_hh_mm`. The viewer adds `average_hr_bpm` if the file supplies
+a nightly average. In Excel, durations are numeric and display as
 h:mm:ss. Times use a 24-hour clock. For CSV, choose commas with a decimal point
 (`47.5`) or semicolons with a decimal comma (`47,5`). If the sleep file is missing
 or unusable, the viewer unchecks **Add nights** and explains how to reopen just
@@ -835,6 +836,13 @@ To include your sleep and readiness scores in the charts, check **Add scores and
 before opening your Oura ZIP. With a report already open, expand
 **Track one or two measures over time** below the calendar.
 
+**How has my average sleeping heart rate changed?** Choose **Average heart rate (file)**
+and **Lowest heart rate** to follow both on the same dates. Each night uses the longest
+main sleep in your Oura ZIP or sleep CSV. The average comes directly from
+`average_heart_rate`. [Oura calculates it from 30-second readings](https://cloud.ouraring.com/v2/static/json/openapi-1.44.json).
+The app averages five-minute blocks, so its number can differ. The viewer leaves the average
+blank when it’s missing, unreadable or disputed. It never estimates it from the heart rate chart.
+
 * Choose **Time asleep** and **HRV**, or choose **None** for a single chart.
   Each chart has its own scale. Follow the vertical line to read the two values
   for the same dates.
@@ -1198,7 +1206,8 @@ Under **See the nightly readings**, choose **Save nightly readings CSV**. The fi
 all measured nights in the selected year from source A, even if the chart is zoomed to one
 month. Each row has a date, minutes asleep, deep sleep in minutes, HRV in ms, lowest heart
 rate in bpm, start and end times in 24-hour format and the source type. Missing readings
-stay blank. For Apple Health the times are the start and end of estimated sleep.
+stay blank. The file includes `average_hr_bpm` if a nightly average is available in the year.
+For Apple Health the times are the start and end of estimated sleep.
 If recorded, the file adds `light_minutes` (Oura) or `core_minutes` (Apple Health) and
 `rem_minutes`. Keep `viewer_source` so the viewer knows which names to use.
 
@@ -1312,7 +1321,7 @@ A recorded zero stays zero. The viewer flags a missing stage and never estimates
 The bar shows totals for that date. Open the [overnight chart](#follow-heart-rate-and-sleep-stages-through-one-night)
 to see when the stages changed.
 
-* **Measures.** Choose time asleep, a sleep stage, HRV, lowest heart rate, bedtime or wake-up.
+* **Measures.** Choose time asleep, a sleep stage, HRV, lowest or average heart rate, bedtime or wake-up.
   The controls show only the fields recorded for the selected year. The viewer uses the
   longest measured `long_sleep` per date in a Membership Hub file. Time asleep excludes
   time awake in bed. A nap is separate from a main night.

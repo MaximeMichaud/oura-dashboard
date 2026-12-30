@@ -314,3 +314,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     }
   });
 }
+
+test("average heart rate counts only usable main nights and sits with the other night metrics", async () => {
+  const data = await scan({ ...source, "sleepmodel.csv": [
+    "day,type,total_sleep_duration,average_heart_rate",
+    "2026-12-31,long_sleep,24000,54.35",
+    "2027-01-01,long_sleep,26000,broken",
+    "2027-01-02,late_nap,900,45",
+  ].join("\n") });
+  const keys = ZipCoverage.rows(data).map((row) => row.key);
+  assert.deepEqual(line(data, "avgHr"), {
+    key: "avgHr", count: 1, total: 1, first: "2026-12-31", last: "2026-12-31", before: null,
+  });
+  assert.ok(keys.indexOf("avgHr") < keys.indexOf("sleepScore"));
+  assert.equal(line(await scan(source), "avgHr"), undefined);
+});

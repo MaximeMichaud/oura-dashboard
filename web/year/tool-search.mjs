@@ -21,7 +21,7 @@ export const ToolSearch = (() => {
     dates: "dates weeks two comparer semaines avant après before after vacation holiday vacances",
     marks: "tags tag.csv enhancedtag.csv labels étiquettes marquer plusieurs",
     tags: "often counts use tag.csv enhancedtag.csv customtagtype.csv étiquette étiquettes retrouver fois",
-    trends: "sleep charts graphs graph plots trend hrv vfc steps pas bedtime wake coucher lever sommeil graphiques courbes évolution évolue active calories actives kcal weekend weekends weekdays week-end semaine samedi dimanche saturday sunday",
+    trends: "sleep charts graphs graph plots trend hrv vfc avghr steps pas bedtime wake coucher lever sommeil graphiques courbes évolution évolue active calories actives kcal weekend weekends weekdays week-end semaine samedi dimanche saturday sunday",
     measures: "correlation correlations pearson spearman hrv vfc steps pas active calories actives kcal activity burn sleep sommeil vs metrics two comparer",
     source: "apple watch garmin connect compare comparer montre ring bague connectée smartwatch di_connect folder sleepdata json",
     sheet: "nights nuits spreadsheet libreoffice calc xlsx tableur hrv vfc sleepmodel.csv sleep.csv",
@@ -140,6 +140,7 @@ export const ToolSearch = (() => {
       .replace(/\b(?:total|nombre|combien|compteur) de pas\b/g, "steps")
       .replace(/\bplus d abonnement\b/g, "sans abonnement")
       .replace(/\b(?:heart rate variability|variabilite (?:de la frequence )?cardiaque)\b/g, "hrv")
+      .replace(/\b(?:(?:average|avg) (?:nightly )?(?:heart rate|hr)(?: bpm)?|pouls moyen|frequence cardiaque moyenne)\b/g, "avghr")
       .replace(/\b(?:feuilles? de calcul|google sheets?)\b/g, "spreadsheet")
       .replace(/\bpas encore (?:de |recu )?(?=(?:(?:mon|le|un) )?(?:fichier|zip)\b)/g, "sans ");
   }

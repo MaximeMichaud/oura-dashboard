@@ -10,6 +10,7 @@ export const NightRelations = (() => {
     ["rem", { column: "rem_seconds", min: 0, max: 86400 }],
     ["hrv", { column: "hrv_ms", min: 0.01, max: 10000 }],
     ["low", { column: "lowest_hr_bpm", min: 1, max: 1000 }],
+    ["avgHr", { column: "average_hr_bpm", min: 1, max: 300 }],
     ["bed", { column: "bedtime_hh_mm", min: 0, max: 1439, clock: true }],
     ["wake", { column: "wake_time_hh_mm", min: 0, max: 1439, clock: true }],
     ["sleepScore", { column: "sleep_score", min: 1, max: 100, integer: true }],

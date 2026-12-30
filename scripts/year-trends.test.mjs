@@ -387,3 +387,65 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 }
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " plots the file’s average heart rate separately and keeps the average after reopening", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 768 } });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    const header = "id;day;type;total_sleep_duration;lowest_heart_rate;average_heart_rate";
+    const records = [
+      "2026-12-28;long_sleep;25200;42;55.5",
+      "2026-12-29;long_sleep;25100;40;57",
+      "2026-12-30;long_sleep;25000;43;",
+      "2026-12-31;long_sleep;20000;39;90",
+      "2026-12-31;long_sleep;25200;49;62",
+      "2027-01-01;long_sleep;25200;40;54,375",
+      "2027-01-02;long_sleep;26100;41;57.5",
+    ];
+    const file = { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from([header, ...records.map((line, i) => i + ";" + line)].join("\n")) };
+    const download = async id => {
+      const [d] = await Promise.all([page.waitForEvent("download"), page.locator(id).press("Enter")]);
+      return readFile(await d.path());
+    };
+    const labels = () => page.locator(".trend-reading strong").allTextContents();
+    const selectBoth = async () => {
+      // The unreadable-cell banner is shown before the chart.
+      await page.waitForSelector("#unused-cells");
+      if (!await page.isVisible("#trend-primary")) await page.click("#trends > summary");
+      await page.waitForSelector("#trend-primary");
+      await page.selectOption("#trend-primary", "avgHr");
+      await page.selectOption("#trend-second", "low");
+      await page.selectOption("#trend-unit", "day");
+    };
+    await page.goto(viewer.href + "?lang=en#sleep-trends");
+    await page.setInputFiles("#picker", file);
+    await selectBoth();
+    assert.match(await page.innerText("#unused-cells"), /Average heart rate.*1.*invalid or conflicting/);
+    assert.match(await page.innerText("#trend-note"), /30-second.*five-minute/);
+    assert.deepEqual(await labels(), ["57.5 bpm", "41 bpm"]);
+    const readings = (await download("#trend-csv")).toString().trimEnd().split(/\r?\n/);
+    assert.deepEqual(readings, [
+      "from,to,average_hr_bpm,average_hr_count,lowest_hr_bpm,lowest_hr_count",
+      "2026-12-28,2026-12-28,55.5,1,42,1", "2026-12-29,2026-12-29,57,1,40,1",
+      "2026-12-30,2026-12-30,,0,43,1", "2026-12-31,2026-12-31,62,1,49,1",
+      "2027-01-01,2027-01-01,,0,40,1", "2027-01-02,2027-01-02,57.5,1,41,1",
+    ]);
+    await page.selectOption("#trend-unit", "week");
+    await page.click("#language");
+    assert.match(await page.innerText("#trend-note"), /30 secondes.*cinq minutes/);
+    assert.deepEqual(await labels(), ["57,3 bpm · 4/6", "41,5 bpm · 6/6"]);
+    assert.equal((await download("#trend-csv")).toString().trimEnd().split("\n").at(-1), "2026-12-28,2027-01-02,57.25,4,41.5,6");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.click("#export");
+    const saved = await download("#save-report");
+    await page.click("#clear");
+    await page.setInputFiles("#picker", { name: "report.html", mimeType: "text/html", buffer: saved });
+    await selectBoth();
+    assert.deepEqual((await download("#trend-csv")).toString().trimEnd().split(/\r?\n/), readings);
+    assert.deepEqual(errors, []);
+  });
+}

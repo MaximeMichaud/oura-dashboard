@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wz6dIaCE+LQpm4JhBYlCyTgIqY1kE7JF+Y5mkai6gNA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-o9OfsVxvW1vjSUIRzQ2sv9VzMBR44eP3m1DtKHMUgzk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open an Oura Ring ZIP, sleep CSV or Apple Health export in your browser. Compare sleep, explore HRV and save selected nights as Excel or CSV. Works offline, without uploads.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6815,7 +6815,7 @@ SOFTWARE.
  <div id="days-start">
   <p data-fr="Ouvrez votre ZIP Oura ou choisissez les CSV d’une même personne dans un seul dossier App Data.">Open your Oura ZIP or select CSVs for one person from a single App Data folder.</p>
   <label class="daily-option"><input id="days-sleep" type="checkbox" autocomplete="off" aria-describedby="days-sleep-note"><span data-fr="Ajouter les nuits de sleepmodel.csv">Add nights from sleepmodel.csv</span></label>
-  <p id="days-sleep-note" class="hint" data-fr="Retrouvez dans le même tableau la durée, les phases, la VFC, le pouls minimum et les horaires.">Include sleep duration, stages, HRV, lowest heart rate and times in the same table.</p>
+  <p id="days-sleep-note" class="hint" data-fr="Retrouvez dans le même tableau la durée, les phases, la VFC, les pouls minimum et moyen et les horaires.">Include sleep duration, stages, HRV, lowest and average heart rate and times in the same table.</p>
   <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
   <button id="days-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="days-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV">Open ZIP or CSVs</span></button>
@@ -7483,6 +7483,7 @@ const OuraRecords = (() => {
         rem: "rem_sleep_duration",
         hrv: "average_hrv",
         low: "lowest_heart_rate",
+        avgHr: "average_heart_rate",
         start: "bedtime_start",
         end: "bedtime_end",
       },
@@ -7495,6 +7496,7 @@ const OuraRecords = (() => {
         ...stageColumns,
         hrv: "hrv_ms",
         low: "lowest_hr_bpm",
+        avgHr: "average_hr_bpm",
         provenance: "viewer_source",
         fromClock: "start_hh_mm",
         toClock: "end_hh_mm",
@@ -7589,7 +7591,7 @@ const OuraRecords = (() => {
       if (provenance === "manual") {
         // Hand-entered nights have only a date and a duration in whole minutes.
         const minutes = row.sleep ?? "";
-        const extra = ["deep", "hrv", "low", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
+        const extra = ["deep", "hrv", "low", "avgHr", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
         if (!/^\d{1,4}$/.test(minutes) || extra.some((key) => row[key] != null)) throw new Error(MALFORMED);
       }
       const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
@@ -7606,7 +7608,7 @@ const OuraRecords = (() => {
       }
       if (format.source === "dashboard") {
         // A blank is expected. A nonempty cell the viewer couldn't use needs a visible count.
-        for (const key of ["deep", "hrv", "low", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]) {
+        for (const key of ["deep", "hrv", "low", "avgHr", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]) {
           if (row[key] != null && (night[key] ?? night.stages[key] ?? night.daily[key]) == null)
             unread[key] = (unread[key] || 0) + 1;
         }
@@ -7638,6 +7640,9 @@ const OuraRecords = (() => {
     }
     const source = provenance === "oura" || !provenance ? format.source : provenance;
     const result = { source, ...finish([...nights.values()]), skipped };
+    if (source === "membership") {
+      for (const row of nights.values()) if (row.avgHr === null) unread.avgHr = (unread.avgHr || 0) + 1;
+    }
     if (timeline && source === "membership") {
       // Only the winning session for each day can supply a timeline. Keep
       // these separate from the summary rows used by HTML, CSV and XLSX.
@@ -7808,7 +7813,7 @@ const OuraRecords = (() => {
     // A type that is missing or unknown could be a main sleep, so its row is counted as unreadable later.
     if (source === "membership") return !OTHER_SLEEP.includes(row.type?.toLowerCase());
     // Both daily files keep a row for a day without a night. Nothing was lost there.
-    return ["sleep", "deep", "hrv", "low", "inBed", "start", "end", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]
+    return ["sleep", "deep", "hrv", "low", "avgHr", "inBed", "start", "end", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]
       .some((name) => row[name] != null);
   }
 
@@ -7848,6 +7853,9 @@ const OuraRecords = (() => {
     };
     const hrv = reading(row.hrv, 1000);
     const low = reading(row.low, 300);
+    // Keep the exported average separate from the minimum and the sampled
+    // series. A missing column is normal. A bad reading needs a warning.
+    const avgHr = reading(row.avgHr, 300);
     const daily = {};
     if (row.provenance === "oura" || row.provenance === "demo") {
       for (const key of Object.keys(dailyColumns)) {
@@ -7868,6 +7876,8 @@ const OuraRecords = (() => {
       deep: deep !== null && sleep !== null && deep <= sleep ? deep : null,
       hrv: hrv >= 0.01 && hrv <= 1000 ? hrv : null,
       low: low >= 1 && low <= 300 ? low : null,
+      avgHr: row.avgHr == null || row.provenance === "apple-health" ? undefined
+        : avgHr >= 1 && avgHr <= 300 ? avgHr : null,
       inBed: seconds(row.inBed),
       start: instant(row.start),
       end: instant(row.end),
@@ -7924,6 +7934,10 @@ const OuraRecords = (() => {
       return false;
     }
     const previous = seen.get(key);
+    // If only the averages disagree, keep the night and leave the disputed
+    // cell blank. Another copy cannot resolve which average is correct.
+    if (source === "membership" && previous && night && previous.avgHr !== night.avgHr)
+      previous.avgHr = night.avgHr = null;
     if (previous?.trace !== undefined && night?.trace !== undefined) {
       const { trace: first, ...left } = previous;
       const { trace: second, ...right } = night;
@@ -7963,10 +7977,11 @@ const OuraRecords = (() => {
     };
     const results = nights
       .sort((a, b) => (a.day < b.day ? -1 : 1))
-      .map(({ day, sleep, deep, hrv, low, start, end, bed: localBed, wake: localWake, daily, stages }) => {
+      .map(({ day, sleep, deep, hrv, low, avgHr, start, end, bed: localBed, wake: localWake, daily, stages }) => {
         const plausible = plausibleWindow(start, end, sleep);
         const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
-        return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake, ...stages, ...daily };
+        return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake,
+          ...(avgHr != null ? { avgHr } : {}), ...stages, ...daily };
       });
     return hiddenClocks ? { nights: results, hiddenClocks } : { nights: results };
   }
@@ -7997,7 +8012,7 @@ const OuraRecords = (() => {
   function selectionCSV({ source, keys, rows }, decimalComma = false) {
     const delimiter = decimalComma ? ";" : ",";
     const pad = (n) => String(Math.floor(n)).padStart(2, "0");
-    const fields = { day: "day", ...nightlyColumns, source: "viewer_source", ...dailyColumns, ...stageColumns };
+    const fields = { day: "day", ...nightlyColumns, avgHr: "average_hr_bpm", source: "viewer_source", ...dailyColumns, ...stageColumns };
     const columns = Object.keys(fields).filter((key) => key === "day" || key === "source" || keys.includes(key));
 
     function cell(row, key) {
@@ -8023,7 +8038,7 @@ const OuraRecords = (() => {
   function csv(model, year) {
     const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
     const rows = model.byYear.get(year);
-    const extra = Object.keys(dailyColumns).filter((key) => !model.apple && rows.some((row) => row[key] != null));
+    const extra = ["avgHr", ...Object.keys(dailyColumns)].filter((key) => !model.apple && rows.some((row) => row[key] != null));
     const stages = Object.keys(stageColumns).filter((key) => rows.some((row) => row[key] != null));
     return selectionCSV({ source, rows, keys: [...Object.keys(nightlyColumns), ...extra, ...stages] });
   }
@@ -9296,7 +9311,7 @@ const DaySheet = (() => {
   const columns = {
     sleepScore: "sleep_score", readiness: "readiness_score", activityScore: "activity_score", steps: "steps",
     sleep: "sleep_seconds", deep: "deep_seconds", light: "light_seconds", rem: "rem_seconds",
-    hrv: "hrv_ms", low: "lowest_hr_bpm", bed: "bedtime_hh_mm", wake: "wake_time_hh_mm",
+    hrv: "hrv_ms", low: "lowest_hr_bpm", avgHr: "average_hr_bpm", bed: "bedtime_hh_mm", wake: "wake_time_hh_mm",
   };
   const error = (code) => Object.assign(new Error("Could not read the daily export."), { code });
 
@@ -9329,6 +9344,7 @@ const DaySheet = (() => {
     if (signal?.aborted) return null;
     const series = {}, unreadable = [];
     let first, last, nights;
+    let nightKeys = [];
     if (includeNights) {
       if (!sources.has(sleepFile)) throw error("MISSING_SLEEP");
       let report;
@@ -9346,9 +9362,11 @@ const DaySheet = (() => {
       nights = { skipped: report.skipped, hiddenClocks: report.hiddenClocks };
       first = report.nights[0].day;
       last = report.nights.at(-1).day;
-      for (const key of nightly) series[key] = { values: new Map() };
+      nightKeys = report.unread?.avgHr || report.nights.some(row => row.avgHr != null)
+        ? [...nightly, "avgHr"] : nightly;
+      for (const key of nightKeys) series[key] = { values: new Map() };
       for (const row of report.nights) {
-        for (const key of nightly) if (row[key] != null) series[key].values.set(row.day, row[key]);
+        for (const key of nightKeys) if (row[key] != null) series[key].values.set(row.day, row[key]);
       }
     }
     for (const [kind, name] of Object.entries(files)) {
@@ -9381,7 +9399,7 @@ const DaySheet = (() => {
     if (!first) throw error("DATES");
     return {
       series, bounds: [first, last], excluded: [...excluded, ...unreadable.map(kind => files[kind])],
-      nights, keys: nights ? [...keys, ...nightly] : keys,
+      nights, keys: nights ? [...keys, ...nightKeys] : keys,
     };
   }
 
@@ -9593,7 +9611,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
       return Math.floor(n / 3600) + ":" + part(n / 60) + ":" + part(n);
     }
     const text = DaySheet.value(key, n, t(",", ";"));
-    return text + (key === "hrv" ? " ms" : key === "low" ? " bpm" : "");
+    return text + (key === "hrv" ? " ms" : key === "low" || key === "avgHr" ? " bpm" : "");
   }
 
   function preview(index) {
@@ -11335,7 +11353,7 @@ const napPicker = ({ el, node, t, download, format, address }) => {
 // Dates with usable values in the four files supported here. This is independent
 // of the membership status, sync history and any other files in the archive.
 const ZipCoverage = (() => {
-  const nights = ["sleep", "deep", "light", "rem", "hrv", "low"];
+  const nights = ["sleep", "deep", "light", "rem", "hrv", "low", "avgHr"];
   const scores = ["sleepScore", "readiness", "activityScore", "steps"];
   const sources = [
     ["sleepmodel.csv", "sleep"],
@@ -11386,6 +11404,7 @@ const ZipCoverage = (() => {
       }
     }
     if (signal?.aborted) return null;
+    if (!dates.avgHr.length) delete dates.avgHr;
     const edges = [];
     for (const days of Object.values(dates)) {
       if (!days.length) continue;
@@ -12733,7 +12752,7 @@ const OuraYear = (() => {
   const DAY = 86400000;
   const dailyKeys = ["sleepScore", "readiness", "steps", "burn"];
   const durations = ["sleep", "deep", "light", "core", "rem"];
-  const metrics = [...durations, "hrv", "low", "bed", "wake", ...dailyKeys];
+  const metrics = [...durations, "hrv", "low", "avgHr", "bed", "wake", ...dailyKeys];
   const isClock = (key) => key === "bed" || key === "wake";
   const iso = (stamp) => (Number.isFinite(stamp) ? new Date(stamp).toISOString().slice(0, 10) : null);
   const wrap = (minute) => ((minute % 1440) + 1440) % 1440;
@@ -12793,6 +12812,8 @@ const OuraYear = (() => {
         if (value != null) night[key] = value;
       }
       if (data.source !== "apple-health") {
+        const avgHr = usable(row.avgHr, 1, 300);
+        if (avgHr != null) night.avgHr = avgHr;
         for (const key of dailyKeys) {
           const value = row[key];
           if (Number.isSafeInteger(value) && (key === "steps" || key === "burn" ? value >= 0 : value >= 1 && value <= 100))
@@ -13803,7 +13824,7 @@ const QuickNights = (() => {
 // from the normalized primary source can reach a cell. Never embed the import.
 const NightWorkbook = (() => {
   const durations = ["sleep", "deep", "light", "core", "rem"];
-  const keys = [...durations, "hrv", "low", "bed", "wake", "sleepScore", "readiness", "steps", "burn"];
+  const keys = [...durations, "hrv", "low", "avgHr", "bed", "wake", "sleepScore", "readiness", "steps", "burn"];
   const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
   const type = mime + ".sheet";
   const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -13910,7 +13931,7 @@ const NightWorkbook = (() => {
   function label(key, fmt) {
     if (key === "day") return "Date";
     if (key === "burn") return fmt.metricLabels[key] + " (kcal)";
-    return fmt.metricLabels[key] + (key === "hrv" ? " (ms)" : key === "low" ? " (bpm)" : "");
+    return fmt.metricLabels[key] + (key === "hrv" ? " (ms)" : key === "low" || key === "avgHr" ? " (bpm)" : "");
   }
 
   function cell(row, key, ref) {
@@ -16203,6 +16224,10 @@ const TrendView = ({ el, node, t, download }) => {
         " Les dates grisées sont hors filtre.",
       );
     }
+    if (selected.includes("avgHr")) get("note").textContent += t(
+      " The file’s nightly average uses 30-second readings. Oura’s app averages five-minute blocks and can show a different value.",
+      " Le pouls moyen du fichier vient de relevés de 30 secondes. L’application Oura fait la moyenne de blocs de cinq minutes et peut afficher une valeur différente.",
+    );
     if (plots.some(p => p.separate)) get("note").textContent += t(
       " A line could suggest the wrong direction across midnight. Read separate dots on the 24-hour scale.",
       " Une ligne pourrait inverser le sens du décalage à minuit. Lisez les points séparés sur l’échelle de 24 heures.",
@@ -16258,7 +16283,7 @@ const TrendView = ({ el, node, t, download }) => {
       focusDay = last.value;
       const length = (Date.parse(last.value) - Date.parse(first.value)) / 86400000 + 1;
       unit.value = length <= 90 ? "day" : length <= 730 ? "week" : "month";
-      const extra = ["hrv", "low", "deep", "rem", "readiness", "wake"].find(k => keys.includes(k));
+      const extra = ["hrv", "low", "avgHr", "deep", "rem", "readiness", "wake"].find(k => keys.includes(k));
       options("sleep", extra ?? keys[1]);
     } else options(primary.value, second.value);
     render();
@@ -16309,7 +16334,7 @@ const TrendView = ({ el, node, t, download }) => {
         // Avoid a binary rounding tail when averaging two decimal sensor readings.
         let value = median;
         if (median != null && OuraYear.isClock(key)) value = clock(median);
-        else if (median != null && (key === "hrv" || key === "low")) value = Number(median.toPrecision(15));
+        else if (median != null && (key === "hrv" || key === "low" || key === "avgHr")) value = Number(median.toPrecision(15));
         return [value, count];
       });
       if (filtered) cells.push(days.value, dates);
@@ -16334,6 +16359,7 @@ const NightRelations = (() => {
     ["rem", { column: "rem_seconds", min: 0, max: 86400 }],
     ["hrv", { column: "hrv_ms", min: 0.01, max: 10000 }],
     ["low", { column: "lowest_hr_bpm", min: 1, max: 1000 }],
+    ["avgHr", { column: "average_hr_bpm", min: 1, max: 300 }],
     ["bed", { column: "bedtime_hh_mm", min: 0, max: 1439, clock: true }],
     ["wake", { column: "wake_time_hh_mm", min: 0, max: 1439, clock: true }],
     ["sleepScore", { column: "sleep_score", min: 1, max: 100, integer: true }],
@@ -16776,7 +16802,7 @@ const RelationView = ({ el, put, node, t, download }) => {
       if ([-1, 1].includes(previous.offset)) offset.value = String(previous.offset);
       if (previous.method === "pearson") method.value = "pearson";
     }
-    const initial = ["steps", "burn", "bed", "hrv", "wake", "low", "deep", "rem", "light", "core", "readiness", "sleepScore"].find((key) =>
+    const initial = ["steps", "burn", "bed", "hrv", "wake", "low", "avgHr", "deep", "rem", "light", "core", "readiness", "sleepScore"].find((key) =>
       keys.includes(key),
     );
     for (const field of [x, y]) field.replaceChildren(...keys.map((k) => new Option(fmt.metricLabels[k], k)));
@@ -18220,6 +18246,7 @@ const YearFormat = (french, apple = false) => {
     rem: t("REM sleep", "Sommeil paradoxal"),
     hrv: t("HRV", "VFC"),
     low: t("Lowest heart rate", "Pouls minimum"),
+    avgHr: t("Average heart rate (file)", "Pouls moyen (fichier)"),
     sleepScore: t("Sleep score", "Score de sommeil"),
     readiness: t("Readiness", "Préparation"),
     steps: t("Previous day’s steps", "Pas de la veille"),
@@ -18256,7 +18283,7 @@ const YearFormat = (french, apple = false) => {
     if (key === "burn") return number.format(n) + " kcal";
     if (key === "steps") return number.format(n) + t(n === 1 ? " step" : " steps", " pas");
     if (key === "sleepScore" || key === "readiness") return number.format(n) + (n === 1 ? " pt" : " pts");
-    return number.format(Math.round(n * 10) / 10) + (key === "low" ? " bpm" : " ms");
+    return number.format(Math.round(n * 10) / 10) + (key === "low" || key === "avgHr" ? " bpm" : " ms");
   }
   function groupValue(key, stats) {
     if (stats.ambiguous || (stats.count && stats.median == null)) return t("Varies", "Variable");
@@ -18708,7 +18735,7 @@ const ToolSearch = (() => {
     dates: "dates weeks two comparer semaines avant après before after vacation holiday vacances",
     marks: "tags tag.csv enhancedtag.csv labels étiquettes marquer plusieurs",
     tags: "often counts use tag.csv enhancedtag.csv customtagtype.csv étiquette étiquettes retrouver fois",
-    trends: "sleep charts graphs graph plots trend hrv vfc steps pas bedtime wake coucher lever sommeil graphiques courbes évolution évolue active calories actives kcal weekend weekends weekdays week-end semaine samedi dimanche saturday sunday",
+    trends: "sleep charts graphs graph plots trend hrv vfc avghr steps pas bedtime wake coucher lever sommeil graphiques courbes évolution évolue active calories actives kcal weekend weekends weekdays week-end semaine samedi dimanche saturday sunday",
     measures: "correlation correlations pearson spearman hrv vfc steps pas active calories actives kcal activity burn sleep sommeil vs metrics two comparer",
     source: "apple watch garmin connect compare comparer montre ring bague connectée smartwatch di_connect folder sleepdata json",
     sheet: "nights nuits spreadsheet libreoffice calc xlsx tableur hrv vfc sleepmodel.csv sleep.csv",
@@ -18827,6 +18854,7 @@ const ToolSearch = (() => {
       .replace(/\b(?:total|nombre|combien|compteur) de pas\b/g, "steps")
       .replace(/\bplus d abonnement\b/g, "sans abonnement")
       .replace(/\b(?:heart rate variability|variabilite (?:de la frequence )?cardiaque)\b/g, "hrv")
+      .replace(/\b(?:(?:average|avg) (?:nightly )?(?:heart rate|hr)(?: bpm)?|pouls moyen|frequence cardiaque moyenne)\b/g, "avghr")
       .replace(/\b(?:feuilles? de calcul|google sheets?)\b/g, "spreadsheet")
       .replace(/\bpas encore (?:de |recu )?(?=(?:(?:mon|le|un) )?(?:fichier|zip)\b)/g, "sans ");
   }
@@ -19820,7 +19848,10 @@ function render({ focusMetric = false, savedRelation = null, keepDate = false } 
   el("unused-cells").hidden = !model.unread;
   if (model.unread) {
     const counts = Object.entries(model.unread).map(([key, n]) => fmt.metricLabels[key] + " (" + n + ")");
-    put("unused-cells", t(
+    put("unused-cells", counts.length === 1 && model.unread.avgHr ? t(
+      "CSV cells left blank · " + counts[0] + ". Check for invalid or conflicting nightly averages in the original file.",
+      "Cellules du CSV laissées vides · " + counts[0] + ". Vérifiez si le fichier d’origine contient des moyennes nocturnes illisibles ou contradictoires.",
+    ) : t(
       "CSV cells left blank · " + counts.join(", ") + ". Check the original CSV, including viewer_source and number formats.",
       "Cellules du CSV laissées vides · " + counts.join(", ") + ". Vérifiez le CSV d’origine, notamment viewer_source et le format des nombres.",
     ));

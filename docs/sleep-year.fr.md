@@ -108,7 +108,7 @@ les pas restent vides pour la date, même si une autre ligne indique un nombre d
 
 Pour chaque date de `sleepmodel.csv`, le lecteur retient le sommeil principal le plus long avec
 une durée valide. Il y lit la durée, les phases de sommeil profond, léger et paradoxal, la VFC
-et le pouls minimum. Les trois scores et les pas gardent les dates de `dailysleep.csv`,
+et les pouls minimum et moyen. Les trois scores et les pas gardent les dates de `dailysleep.csv`,
 `dailyreadiness.csv` et `dailyactivity.csv`. Un score de sommeil peut exister sans nuit et ne donne pas
 sa durée. Si vous avez déjà extrait les fichiers quotidiens, utilisez
 [l’export par jour](#exporter-les-scores-et-les-pas-par-jour).
@@ -365,7 +365,8 @@ Les remarques au-dessus de l’aperçu comptent les valeurs absentes ou inutilis
 sur l’ensemble des nuits retenues, même en dehors de la période choisie.
 
 Le CSV propose alors `sleep_seconds`, `deep_seconds`, `light_seconds`, `rem_seconds`,
-`hrv_ms`, `lowest_hr_bpm`, `bedtime_hh_mm` et `wake_time_hh_mm`. Dans Excel, les
+`hrv_ms`, `lowest_hr_bpm`, `bedtime_hh_mm` et `wake_time_hh_mm`. Le lecteur ajoute
+`average_hr_bpm` si le fichier indique le pouls moyen d’une nuit. Dans Excel, les
 durées sont numériques et s’affichent en h:mm:ss. Les horaires sont au format 24 h.
 Pour un tableur en français, choisissez le CSV à points-virgules avec la virgule
 décimale (`47,5`). Le CSV à virgules utilise le point décimal (`47.5`). Si le
@@ -897,6 +898,14 @@ Pour inclure vos scores de sommeil et de préparation dans les courbes, cochez *
 avant d’ouvrir votre ZIP Oura. Dans un bilan déjà ouvert, dépliez **Suivre une ou deux mesures dans
 le temps** sous le calendrier.
 
+**Comment évolue mon pouls moyen la nuit ?** Choisissez **Pouls moyen (fichier)**
+et **Pouls minimum** pour les suivre aux mêmes dates. Le lecteur retient le sommeil
+principal le plus long de chaque date du ZIP Oura ou du CSV de sommeil. Il lit la
+colonne `average_heart_rate`, [calculée par Oura à partir de relevés de 30 secondes](https://cloud.ouraring.com/v2/static/json/openapi-1.44.json).
+L’application fait la moyenne de blocs de cinq minutes et peut donc afficher une autre valeur.
+Si la moyenne manque, est illisible ou fait l’objet d’un conflit, la case reste vide.
+Le lecteur ne la déduit jamais de la courbe du pouls.
+
 * Choisissez **Sommeil** et **VFC**, ou **Aucune** pour garder une seule courbe.
   Chaque graphique a sa propre échelle. Suivez le trait vertical pour lire
   les deux valeurs aux mêmes dates.
@@ -1288,7 +1297,8 @@ Sous **Consulter les relevés par nuit**, choisissez **Enregistrer les nuits en 
 regroupe toutes les nuits mesurées de l’année sélectionnée pour la source A, même si vous
 avez agrandi un seul mois. Chaque ligne donne la date, les durées de sommeil total et profond
 en minutes, la VFC en ms, le pouls minimal en battements par minute, les heures de début
-et de fin et le type de source. Les mesures absentes restent vides. Pour Apple Santé, les
+et de fin et le type de source. Le fichier inclut `average_hr_bpm` si un pouls moyen
+est disponible dans l’année. Les mesures absentes restent vides. Pour Apple Santé, les
 heures correspondent au début et à la fin du sommeil estimé.
 Selon les mesures disponibles, le fichier comprend aussi `light_minutes` (Oura) ou
 `core_minutes` (Apple Santé) et `rem_minutes`. Conservez `viewer_source` pour que le lecteur
@@ -1412,7 +1422,7 @@ correspond au temps de sommeil. Elle montre le total par phase pour cette date. 
 [graphique de la nuit](#suivre-le-pouls-et-les-phases-de-sommeil-sur-une-nuit) pour voir quand la phase a changé.
 
 * Les mesures disponibles peuvent comprendre le temps endormi, les phases de sommeil, la variabilité de
-  la fréquence cardiaque (VFC), le pouls minimum et les heures de coucher et de lever.
+  la fréquence cardiaque (VFC), les pouls minimum et moyen et les heures de coucher et de lever.
   Pour chaque date de l’export Oura, la plus longue session `long_sleep` mesurée est retenue.
   Les siestes et les minutes d’éveil sont exclues du temps endormi.
 * Chaque mesure a ses propres dates et son propre effectif. Les nuits absentes sont exclues des médianes.

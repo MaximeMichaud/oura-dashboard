@@ -225,6 +225,10 @@ export const TrendView = ({ el, node, t, download }) => {
         " Les dates grisées sont hors filtre.",
       );
     }
+    if (selected.includes("avgHr")) get("note").textContent += t(
+      " The file’s nightly average uses 30-second readings. Oura’s app averages five-minute blocks and can show a different value.",
+      " Le pouls moyen du fichier vient de relevés de 30 secondes. L’application Oura fait la moyenne de blocs de cinq minutes et peut afficher une valeur différente.",
+    );
     if (plots.some(p => p.separate)) get("note").textContent += t(
       " A line could suggest the wrong direction across midnight. Read separate dots on the 24-hour scale.",
       " Une ligne pourrait inverser le sens du décalage à minuit. Lisez les points séparés sur l’échelle de 24 heures.",
@@ -280,7 +284,7 @@ export const TrendView = ({ el, node, t, download }) => {
       focusDay = last.value;
       const length = (Date.parse(last.value) - Date.parse(first.value)) / 86400000 + 1;
       unit.value = length <= 90 ? "day" : length <= 730 ? "week" : "month";
-      const extra = ["hrv", "low", "deep", "rem", "readiness", "wake"].find(k => keys.includes(k));
+      const extra = ["hrv", "low", "avgHr", "deep", "rem", "readiness", "wake"].find(k => keys.includes(k));
       options("sleep", extra ?? keys[1]);
     } else options(primary.value, second.value);
     render();
@@ -331,7 +335,7 @@ export const TrendView = ({ el, node, t, download }) => {
         // Avoid a binary rounding tail when averaging two decimal sensor readings.
         let value = median;
         if (median != null && OuraYear.isClock(key)) value = clock(median);
-        else if (median != null && (key === "hrv" || key === "low")) value = Number(median.toPrecision(15));
+        else if (median != null && (key === "hrv" || key === "low" || key === "avgHr")) value = Number(median.toPrecision(15));
         return [value, count];
       });
       if (filtered) cells.push(days.value, dates);

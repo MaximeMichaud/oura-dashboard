@@ -10,6 +10,7 @@ export const YearFormat = (french, apple = false) => {
     rem: t("REM sleep", "Sommeil paradoxal"),
     hrv: t("HRV", "VFC"),
     low: t("Lowest heart rate", "Pouls minimum"),
+    avgHr: t("Average heart rate (file)", "Pouls moyen (fichier)"),
     sleepScore: t("Sleep score", "Score de sommeil"),
     readiness: t("Readiness", "Préparation"),
     steps: t("Previous day’s steps", "Pas de la veille"),
@@ -46,7 +47,7 @@ export const YearFormat = (french, apple = false) => {
     if (key === "burn") return number.format(n) + " kcal";
     if (key === "steps") return number.format(n) + t(n === 1 ? " step" : " steps", " pas");
     if (key === "sleepScore" || key === "readiness") return number.format(n) + (n === 1 ? " pt" : " pts");
-    return number.format(Math.round(n * 10) / 10) + (key === "low" ? " bpm" : " ms");
+    return number.format(Math.round(n * 10) / 10) + (key === "low" || key === "avgHr" ? " bpm" : " ms");
   }
   function groupValue(key, stats) {
     if (stats.ambiguous || (stats.count && stats.median == null)) return t("Varies", "Variable");

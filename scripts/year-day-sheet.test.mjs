@@ -568,3 +568,20 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 }
+
+test("the daily sheet includes nightly average pulse only with nights and on the sleep date", async () => {
+  const input = {
+    ...sample,
+    "sleepmodel.csv": [
+      "id,day,type,total_sleep_duration,average_heart_rate",
+      "a,2026-12-31,long_sleep,24000,54.375",
+      "b,2027-01-01,long_sleep,26000,",
+      "c,2027-01-01,late_nap,900,72",
+    ].join("\n"),
+  };
+  const data = await withNights(asZip(input));
+  const days = DaySheet.select(data, "2026-12-31", "2027-01-01", ["steps", "avgHr"]);
+  assert.equal(DaySheet.csv(days, ","), "day,steps,average_hr_bpm\n2026-12-31,8000,54.375\n2027-01-01,5000,\n");
+  const daily = await DaySheet.read(asZip(input), OuraArchive, OuraRecords);
+  assert.ok(!daily.keys.includes("avgHr"));
+});

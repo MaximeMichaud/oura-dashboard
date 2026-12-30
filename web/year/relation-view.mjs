@@ -248,7 +248,7 @@ export const RelationView = ({ el, put, node, t, download }) => {
       if ([-1, 1].includes(previous.offset)) offset.value = String(previous.offset);
       if (previous.method === "pearson") method.value = "pearson";
     }
-    const initial = ["steps", "burn", "bed", "hrv", "wake", "low", "deep", "rem", "light", "core", "readiness", "sleepScore"].find((key) =>
+    const initial = ["steps", "burn", "bed", "hrv", "wake", "low", "avgHr", "deep", "rem", "light", "core", "readiness", "sleepScore"].find((key) =>
       keys.includes(key),
     );
     for (const field of [x, y]) field.replaceChildren(...keys.map((k) => new Option(fmt.metricLabels[k], k)));

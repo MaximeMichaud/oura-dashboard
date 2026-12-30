@@ -3,7 +3,7 @@ export const OuraYear = (() => {
   const DAY = 86400000;
   const dailyKeys = ["sleepScore", "readiness", "steps", "burn"];
   const durations = ["sleep", "deep", "light", "core", "rem"];
-  const metrics = [...durations, "hrv", "low", "bed", "wake", ...dailyKeys];
+  const metrics = [...durations, "hrv", "low", "avgHr", "bed", "wake", ...dailyKeys];
   const isClock = (key) => key === "bed" || key === "wake";
   const iso = (stamp) => (Number.isFinite(stamp) ? new Date(stamp).toISOString().slice(0, 10) : null);
   const wrap = (minute) => ((minute % 1440) + 1440) % 1440;
@@ -63,6 +63,8 @@ export const OuraYear = (() => {
         if (value != null) night[key] = value;
       }
       if (data.source !== "apple-health") {
+        const avgHr = usable(row.avgHr, 1, 300);
+        if (avgHr != null) night.avgHr = avgHr;
         for (const key of dailyKeys) {
           const value = row[key];
           if (Number.isSafeInteger(value) && (key === "steps" || key === "burn" ? value >= 0 : value >= 1 && value <= 100))
