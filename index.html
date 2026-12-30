@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oCju8uGnGDc9pdRCzmupT6U4M9/p5Drov3/llKwN1zA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/Pn4zbO0ncZoH+L9GITIzz9uaUnp7tWFVNzsjMB9O+4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5541,7 +5541,7 @@ SOFTWARE.
     </div>
     <div id="start-sheet" hidden>
      <h1><span data-fr="Vos nuits en">Your nights in</span><br><em data-fr="Excel ou CSV.">Excel or CSV.</em></h1>
-     <p class="lead" data-fr="Ouvrez un export Oura ou Apple Santé, puis choisissez les dates et les mesures à conserver. Vous aurez une ligne par nuit.">Open an Oura or Apple Health export and pick the dates and measurements to keep. Get one row per night.</p>
+     <p class="lead" data-fr="Choisissez vos dates pour voir le total et la moyenne de sommeil. Vous pouvez aussi exporter une ligne par nuit depuis Oura ou Apple Santé.">Pick dates to see total and average sleep. You can also export one row per night from Oura or Apple Health.</p>
      <a id="days-shortcut" href="#daily-csv" data-fr="Plutôt les scores et les pas par jour ? (bêta)">Want daily scores and steps instead? (beta)</a><br>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
@@ -10294,7 +10294,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     for (const [i, stat] of get("totals").querySelectorAll("strong").entries()) {
       const values = data.series[data.keys[i]]?.values;
       const count = values ? rows.reduce((n, row) => n + Number(values.has(row.day)), 0) : 0;
-      stat.textContent = count + (count === 1 ? t(" day", " jour") : t(" days", " jours"));
+      stat.textContent = count + t(count === 1 ? " day" : " days", count <= 1 ? " jour" : " jours");
     }
     if (wanted.length) preview(0);
   }
@@ -19865,6 +19865,16 @@ const ToolSearch = (() => {
     return ["night", "pulse"];
   }
 
+  // The spreadsheet shows totals across years without a download.
+  function sleepRange(query, text) {
+    const other = query.replace(/\b(?:7|30) (?:days|derniers jours)\b/gi, " ");
+    if (/[\d_:]|\.[\p{L}\p{N}]/u.test(other)) return false;
+    return /\b(sleep|slept|asleep|sommeil|dormi)\b/.test(text) &&
+      /\b(total|cumule|average|mean|moyenne|how many hours|how long|combien d heures|combien de temps)\b/.test(text) &&
+      /\b(entre|between|dates|range|period|periode|(?:7|30) (?:days|derniers jours))\b/.test(text) &&
+      !/\b(should|dois|doit|devrait|goal|objectif|compared?|comparer|vs|stages?|phases?|profond|deep|rem|leger|light|paradoxal|siestes?|naps?|vfc|hrv|pouls|heart|hr|scores?|pas|steps|bed|lit|pdf|print|imprimer|doctor|medecin|apnea|apnee|medication)\b/.test(text);
+  }
+
   // Use the same date and file rules as import. A filename in a sentence
   // is a clue, never permission to take the user straight to a tool.
   function search(list, original, query, csvName, available) {
@@ -19913,8 +19923,9 @@ const ToolSearch = (() => {
       return { section, rows, best: rows[0].points };
     }).sort((a, b) => b.best - a.best);
     const timed = !files && timedReading(query);
-    if (timed) hint = true;
-    let ranked = timed ? rank("all", ...timed) : rank("all");
+    const range = !timed && !files && !definition && sleepRange(query, text);
+    if (timed || range) hint = true;
+    let ranked = timed ? rank("all", ...timed) : range ? rank("partial", "sheet") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
@@ -19954,7 +19965,7 @@ const ToolSearch = (() => {
     const missingHrv = available && !available.includes("hrv") && matches[0]?.dataset.tool === "trends" &&
       tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = available && !available.includes("inBed") && matches[0]?.dataset.tool === "trends" && tokens.includes("timeinbed");
-    return { matches, homeTool, duration, missingHrv, missingBed,
+    return { matches, homeTool, duration, missingHrv, missingBed, range,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 
@@ -21998,7 +22009,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, duration, missingHrv, missingBed } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, duration, missingHrv, missingBed, range } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
     ? model && homeTool
@@ -22006,6 +22017,9 @@ function filterTools() {
           "Cet outil se trouve sur l’accueil. Vous pouvez garder votre bilan ouvert ici.")
       : duration ? t("No readings for this stage in this report.", "Aucun relevé pour cette phase dans ce bilan.")
       : t("No match. Try naps, print or Excel.", "Aucun résultat. Essayez siestes, imprimer ou Excel.")
+    : range
+      ? t("Suggestion · Pick dates in the spreadsheet tool to see your total and average without downloading.",
+          "Suggestion · Choisissez vos dates dans le tableur pour voir le total et la moyenne sans téléchargement.")
     : missingBed
       ? t("No confirmed time in bed in this report. Trends shows the measures you have.",
           "Ce bilan ne contient aucun temps au lit confirmé. Tendances affiche les mesures disponibles.")
