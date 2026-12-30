@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* The terminal setup now starts listening for the Oura callback before printing the link, even when you pipe the output to a file.
+
 * [Share two sleep medians](docs/sleep-year.md#compare-two-periods) as an image, with counts and the difference. The viewer leaves out dates, tag names and individual nights.
 * [Look up Oura tag dates](docs/sleep-year.md#find-the-dates-of-an-oura-tag) by month without opening any sleep data.
 * [Compare nights by Oura tag](docs/sleep-year.md#compare-nights-with-an-oura-tag) in the offline viewer (beta). Preview the same date or the next day before adding marks. Names and marks stay out of saved reports.

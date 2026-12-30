@@ -153,13 +153,18 @@ def _run_oauth_setup(env_file: str | None, host: str, port: int) -> int:
             self.wfile.write(payload)
 
     auth_url = build_authorization_url(client_id, redirect_uri, scopes, state=state, code_verifier=code_verifier)
-    print("Open this URL in your browser and approve access:")
-    print(auth_url)
-    print(f"Waiting for OAuth callback on {redirect_uri} ...")
-
-    server = HTTPServer((host, bind_port), OAuthCallbackHandler)
-    deadline = time.time() + OAUTH_TIMEOUT_SECONDS
     try:
+        server = HTTPServer((host, bind_port), OAuthCallbackHandler)
+    except OSError:
+        print(f"ERROR: Cannot start the OAuth callback on port {bind_port}. Check the host and port.", file=sys.stderr)
+        return 1
+
+    try:
+        print("Open this URL in your browser and approve access:")
+        print(auth_url)
+        # Show the link before blocking, including when stdout is a pipe.
+        print(f"Waiting for OAuth callback on {redirect_uri} ...", flush=True)
+        deadline = time.time() + OAUTH_TIMEOUT_SECONDS
         while not result:
             remaining = deadline - time.time()
             if remaining <= 0:

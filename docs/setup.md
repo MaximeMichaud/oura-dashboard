@@ -227,7 +227,7 @@ Then run the local OAuth setup helper from the repository root.
 make oauth-setup
 ```
 
-The helper prints an Oura authorization URL, waits on `http://localhost:8765/callback` (bound to localhost only), exchanges the callback code, tests the API, and writes OAuth values to `.env` without removing `OURA_TOKEN`.
+The helper opens `http://localhost:8765/callback` on localhost before printing the Oura authorization link. If the port is unavailable, it exits before you sign in. After authorization it exchanges the callback code, tests the API and writes OAuth values to `.env` without removing `OURA_TOKEN`.
 If both are configured, ingestion tries the legacy token first and switches to OAuth after a 401.
 
 New connections use [PKCE S256](https://cloud.ouraring.com/docs/authentication) and verify the callback

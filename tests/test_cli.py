@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+import io
 import json
 import re
 import signal
@@ -15,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 
-def _callback_server(callback_paths):
+def _callback_server(callback_paths, *, before_wait=None):
     """Return an HTTPServer factory that drives callback requests over localhost."""
     interaction = {
         "bound_address": None,
@@ -43,9 +44,18 @@ def _callback_server(callback_paths):
             except Exception as exc:
                 interaction["errors"].append(exc)
 
-        thread = threading.Thread(target=send_callbacks, daemon=True)
-        interaction["thread"] = thread
-        thread.start()
+        handle_request = server.handle_request
+
+        def first_request():
+            if before_wait is not None:
+                before_wait()
+            thread = threading.Thread(target=send_callbacks, daemon=True)
+            interaction["thread"] = thread
+            thread.start()
+            server.handle_request = handle_request
+            handle_request()
+
+        server.handle_request = first_request
         return server
 
     return factory, interaction
@@ -113,24 +123,23 @@ class TestOAuthSetup:
         send = MagicMock(return_value=response)
         smoke_test = MagicMock(return_value=4)
         paths = ["/not-callback"]
-        server_factory, interaction = _callback_server(paths)
 
-        def authorize(address, handler):
+        def authorize():
             # Act like a browser following the actual URL printed by this setup run.
             interaction["output"] = capsys.readouterr().out
             url = next(line for line in interaction["output"].splitlines() if line.startswith("https://"))
             interaction["query"] = parse_qs(urlsplit(url).query)
             state = interaction["query"]["state"][0]
             paths.append(f"{path}?code=grant-code&state={state}")
-            return server_factory(address, handler)
 
+        server_factory, interaction = _callback_server(paths, before_wait=authorize)
         monkeypatch.setattr("builtins.input", input_prompt)
         monkeypatch.setattr(cli.getpass, "getpass", secret_prompt)
         monkeypatch.setattr(cli, "find_env_file", find_env_file)
         monkeypatch.setattr("oura_ingest.auth.time", MagicMock(time=lambda: 1_699_996_400))
         monkeypatch.setattr("requests.Session.send", send)
         monkeypatch.setattr(cli, "_test_token", smoke_test)
-        monkeypatch.setattr(cli, "HTTPServer", authorize)
+        monkeypatch.setattr(cli, "HTTPServer", server_factory)
         monkeypatch.setattr(cli, "OAUTH_TIMEOUT_SECONDS", 2)
 
         assert cli._run_oauth_setup(None, "127.0.0.1", 8765) == 0
@@ -298,6 +307,41 @@ class TestOAuthSetup:
         assert "Oura OAuth token exchange failed" in interaction["responses"][0][1]
         expected = "OAuth token exchange or storage failed" if transport_failure else "code rejected"
         assert capsys.readouterr().err.strip() == f"ERROR: {expected}"
+
+    def test_setup_flushes_the_link_to_redirected_output_before_waiting(self, monkeypatch):
+        from oura_ingest import cli
+
+        monkeypatch.setenv("OURA_CLIENT_ID", "client-id")
+        monkeypatch.setenv("OURA_CLIENT_SECRET", "client-secret")
+        monkeypatch.delenv("OURA_REDIRECT_URI", raising=False)
+        server = MagicMock()
+        monkeypatch.setattr(cli, "HTTPServer", MagicMock(return_value=server))
+        pipe = io.BytesIO()
+
+        def wait():
+            # A reader at the other end of a pipe cannot see Python's text buffer.
+            lines = pipe.getvalue().decode().splitlines()
+            assert any(line.startswith("https://") for line in lines)
+            assert any("http://localhost:8765/callback" in line for line in lines)
+            raise KeyboardInterrupt
+
+        server.handle_request.side_effect = wait
+        with io.TextIOWrapper(pipe, encoding="utf-8") as output, patch("sys.stdout", output):
+            with pytest.raises(KeyboardInterrupt):
+                cli._run_oauth_setup("unused.env", "127.0.0.1", 8765)
+        server.server_close.assert_called_once_with()
+
+    def test_setup_does_not_offer_an_unreachable_callback(self, monkeypatch, capsys):
+        from oura_ingest import cli
+
+        monkeypatch.setenv("OURA_CLIENT_ID", "client-id")
+        monkeypatch.setenv("OURA_CLIENT_SECRET", "client-secret")
+        monkeypatch.delenv("OURA_REDIRECT_URI", raising=False)
+        monkeypatch.setattr(cli, "HTTPServer", MagicMock(side_effect=OSError("cannot bind")))
+        assert cli._run_oauth_setup("unused.env", "127.0.0.1", 8765) == 1
+        output = capsys.readouterr()
+        assert "https://" not in output.out
+        assert "8765" in output.err
 
     def test_oauth_setup_times_out_and_closes_server(self, monkeypatch, capsys):
         from oura_ingest import cli
