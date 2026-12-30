@@ -58,7 +58,7 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
   }
 
   function checkDates(rows, paired) {
-    if (!second.best[1]) {
+    if (!second.best[1] && !second.apart) {
       if (metric.value !== "sleep")
         return t("No date has this stage from both devices.", "Aucune date avec cette phase sur les deux appareils.");
       const span = (dates) => fmt.span(dates[0], dates.at(-1), true);
@@ -160,7 +160,8 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
     // Manual entries are in date order. Include holes and let a week cross New Year.
     if (range) first = first.filter(n => n.day >= second.nights[0].day && n.day <= second.nights.at(-1).day);
     const key = metric.value;
-    result = SourceDifferences.compare(first, second.nights, all ? "all" : year, all ? -1 : Number(period.value), key);
+    result = SourceDifferences.compare(first, second.nights, all ? "all" : year,
+      all ? -1 : Number(period.value), key, current.windows, second.windows);
     el("source-stage").hidden = key === "sleep";
     const healthB = !entered() && second.device !== "csv" && second.device !== "garmin";
     const notes = [current.apple, healthB ? second : null].map((meta, i) => {
@@ -180,6 +181,15 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
     put("source-quality", notes.filter(Boolean).join(" "));
     const { rows, paired, onlyA, onlyB, median, absolute } = result;
     const notesB = [checkDates(rows, paired)];
+    const apart = rows.filter(r => r.apart).length;
+    if (apart) notesB.push(t("No overlap", "Sans chevauchement") + " · " + apart + t(
+      ". A nap and a night can share a date. Both durations stay in the table and CSV, with no difference calculated. Check the times in UTC.",
+      ". Une sieste et une nuit peuvent porter la même date. Le tableau et le CSV gardent les deux durées sans calculer d’écart. Vérifiez les heures UTC.",
+    ));
+    if (healthB) {
+      const byDate = rows.filter(r => r.diff != null && SourceDifferences.overlap(r.day, current.windows, second.windows) == null).length;
+      if (byDate) notesB.push(t("Date only, times unavailable", "Date seule, horaires non vérifiables") + " · " + byDate + ".");
+    }
     if (rows.some(({ day }) => current.otherEndDates?.has(day)))
       notesB.push(t(
         "Some nights ended on a different date. Check the end dates in column A. Pairs and the CSV use the Oura date.",
@@ -240,7 +250,7 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
       stat(t("Median absolute difference", "Écart absolu médian"), unit(absolute, false));
     }
     const counts = [
-      t("Shared dates", "Dates communes") + " · " + paired,
+      (apart ? t("Compared dates", "Dates comparées") : t("Shared dates", "Dates communes")) + " · " + paired,
       t("A only", "A seulement") + " · " + onlyA,
       t("B only", "B seulement") + " · " + onlyB,
     ];
@@ -297,9 +307,13 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
       flagsA.set(day, [label, flagsA.get(day)].filter(Boolean).join(" · "));
     }
     const flagsB = healthFlags(second, t);
-    const cell = (day, value, flags) => {
+    const cell = (day, value, flags, window) => {
       const item = node("td", duration(value));
       if (flags.has(day)) item.append(node("small", flags.get(day)));
+      if (window) {
+        const utc = at => new Date(at * 1000).toISOString().replace("T", " ").replace(/(?:\.000)?Z$/, "");
+        item.append(node("small", window.map(utc).join(" – ") + " UTC"));
+      }
       return item;
     };
     // Only the table is paged. The counts, chart and download use every date.
@@ -309,13 +323,14 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
     function page(start) {
       const end = Math.min(start + size, rows.length);
       const fragment = document.createDocumentFragment();
-      for (const { day, a, b, diff } of rows.slice(start, end)) {
+      for (const { day, a, b, diff, apart } of rows.slice(start, end)) {
         const tr = node("tr", "");
         const date = node("th", fmt.date(day, all));
         date.scope = "row";
-        const delta = node("td", unit(diff, true));
+        const delta = node("td", apart ? t("No overlap", "Sans chevauchement") : unit(diff, true));
         if (diff) delta.className = diff > 0 ? "more-sleep" : "less-sleep";
-        tr.append(date, cell(day, a, flagsA), cell(day, b, flagsB), delta);
+        tr.append(date, cell(day, a, flagsA, apart && current.windows.get(day)),
+          cell(day, b, flagsB, apart && second.windows.get(day)), delta);
         fragment.append(tr);
       }
       list.replaceChildren(fragment);
@@ -385,15 +400,20 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
 
   function sharedDates(primary, nights) {
     const counts = new Map(primary.years.map((y) => [y, 0]));
+    let apart = 0;
     for (const night of nights) {
       const day = night.day;
       if (night[metric.value] == null || primary.days.get(day)?.[metric.value] == null) continue;
+      if (SourceDifferences.overlap(day, primary.windows, second.windows) === false) {
+        apart++;
+        continue;
+      }
       const y = Number(day.slice(0, 4));
       counts.set(y, counts.get(y) + 1);
     }
     const best = [...counts].sort((a, b) => b[1] - a[1])[0];
     const shared = [...counts.values()].reduce((total, value) => total + value, 0);
-    return { best, shared };
+    return { best, shared, apart };
   }
 
   function add(report) {
@@ -403,6 +423,7 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
     const nights = report.nights.map(({ day, sleep, deep, core, rem }) => ({ day, sleep, deep, core, rem }));
     const { repeated, skipped, excluded } = report;
     second = {
+      windows: report.windows,
       garmin: device === "garmin" ? { repeated, skipped, excluded } : null,
       zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, extraDays, device, nights,
       skipped: device === "garmin" ? 0 : skipped,

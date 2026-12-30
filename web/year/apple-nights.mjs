@@ -23,7 +23,7 @@ export const AppleNights = (() => {
   const REVISED = 4;
   const EXTRA = 8;
 
-  function collect(samples, { withFlags = false, withStages = false } = {}) {
+  function collect(samples, { withFlags = false, withStages = false, withWindows = false } = {}) {
     const edges = [];
     let skipped = 0;
     for (const sample of samples) {
@@ -77,6 +77,8 @@ export const AppleNights = (() => {
     const days = (flag) => nights.map(({ day }) => day).filter((day) => flags.get(day) & flag);
     const overlapDays = days(OVERLAP);
     const result = { nights, skipped, overlaps: overlapDays.length, extra };
+    // Keep only the winning period, in absolute seconds, outside the exportable rows.
+    if (withWindows) result.windows = new Map([...kept].map(([day, { start, end }]) => [day, [start, end]]));
     if (!withFlags) return result;
     if (periods.some((period) => period.end - period.start > DAY)) result.overlong = true;
     return { ...result, overlapDays, uncertainDays: days(UNCERTAIN), revisedDays: days(REVISED), extraDays: days(EXTRA) };

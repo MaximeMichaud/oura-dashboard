@@ -215,13 +215,17 @@ export const OuraRecords = (() => {
     // sleep has a say. A literal -00:00 denotes an unknown local offset.
     if (clockContext && (source === "membership" || source === "trends")) {
       const changes = new Map();
+      const windows = new Map();
       for (const { day, bed, wake } of result.nights) {
-        if (bed == null || wake == null) continue;
-        const { start, end } = nights.get(day);
-        if (!start || !end || start.offset === end.offset) continue;
+        const { start, end, sleep } = nights.get(day);
+        if (!start || !end || !plausibleWindow(start, end, sleep)) continue;
+        // We can compare UTC instants even if local clocks are hidden.
+        windows.set(day, [start.at, end.at]);
+        if (bed == null || wake == null || start.offset === end.offset) continue;
         if (Object.is(start.offset, -0) || Object.is(end.offset, -0)) continue;
         changes.set(day, [start.offset, end.offset]);
       }
+      if (windows.size) result.windows = windows;
       if (changes.size) result.offsetChanges = changes;
     }
     if (source === "membership") {

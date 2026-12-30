@@ -776,7 +776,21 @@ et **Toutes les années** gardent leur portée. Modifier les nuits saisies pour 
 rétablit **Toute la période saisie**. Choisissez de nouveau **Toutes les années** pour inclure
 les nuits de A en dehors de ces dates.
 
-Pour chaque date commune, **B − A** est positif si
+**Un appareil a-t-il mesuré une sieste à la place de la nuit ?** Si B vient
+d’Apple Santé, le lecteur vérifie les horaires quand ils figurent dans les deux
+fichiers. Pour chaque date, il compare les périodes retenues, du début à la fin
+du sommeil dans Santé ou du coucher au lever dans le fichier Oura d’origine.
+Si les périodes n’ont aucun instant en commun, même si l’une se termine au début
+de l’autre, la mention **Sans chevauchement** apparaît. Vérifiez les deux plages
+en UTC dans le tableau. Les deux durées restent dans le CSV des écarts, avec
+un écart vide. La date ne compte ni pour la courbe ni pour les médianes ou la carte.
+Trois nuits comparables et cinq siestes à part donnent trois écarts et aucune médiane.
+
+Un chevauchement partiel peut encore cacher des différences. Si un horaire manque,
+notamment après avoir rouvert le bilan HTML ou le CSV des nuits, le lecteur se fie
+uniquement à la date. Rouvrez les fichiers d’origine pour vérifier les horaires.
+
+Pour chaque date comparée, **B − A** est positif si
 B a enregistré plus de sommeil. Par exemple, 7 h 20 sur A et 7 h 35 sur B donnent +15 min.
 Pour une à quatre paires, le résumé donne l’écart de chaque date.
 À partir de cinq paires, le lecteur indique la médiane des écarts et la médiane de leurs valeurs
@@ -861,11 +875,12 @@ Le bilan HTML, le CSV des nuits et l’affiche annuelle utilisent uniquement A. 
 
 ### À combien de minutes près les deux appareils concordent-ils ?
 
-Dès cinq dates communes, choisissez **Voir ma carte des écarts** dans le [comparateur](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-devices).
+Dès cinq dates comparables, choisissez **Voir ma carte des écarts** dans le [comparateur](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-devices).
 La carte indique l’écart absolu médian et le nombre de dates où les durées diffèrent de 5, 15 ou
 30 minutes au plus. Les limites se recouvrent. Un écart de 5 min compte dans les trois barres,
 un écart de 5 min 1 s seulement dans les deux dernières. Les calculs utilisent les durées avant
 arrondi, pour la mesure et la période choisies. Une date sans cette mesure des deux côtés est écartée.
+Les dates marquées **Sans chevauchement** sont aussi exclues.
 
 Lisez les éventuels avertissements au-dessus de l’aperçu avant de partager la carte.
 Un écart nul peut signifier que les deux sources reprennent les mesures de la même bague.

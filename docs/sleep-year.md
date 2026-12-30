@@ -723,7 +723,20 @@ to a different year, **Full entry period** and **All years** keep their dates.
 Editing the watch entries (B) returns to **Full entry period**. Choose **All years** again
 to include nights from A outside those dates.
 
-On each shared date, **B − A** is positive if B
+**Did one device record a nap instead?** If B comes from Apple Health, the viewer
+checks the actual times when both files include them. It compares the periods selected
+for that date, from sleep start to end in Health or from bedtime to wake-up in the
+original Oura file. If they have no time in common, even if one ends exactly when
+the other starts, look for **No overlap**. Check the two ranges in UTC in the table.
+Both readings stay in the differences CSV. The gap is blank, and the date contributes
+nothing to the plot, medians or card. Three comparable nights and five separate naps
+give you three differences and no median.
+
+A partial overlap can still mean different amounts of sleep. Without both ranges,
+including after reopening a private HTML report or a nightly CSV, the viewer pairs
+readings by date alone. Reopen the original files for the time check.
+
+On each compared date, **B − A** is positive if B
 recorded more sleep. For instance, 7 h 20 from A and 7 h 35 from B gives +15 min.
 With one to four pairs, the summary shows the difference for each date.
 With at least five pairs the viewer shows the median of those differences and the median
@@ -801,11 +814,11 @@ are in seconds. Keep this file private. The HTML report, nightly CSV and year po
 
 ### How often do the devices agree within a few minutes?
 
-With five or more shared dates, choose **Preview my sleep gap card** in the [device comparison](https://maximemichaud.github.io/oura-dashboard/#compare-devices).
+With five or more comparable dates, choose **Preview my sleep gap card** in the [device comparison](https://maximemichaud.github.io/oura-dashboard/#compare-devices).
 The card shows the median absolute difference and how often the two durations are within 5, 15 or
 30 minutes. The counts overlap. A gap of exactly 5 minutes counts in all three bars. At 5 minutes
 and 1 second, it counts only in the last two. Each bar uses the unrounded readings for the selected
-measure and period. Only dates with that reading on both sides count.
+measure and period. Only dates with that reading on both sides count. Dates marked **No overlap** are excluded.
 
 Check any warnings above the preview before sharing. A gap of zero could mean that both
 sources used readings from the same ring. The PNG omits warnings, dates, source names and individual nights.

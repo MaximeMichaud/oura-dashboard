@@ -310,7 +310,8 @@ SOFTWARE.
     <p>If Oura is missing, open your <a href="../index.html?lang=en#oura-export">Oura ZIP</a> first. Expand <b>Compare with another device</b> and pick your watch from the Health export.</p></li>
    <li><h3>Read the differences</h3>
     <p>Choose the measure and period. A positive <b>B − A</b> means your watch recorded more. Select any point to see the two readings. Save the differences as a private CSV in seconds.</p>
-    <p>Five shared dates give you a median. Use <b>All years</b> to include December and January together. Each stage uses its own set of shared dates.</p></li>
+    <p>Five comparable dates give you a median. Use <b>All years</b> to include December and January together. Each stage uses its own set of dates.</p>
+    <p>A nap can share a date with a night. Check the UTC times on rows marked <b>No overlap</b>. Both durations stay in your CSV, but the difference is blank and the card skips that date. Reopen the original files to check times if you see <b>Date only</b>.</p></li>
   </ol>
  </section>
  <section class="questions">
@@ -323,7 +324,7 @@ SOFTWARE.
    <details><summary>Why are some stages blank?</summary>
     <p>A Health record can say you slept without identifying the stage. If any time asleep has unknown or conflicting stages, that night still counts for total sleep but its stages stay blank. When every second has one stage and none is deep, deep sleep is zero. The viewer keeps Oura light sleep and Apple Core separate.</p></details>
    <details><summary>How often do my Apple Watch and Oura agree within 15 minutes?</summary>
-    <p>In the <a href="../index.html?lang=en#compare-devices">device comparison</a>, choose time asleep or a sleep stage. From five shared dates, <b>Preview my sleep gap card</b> shows the counts within 5, 15 and 30 minutes. Review the numbers before sharing. The PNG omits dates, device names and individual nights.</p></details>
+    <p>In the <a href="../index.html?lang=en#compare-devices">device comparison</a>, choose time asleep or a sleep stage. From five comparable dates, <b>Preview my sleep gap card</b> shows the counts within 5, 15 and 30 minutes. Review the numbers before sharing. The PNG omits dates, device names and individual nights.</p></details>
    <details><summary>Can the median hide a big difference?</summary>
     <p>Yes. If the watch records more on some dates and the ring on others, the median difference can be near zero. The median absolute difference compares the size of the gaps regardless of direction.</p></details>
   </div>

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="max-image-preview:large">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SJsUivJVzu5fB/+/0mZTWUtBA3gHdBwZ/EDdzN+z/aU='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZwiKfpxd0PCI948qpF75BT7DPNrAlsqBoVJK6sXUWPk='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Oura Ring et Garmin, comparer le sommeil nuit par nuit | Oura Dashboard</title>
 <meta name="description" content="Votre montre Garmin compte-t-elle plus de sommeil que votre bague Oura ? Comparez jusqu’à sept nuits ici ou ouvrez les deux exports sur votre appareil.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/oura-et-garmin/">
@@ -537,8 +537,15 @@ const SourceDifferences = (() => {
     };
   }
 
+  // Only original files give us both instants. Never compare local clock labels across time zones.
+  function overlap(day, first, second) {
+    const a = first?.get(day);
+    const b = second?.get(day);
+    return a && b ? a[0] < b[1] && b[0] < a[1] : null;
+  }
+
   // "all" compares both complete histories. A month (0 to 11) always belongs to one year.
-  function compare(first, second, year, month = -1, measure = "sleep") {
+  function compare(first, second, year, month = -1, measure = "sleep", windowsA, windowsB) {
     if (!measures.includes(measure)) throw new Error(INVALID);
     if (year === "all" ? month !== -1 : !Number.isInteger(year) || year < 2000 || year > 2100)
       throw new Error(INVALID);
@@ -552,7 +559,9 @@ const SourceDifferences = (() => {
       .map((day) => {
         const a = left.get(day) ?? null;
         const b = right.get(day) ?? null;
-        return { day, a, b, diff: a === null || b === null ? null : b - a };
+        if (a === null || b === null) return { day, a, b, diff: null };
+        if (overlap(day, windowsA, windowsB) === false) return { day, a, b, diff: null, apart: true };
+        return { day, a, b, diff: b - a };
       });
     const differences = rows.map((row) => row.diff).filter((diff) => diff !== null);
     return {
@@ -582,7 +591,7 @@ const SourceDifferences = (() => {
     return [header, ...lines].join("\n") + "\n";
   }
 
-  return { compare, csv, measures, summarize, withinMinutes };
+  return { compare, csv, measures, summarize, withinMinutes, overlap };
 })();
 (() => {
   const fr = document.documentElement.lang === "fr";

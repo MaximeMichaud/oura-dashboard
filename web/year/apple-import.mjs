@@ -39,7 +39,7 @@ export const AppleImport = (() => {
     );
   }
 
-  function setup({ el, t, openReport, compare, ready, clearNotice, primaryIsRing, primaryDays, format, forSheet }) {
+  function setup({ el, t, openReport, compare, ready, clearNotice, primaryIsRing, primary, format, forSheet }) {
     const dialog = el("apple-dialog");
     const source = el("apple-source");
     const second = el("apple-second");
@@ -118,13 +118,16 @@ export const AppleImport = (() => {
       const selected = collect(Number(source.value));
       const lines = [describeSource(comparing ? "B" : "A", selected)];
       if (comparing || second.value !== "") {
-        const a = comparing ? primaryDays() : new Set(selected.nights.map(night => night.day));
+        const a = comparing ? primary() : selected;
+        const days = comparing ? a.days : new Set(a.nights.map(n => n.day));
         const b = comparing ? selected : collect(Number(second.value));
         if (!comparing) lines.push(describeSource("B", b));
-        const shared = b.nights.filter(night => a.has(night.day)).length;
+        const shared = b.nights.filter(n => days.has(n.day)).length;
+        const apart = b.nights.filter(n => SourceDifferences.overlap(n.day, a.windows, b.windows) === false).length;
         lines.push(shared
           ? t("Shared wake dates", "Dates de réveil communes") + " · " + shared
           : t("No shared wake dates. Check your sources.", "Aucune date de réveil commune. Vérifiez les sources."));
+        if (apart) lines.push(t("No overlap", "Sans chevauchement") + " · " + apart);
       }
       if (unassigned)
         lines.push(t("Rows outside the listed sources", "Lignes sans source proposée") + " · " + unassigned +
@@ -157,7 +160,7 @@ export const AppleImport = (() => {
       const { name, samples, rejected, skipped, report } = options[index];
       if (report) return report;
       const { rows, revisions } = AppleWrites.select(name, samples, rejected);
-      const result = AppleNights.collect(rows, { withFlags: true, withStages: true });
+      const result = AppleNights.collect(rows, { withFlags: true, withStages: true, withWindows: true });
       const summary = {
         ...result,
         source: "apple-health",

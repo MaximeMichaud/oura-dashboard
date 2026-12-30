@@ -1203,6 +1203,7 @@ function openReport(payload, origin = "import", tagZip = null, csv = {}) {
   if (payload.otherEndDates instanceof Map) model.otherEndDates = payload.otherEndDates;
   if (payload.offsetChanges instanceof Map) model.offsetChanges = payload.offsetChanges;
   if (payload.mainSleeps instanceof Map) model.mainSleeps = payload.mainSleeps;
+  if (payload.windows instanceof Map) model.windows = payload.windows;
   if (model.otherEndDates || model.mainSleeps) model.endsOn = linkEndDates(model);
   traces = payload.traces instanceof Map ? payload.traces : null;
   lastStageDate = latestStages;
@@ -1461,7 +1462,7 @@ const offerHealth = AppleImport.setup({
   compare: sources.add,
   ready: () => !model && !busy,
   format: () => fmt,
-  primaryDays: () => model.days,
+  primary: () => model,
   primaryIsRing: () => !!model && !model.manual && (!model.apple || model.device === "ring"),
   clearNotice: () => alertUser(""),
 });

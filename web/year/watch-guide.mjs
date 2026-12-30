@@ -75,8 +75,12 @@ export function watchGuide({ t, viewer, arrow, sharing }) {
       'Choisissez la mesure et la période. Un écart <b>B − A</b> positif indique une durée plus longue sur la montre. Sélectionnez un point pour voir les deux durées. Enregistrez les écarts en secondes dans un CSV privé.',
     )}</p>
     <p>${t(
-      "Five shared dates give you a median. Use <b>All years</b> to include December and January together. Each stage uses its own set of shared dates.",
-      "Cinq dates communes donnent une médiane. Choisissez <b>Toutes les années</b> pour réunir décembre et janvier. Chaque phase a ses propres dates communes.",
+      "Five comparable dates give you a median. Use <b>All years</b> to include December and January together. Each stage uses its own set of dates.",
+      "Cinq dates comparables donnent une médiane. Choisissez <b>Toutes les années</b> pour réunir décembre et janvier. Chaque phase a ses propres dates.",
+    )}</p>
+    <p>${t(
+      "A nap can share a date with a night. Check the UTC times on rows marked <b>No overlap</b>. Both durations stay in your CSV, but the difference is blank and the card skips that date. Reopen the original files to check times if you see <b>Date only</b>.",
+      "Une sieste et une nuit peuvent porter la même date. Vérifiez les heures UTC des lignes <b>Sans chevauchement</b>. Le CSV garde les deux durées, l’écart reste vide et la carte exclut cette date. Si vous voyez <b>Date seule</b>, rouvrez les fichiers d’origine pour vérifier les horaires.",
     )}</p></li>
   </ol>
  </section>
@@ -100,8 +104,8 @@ export function watchGuide({ t, viewer, arrow, sharing }) {
     )}</p></details>
    <details><summary>${t("How often do my Apple Watch and Oura agree within 15 minutes?", "Combien de nuits à 15 minutes près entre ma montre et ma bague ?")}</summary>
     <p>${t(
-      'In the <a href="' + viewer + '#compare-devices">device comparison</a>, choose time asleep or a sleep stage. From five shared dates, <b>Preview my sleep gap card</b> shows the counts within 5, 15 and 30 minutes. Review the numbers before sharing. The PNG omits dates, device names and individual nights.',
-      'Dans le <a href="' + viewer + '#compare-devices">comparateur</a>, choisissez le temps de sommeil ou une phase. Dès cinq dates communes, <b>Voir ma carte des écarts</b> indique combien de nuits concordent à 5, 15 et 30 minutes près. Vérifiez les chiffres avant de partager. Le PNG omet les dates, les noms des appareils et les nuits individuelles.',
+      'In the <a href="' + viewer + '#compare-devices">device comparison</a>, choose time asleep or a sleep stage. From five comparable dates, <b>Preview my sleep gap card</b> shows the counts within 5, 15 and 30 minutes. Review the numbers before sharing. The PNG omits dates, device names and individual nights.',
+      'Dans le <a href="' + viewer + '#compare-devices">comparateur</a>, choisissez le temps de sommeil ou une phase. Dès cinq dates comparables, <b>Voir ma carte des écarts</b> indique combien de nuits concordent à 5, 15 et 30 minutes près. Vérifiez les chiffres avant de partager. Le PNG omet les dates, les noms des appareils et les nuits individuelles.',
     )}</p></details>
    <details><summary>${t("Can the median hide a big difference?", "La médiane peut-elle cacher un grand écart ?")}</summary>
     <p>${t(

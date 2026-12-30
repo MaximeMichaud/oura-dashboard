@@ -47,8 +47,15 @@ export const SourceDifferences = (() => {
     };
   }
 
+  // Only original files give us both instants. Never compare local clock labels across time zones.
+  function overlap(day, first, second) {
+    const a = first?.get(day);
+    const b = second?.get(day);
+    return a && b ? a[0] < b[1] && b[0] < a[1] : null;
+  }
+
   // "all" compares both complete histories. A month (0 to 11) always belongs to one year.
-  function compare(first, second, year, month = -1, measure = "sleep") {
+  function compare(first, second, year, month = -1, measure = "sleep", windowsA, windowsB) {
     if (!measures.includes(measure)) throw new Error(INVALID);
     if (year === "all" ? month !== -1 : !Number.isInteger(year) || year < 2000 || year > 2100)
       throw new Error(INVALID);
@@ -62,7 +69,9 @@ export const SourceDifferences = (() => {
       .map((day) => {
         const a = left.get(day) ?? null;
         const b = right.get(day) ?? null;
-        return { day, a, b, diff: a === null || b === null ? null : b - a };
+        if (a === null || b === null) return { day, a, b, diff: null };
+        if (overlap(day, windowsA, windowsB) === false) return { day, a, b, diff: null, apart: true };
+        return { day, a, b, diff: b - a };
       });
     const differences = rows.map((row) => row.diff).filter((diff) => diff !== null);
     return {
@@ -92,5 +101,5 @@ export const SourceDifferences = (() => {
     return [header, ...lines].join("\n") + "\n";
   }
 
-  return { compare, csv, measures, summarize, withinMinutes };
+  return { compare, csv, measures, summarize, withinMinutes, overlap };
 })();

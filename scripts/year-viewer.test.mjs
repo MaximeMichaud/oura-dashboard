@@ -3521,6 +3521,57 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await fit(1024);
     });
 
+    await t.test("a watch nap cannot stand in for an overnight period from the ring on the same date", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(6000);
+      const sample = (name, day, from, to, zone) =>
+        '<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="' + name +
+        '" value="HKCategoryValueSleepAnalysisAsleepCore" startDate="' + day + " " + from + ":00 " + zone +
+        '" endDate="' + day + " " + to + ":00 " + zone + '"/>';
+      const days = Array.from({ length: 8 }, (_, i) => "2026-12-0" + (i + 1));
+      const data = days.map((day, index) => sample("Oura personal", day, "00:00", "07:00", "-0500") +
+        (index < 5
+          // Same wall-clock times, 14 hours apart. Identical durations do not imply the same night.
+          ? sample("Private watch", day, "00:00", "07:00", "+0900")
+          // The local clock labels do not overlap, but the two UTC intervals do.
+          : sample("Private watch", day, "14:00", "21:05", "+0900"))).join("");
+      const xml = { name: "private.xml", mimeType: "application/xml", buffer: Buffer.from("<HealthData>" + data + "</HealthData>") };
+      try {
+        await tab.setViewportSize({ width: 320, height: 660 });
+        for (const health of [true, false]) {
+          await tab.goto(viewer.href + "?lang=en&start=" + Number(health));
+          if (health) await tab.click("#apple-start");
+          else {
+            const csv = ["day;type;total_sleep_duration;bedtime_start;bedtime_end",
+              ...days.map(d => d + ";long_sleep;25200;" + d + "T00:00:00-05:00;" + d + "T07:00:00-05:00")];
+            await tab.locator("#picker").setInputFiles({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(csv.join("\n")) });
+            await tab.click("#source-title");
+            await tab.click("#source-add");
+          }
+          await tab.locator("#apple-file").setInputFiles(xml);
+          await tab.selectOption(health ? "#apple-second" : "#apple-source", "1");
+          assert.match(await tab.innerText("#apple-dates"), /No overlap · 5/);
+          await tab.click("#apple-show");
+          await tab.waitForSelector("#source-rows tr");
+          assert.match(await tab.innerText("#source-check"), /No overlap · 5/);
+          assert.equal(await tab.locator("#source-stats b").count(), 3);
+          assert.ok(await tab.isHidden("#source-card"));
+          const first = await tab.locator("#source-rows tr").first().innerText();
+          assert.match(first, /05:00.*12:00.*15:00.*22:00.*No overlap/s);
+          assert.match(await tab.innerText("#source-counts"), /Compared dates · 3/);
+          assert.equal(await tab.locator("#source-plot canvas").getAttribute("aria-valuemax"), "3");
+          assert.ok(await tab.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+          const csv = (await getDownload(tab, "#source-download", root)).bytes.toString();
+          assert.ok(csv.endsWith(days.map((day, i) => day + (i < 5 ? ",25200,25200,\n" : ",25200,25500,300\n")).join("")));
+          await tab.click("#source-remove");
+          assert.equal(await tab.textContent("#source-check"), "");
+          assert.equal(await tab.textContent("#source-rows"), "");
+        }
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("two Health sources stay separate across the clock change and private save", async () => {
       await page.goto(viewer.href);
       await page.click("#apple-start");

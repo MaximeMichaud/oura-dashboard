@@ -183,3 +183,35 @@ test("stage comparisons use their own matched dates and keep measured zeros", ()
   for (const deep of [NaN, -1, "0", 27001])
     assert.throws(() => differences.compare([{ ...a[0], deep }], b, 2027, -1, "deep"));
 });
+
+test("matching dates do not pair a night with a separate nap, even for equal durations and zero deep sleep", () => {
+  const a = january(25200, 25200, 25200, 25200, 25200, 25200).map(row => ({ ...row, deep: 0 }));
+  const b = a.map(row => ({ ...row, sleep: row.day.endsWith("6") ? 25200 : 25500, deep: 1200 }));
+  const early = new Map(a.map(({ day }) => [day, [Date.parse(day) / 1000, Date.parse(day) / 1000 + 25200]]));
+  const later = new Map(early);
+  const at = i => early.get(a[i].day)[1];
+  later.set(a[3].day, [at(3) - 1, at(3) + 25499]); // One second in common.
+  later.set(a[4].day, [at(4), at(4) + 25500]); // Touching is not overlapping.
+  later.set(a[5].day, [at(5) + 1, at(5) + 25201]);
+  for (const measure of ["sleep", "deep"]) {
+    const result = differences.compare(a, b, 2025, 0, measure, early, later);
+    const diff = measure === "sleep" ? 300 : 1200;
+    assert.deepEqual(result.rows.map(row => row.diff), [diff, diff, diff, diff, null, null]);
+    assert.equal(result.paired, 4);
+    assert.equal(result.onlyA + result.onlyB + result.neither, 0);
+    assert.equal(result.median, null);
+    assert.equal(result.absolute, null);
+    assert.equal(differences.withinMinutes(result).at(-1).count, 4);
+    assert.equal(differences.csv(result).trim().split("\n").at(-1),
+      "2025-01-06," + (measure === "sleep" ? "25200,25200," : "0,1200,"));
+    assert.deepEqual(differences.compare(b, a, "all", -1, measure, later, early).rows.map(r => r.diff),
+      [-diff, -diff, -diff, -diff, null, null]);
+  }
+  // A date-only file has no evidence of a mismatch. Never infer one from clock labels.
+  const partial = new Map(early);
+  partial.delete(a[5].day);
+  const saved = differences.compare(a, b, 2025, -1, "sleep", partial, later);
+  assert.equal(saved.paired, 5);
+  assert.equal(saved.median, 300);
+  assert.equal(differences.compare(a, b, 2025, -1, "sleep", undefined, later).paired, 6);
+});
