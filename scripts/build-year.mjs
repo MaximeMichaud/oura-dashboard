@@ -95,7 +95,7 @@ function inlineModule(source) {
   const preserve = /\/\*|copyright|license|@preserve|SPDX-|©/i.test(part);
   return lines.map((line, i) => {
     if (i >= first && i <= last) return line;
-    if (!preserve && /^ +\/\/ /.test(line)) return "";
+    if (!preserve && /^ *\/\/ /.test(line)) return "";
     return line.replace(/^ +/, "");
   }).join("\n");
 }
