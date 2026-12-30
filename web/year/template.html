@@ -1051,7 +1051,7 @@
  <h2 id="tag-title" tabindex="-1" autofocus data-fr="Marquer des nuits par tag">Mark nights by tag</h2>
  <p class="hint" id="tag-span"></p>
  <section id="tag-start">
-  <p id="tag-standalone" data-fr="Bêta · Choisissez votre ZIP Oura ou vos CSV de tags. Retrouvez les dates de début d’un tag, même sans relevé de sommeil. Seuls les fichiers de tags sont lus, ici sur votre appareil.">Beta · Choose your Oura ZIP or tag CSV files. Find the start dates of a tag, even without sleep records. Only the tag files are read, here on your device.</p>
+  <p id="tag-standalone" data-fr="Bêta · Choisissez votre ZIP Oura ou vos CSV de tags. Partez d’un tag ou d’une date, même sans relevé de sommeil. Seuls les fichiers de tags sont lus, ici sur votre appareil.">Beta · Choose your Oura ZIP or tag CSV files. Start with a tag or a date, even without sleep records. Only the tag files are read, here on your device.</p>
   <p id="tag-intro" data-fr="Choisissez le ZIP Oura de la personne du bilan. L’outil lit uniquement les fichiers de tags sur cet appareil.">Choose the Oura ZIP for the person in this report. This tool reads only the tag files on this device.</p>
   <button id="tag-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="tag-choose" data-fr="Choisir le ZIP ou les CSV">Choose ZIP or CSV files</button>
@@ -1072,6 +1072,19 @@
   </div>
   <label><span data-fr="Tag et nombre de dates">Tag and number of dates</span><select id="tag-name" autocomplete="off"></select></label>
   <p id="tag-selected" dir="auto"></p>
+  <details id="tag-lookup">
+   <summary data-fr="Quels tags ont commencé ce jour-là ?">Which tags started on this date?</summary>
+   <p class="hint" id="tag-basis"></p>
+   <label><span data-fr="Date de début">Start date</span>
+    <input type="date" id="tag-day" min="2000-01-01" max="2100-12-31" autocomplete="off" required>
+   </label>
+   <div class="tag-actions">
+    <button id="tag-earlier" class="simple" data-fr="Jour précédent">Previous day</button>
+    <button id="tag-later" class="simple" data-fr="Jour suivant">Next day</button>
+   </div>
+   <p class="hint" id="tag-found" role="status"></p>
+   <div id="tag-hits" class="tag-actions"></div>
+  </details>
   <details id="tag-history" hidden>
    <summary data-fr="Dates de début par mois">Start dates by month</summary>
    <p class="hint" data-fr="Tout l’historique choisi, même sans nuit enregistrée. Un trait clair par jour avec ce tag. Les mois sans ce tag sont masqués.">The whole selected history, even without sleep records. One bright mark per day with this tag. Months without it are hidden.</p>

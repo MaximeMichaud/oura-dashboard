@@ -162,7 +162,7 @@
 #tag-dialog p:empty { display: none; }
 #tag-dialog label { display: grid; gap: 6px; font-size: .94rem; margin-top: 14px; }
 #tag-dialog #tag-window { grid-template-columns: auto 1fr; align-items: center; min-height: 44px; }
-#tag-dialog select, #tag-filter {
+#tag-dialog select, #tag-filter, #tag-day {
   min-width: 0;
   max-width: 100%;
   width: 100%;
@@ -178,9 +178,10 @@
 #tag-dialog .simple { color: var(--mint); }
 #tag-dialog .simple:disabled { color: var(--muted); }
 #tag-dialog #tag-message { color: #ffda9a; white-space: pre-line; }
-#tag-history { margin: 14px 0; }
+#tag-lookup, #tag-history { margin: 14px 0; }
+#tag-hits button { max-width: 100%; text-align: start; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: .2em; }
 #tag-history .secondary { flex: 1 1 auto; padding-inline: .6em; text-wrap: balance; }
-#tag-history summary { color: var(--mint); padding-block: 10px; }
+#tag-lookup summary, #tag-history summary { color: var(--mint); padding-block: 10px; }
 #tag-total { color: var(--mint); margin: 8px 0 18px; font-weight: 600; }
 #tag-months { margin: 0 0 14px; }
 .tag-days { display: grid; grid-template-columns: repeat(31, 1fr); gap: 2px; margin: 8px 0 4px; align-items: center; }

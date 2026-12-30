@@ -25,6 +25,86 @@ const one = (name, body) => ({ name, mimeType: "text/csv", buffer: Buffer.from(b
 const privateText = /PRIVATE|HIDDEN|tag_generic_(tea|walk)/;
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " looks up every tag on a date, including the day before a selected Oura night", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      offline: true, timezoneId: "Pacific/Kiritimati", viewport: { width: 320, height: 630 },
+    });
+    page.setDefaultTimeout(6000);
+    const tag = id => page.locator("#tag-" + id);
+    const history = [
+      "id;start_day;tag_type_code;custom_name;end_day;comment",
+      "one;2024-02-29;custom;<PRIVATE NAME>;2024-03-02;HIDDEN",
+      "two;2024-02-29;custom;<PRIVATE NAME>;;",
+      "three;2024-02-29;tag_generic_walk;;;",
+      "four;2024-03-01;custom;Tea  break;;",
+      "five;2026-12-31;custom;<PRIVATE NAME>;;",
+      "six;2027-01-01;tag_generic_tea;;;",
+      ...ids.map(i => "e" + i + ";2025-06-19;custom;PRIVATE " + i + ";;"),
+    ].join("\n");
+    const zip = ouraZip({
+      "enhancedtag.csv": history, "sleepmodel.csv": "day;type;total_sleep_duration\n2024-03-01;long_sleep;21121",
+    });
+    const lookup = tag("lookup").locator("summary"), hits = tag("hits").locator("button");
+    await page.goto(viewer.href.split("#")[0]);
+    await page.check("#reuse-zip");
+    await page.setInputFiles("#picker", zip);
+    await page.waitForSelector("#clear");
+    await page.click("#tools");
+    await page.click('#tools-list [data-tool="tags"]');
+    await tag("reuse").click();
+    await tag("name").waitFor();
+    assert.equal(await hits.count(), 0);
+    await tag("filter").fill("no match");
+    await page.keyboard.press("Tab");
+    assert.ok(await lookup.evaluate(el => el === document.activeElement));
+    await page.keyboard.press("Enter");
+    await tag("day").waitFor();
+    await page.waitForFunction(() => document.getElementById("tag-day").value === "2024-03-01");
+    assert.deepEqual(await hits.allTextContents(), ["Custom · Tea␣␣break"]);
+    await tag("earlier").press("Enter");
+    assert.equal(await tag("day").inputValue(), "2024-02-29");
+    assert.deepEqual((await hits.allTextContents()).sort(), ["Custom · <PRIVATE NAME>", "tag_generic_walk"]);
+    assert.equal(await tag("hits").locator("img").count(), 0);
+    assert.doesNotMatch(await tag("settings").innerText(), /HIDDEN/);
+    await hits.filter({ hasText: "PRIVATE NAME" }).click();
+    assert.equal(await tag("filter").inputValue(), "");
+    assert.equal(await tag("year").inputValue(), "2024");
+    assert.equal(await tag("total").innerText(), "2024 · 1 day");
+    assert.equal(await tag("selected").textContent(), "<PRIVATE NAME>");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "tag-name");
+    await lookup.click();
+    await tag("day").fill("2026-12-31");
+    await tag("later").click();
+    assert.equal(await tag("day").inputValue(), "2027-01-01");
+    assert.deepEqual(await hits.allTextContents(), ["tag_generic_tea"]);
+    await tag("later").click();
+    assert.equal(await hits.count(), 0);
+    assert.match(await tag("found").textContent(), /No tag/);
+    await tag("day").fill("");
+    assert.equal(await tag("earlier").isDisabled(), true);
+    assert.equal(await tag("later").isDisabled(), true);
+    await tag("day").fill("2025-06-19");
+    assert.equal(await hits.count(), ids.length);
+    assert.ok(await tag("dialog").evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.getElementById("tag-name").options.length);
+    assert.equal(await tag("day").inputValue(), "");
+    assert.equal(await hits.count(), 0);
+    assert.doesNotMatch(await tag("dialog").textContent(), privateText);
+    assert.equal(await page.inputValue("#date"), "2024-03-01");
+    assert.doesNotMatch(page.url(), /2024|2025|2026|2027|PRIVATE/);
+
+    await page.goto(viewer.href.split("?")[0] + "?lang=fr#tag-dates");
+    await tag("picker").setInputFiles(one("tag.csv", 'day,tags\n2026-02-12,"[""tag_generic_walk""]"'));
+    await lookup.click();
+    await hits.first().waitFor();
+    assert.equal(await tag("day").inputValue(), "2026-02-12");
+    assert.deepEqual(await hits.allTextContents(), ["tag_generic_walk"]);
+    assert.doesNotMatch(await tag("settings").innerText(), /PRIVATE NAME|2024-02-29/);
+  });
+
   test(engine + " compares one tag at a time without adding to or replacing earlier marks", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

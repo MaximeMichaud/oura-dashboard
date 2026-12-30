@@ -1091,6 +1091,13 @@ de plusieurs espaces de suite dans un nom. Vérifiez les dates si deux noms se r
 pour ce tag s’affiche en premier. Chaque ligne part du 1er du mois. Un trait clair indique une date de début, même si plusieurs événements ont
 commencé ce jour-là. Les numéros sous la ligne donnent les jours correspondants.
 
+Pour partir d’une date, ouvrez **Quels tags ont commencé ce jour-là ?** Le lecteur
+propose la nuit sélectionnée dans le bilan Oura ou la date du dernier tag si vous
+avez ouvert les fichiers de tags seuls. **Jour précédent** permet de vérifier la veille
+du réveil. Seule la date de début compte, même si un tag dure plusieurs jours.
+Choisissez un résultat pour voir le calendrier de ce tag pour l’année recherchée.
+Ce choix efface le filtre par nom et laisse le bilan et les nuits marquées intacts.
+
 Sous le calendrier, **Télécharger le CSV** enregistre l’année choisie. Si ce tag couvre plusieurs
 années, **CSV · Toutes les années** enregistre toute la liste. Chaque ligne de `oura-tag-dates.csv`
 donne une date de début (`start_day`) au format `AAAA-MM-JJ`. Une marche du 31 décembre reste au

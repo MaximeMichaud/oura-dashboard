@@ -15,8 +15,8 @@ export function tagGuide({ t, viewer, arrow, sharing }) {
   <p class="eyebrow">${t("Oura Ring · Tag history", "Oura Ring · Historique des tags")}</p>
   <h1>${t("When did I use <em>this tag?</em>", "Quand ai-je utilisé <em>ce tag ?</em>")}</h1>
   <p class="lead">${t(
-    "Choose a tag from your Oura ZIP. See the dates by month or download a CSV. Two walks on the same day count once. You don’t need sleep records.",
-    "Choisissez un tag dans votre ZIP Oura. Consultez les dates par mois ou téléchargez un CSV. Deux marches le même jour comptent une fois. Aucun relevé de sommeil n’est nécessaire.",
+    "Pick a tag to see its dates by month or download a CSV. Or choose a date to see which tags started that day. All you need is your Oura ZIP or tag files.",
+    "Choisissez un tag pour voir ses dates par mois ou télécharger un CSV. Vous pouvez aussi choisir un jour pour retrouver les tags qui ont commencé ce jour-là. Votre ZIP Oura ou vos fichiers de tags suffisent.",
   )}</p>
   <a id="convert" href="${viewer}#tag-dates">${t("Find my tag dates", "Retrouver mes dates")} ${arrow}</a>
   <p class="note">${t("Beta · Your browser reads the file on your device.", "Bêta · Le navigateur lit le fichier sur votre appareil.")}</p>

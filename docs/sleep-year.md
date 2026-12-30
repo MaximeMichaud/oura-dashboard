@@ -1017,6 +1017,13 @@ first of the month.
 A bright mark means an event started on that date, even if you used the tag several times
 that day. The numbers below the row list those days.
 
+To start with a date, open **Which tags started on this date?** The viewer starts on
+the night selected in your Oura report, or the latest tag date if you opened the tag
+files alone. Use **Previous day** to check the evening before a wake date. Only the
+start date counts, even for a tag that lasts several days. Pick a result to see that
+tag’s calendar for the year you looked up. This clears the name filter and leaves
+your report and marked nights unchanged.
+
 Below the calendar, **Download CSV** saves the selected year. If your tag spans more
 than one year, **CSV · All years** saves the whole list. Each row of `oura-tag-dates.csv`
 has a single `start_day` in `YYYY-MM-DD` format. The dates never shift to match a sleep

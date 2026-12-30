@@ -1,12 +1,12 @@
 // Read a single history, on its own or from the marking calendar. Only dates
 // cross back to the report, after the user chooses how to align them.
-export const tagPicker = ({ el, node, put, t, download, format, address }) => {
+export const tagPicker = ({ el, node, put, t, download, format, address, reportDay }) => {
   const reader = makeTagDates(OuraRecords);
   const get = key => el("tag-" + key);
   const set = (key, text) => put("tag-" + key, text);
   const box = get("dialog"), input = get("picker"), name = get("name"), when = get("when");
   const size = 8;
-  const filter = get("filter");
+  const filter = get("filter"), lookup = get("lookup"), day = get("day");
   const refresh = publicLinks({
     copy: get("copy"), share: get("share"), status: get("status"), address,
     copied: () => t("Link to the empty tool copied.", "Lien de l’outil vide copié."),
@@ -55,7 +55,7 @@ export const tagPicker = ({ el, node, put, t, download, format, address }) => {
       months.append(heading, list);
     }
   }
-  function historyFor(tag) {
+  function historyFor(tag, selectedYear) {
     history.hidden = !tag;
     year.replaceChildren();
     months.replaceChildren();
@@ -70,6 +70,7 @@ export const tagPicker = ({ el, node, put, t, download, format, address }) => {
     if (!comparison) history.open = true;
     const years = new Set(tag.dates.map(day => day.slice(0, 4)));
     for (const y of [...years].reverse()) year.add(new Option(y, y));
+    if (years.has(selectedYear)) year.value = selectedYear;
     year.disabled = years.size === 1;
     if (years.size > 1) {
       set("all", t("CSV · All years", "CSV · Toutes les années") + " · " + dayCount(tag.dates.length).replace(" ", "\u00a0"));
@@ -84,7 +85,11 @@ export const tagPicker = ({ el, node, put, t, download, format, address }) => {
     refresh();
     historyFor(null);
     name.replaceChildren();
-    filter.value = when.value = input.value = "";
+    filter.value = when.value = input.value = day.value = "";
+    lookup.open = false;
+    set("basis", "");
+    set("found", "");
+    get("hits").replaceChildren();
     get("length").value = "1";
     get("overlap").hidden = true;
     get("whole").checked = get("compare").open = false;
@@ -194,6 +199,45 @@ export const tagPicker = ({ el, node, put, t, download, format, address }) => {
     get("preview").hidden = false;
   }
 
+  function tagLabel(tag) {
+    // Native selects can collapse spaces. Keep the original name for the preview.
+    const visible = tag.name.replace(/\s{2,}/gu, run => "␣".repeat(run.length));
+    return tag.custom ? t("Custom · ", "Personnel · ") + visible : visible;
+  }
+
+  function findDay() {
+    const hits = get("hits");
+    hits.replaceChildren();
+    set("found", "");
+    if (!lookup.open || !tags || comparison) return;
+    const date = day.value;
+    const valid = day.validity.valid && OuraRecords.isoDay(date);
+    get("earlier").disabled = !valid || date === day.min;
+    get("later").disabled = !valid || date === day.max;
+    if (!valid) return set("found", t("Enter a full date.", "Saisissez une date complète."));
+    tags.forEach((tag, index) => {
+      if (!tag.dates.includes(date)) return;
+      const button = node("button", tagLabel(tag));
+      button.className = "simple";
+      button.dir = "auto";
+      button.onclick = () => {
+        filter.value = "";
+        filterTags();
+        name.value = String(index);
+        historyFor(tag, date.slice(0, 4));
+        show();
+        lookup.open = false;
+        name.focus();
+      };
+      hits.append(button);
+    });
+    const n = hits.childElementCount;
+    set("found", format().date(date, true) + " · " + (n
+      ? n + t(n === 1 ? " tag. Choose it to see all its dates." : " tags. Choose one to see all its dates.",
+        n === 1 ? " tag. Sélectionnez-le pour voir ses dates." : " tags. Choisissez-en un pour voir ses dates.")
+      : t("No tag starts on this date in this file.", "Aucun tag ne commence ce jour dans ce fichier.")));
+  }
+
   // Do not pass private labels to the public tools index.
   const fold = text => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
     .replaceAll("œ", "oe").replaceAll("æ", "ae").replace(/[’‘]/gu, "'");
@@ -204,10 +248,7 @@ export const tagPicker = ({ el, node, put, t, download, format, address }) => {
     tags.forEach((tag, i) => {
       const text = fold(tag.name);
       if (!query.every(part => text.includes(part))) return;
-      // Native selects can collapse spaces. Keep the original name for the preview.
-      const visible = tag.name.replace(/\s{2,}/gu, run => "␣".repeat(run.length));
-      const label = tag.custom ? t("Custom · ", "Personnel · ") + visible : visible;
-      options.push(new Option(label + " (" + tag.dates.length + ")", String(i)));
+      options.push(new Option(tagLabel(tag) + " (" + tag.dates.length + ")", String(i)));
     });
     const count = options.length - 1;
     name.replaceChildren(...options);
@@ -273,6 +314,7 @@ export const tagPicker = ({ el, node, put, t, download, format, address }) => {
   function open(report = null) {
     reset();
     comparison = report;
+    lookup.hidden = !!report;
     get("align").hidden = !report;
     get("standalone").hidden = !!report;
     get("intro").hidden = !report;
@@ -300,11 +342,27 @@ export const tagPicker = ({ el, node, put, t, download, format, address }) => {
     });
     listen("legacy", "click", () => choose("tag.csv"));
     listen("enhanced", "click", () => choose("enhancedtag.csv"));
+    listen("lookup", "toggle", () => {
+      if (lookup.open && tags && !comparison && !get("basis").textContent) {
+        const selected = OuraRecords.isoDay(reportDay());
+        day.value = selected || tags.map(tag => tag.dates.at(-1)).sort().at(-1);
+        set("basis", (selected ? t("Night in the report", "Nuit du bilan") : t("Last tag in the file", "Dernier tag du fichier")) +
+          " · " + format().date(day.value, true));
+      }
+      findDay();
+    });
+    listen("day", "input", findDay);
+    for (const [id, step] of [["earlier", -1], ["later", 1]]) listen(id, "click", () => {
+      if (!day.validity.valid) return;
+      day.valueAsNumber += step * 86400000;
+      findDay();
+    });
     listen("filter", "input", filterTags);
     listen("filter", "keydown", event => {
       if (event.key === "Enter" && !event.isComposing && !name.disabled) name.focus();
     });
     listen("name", "change", () => {
+      lookup.open = false;
       historyFor(tags[name.value]);
       show();
     });
