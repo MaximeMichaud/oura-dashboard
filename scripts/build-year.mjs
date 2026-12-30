@@ -91,7 +91,8 @@ function inlineModule(source) {
   // in the distributed copy only, leaving notices and block comments intact.
   const code = /\/\*|copyright|license|@preserve|SPDX-|©/i.test(part)
     ? part : part.replace(/^ +\/\/ [^\r\n\u2028\u2029]*/gm, "");
-  return code.replace(/^(?:  )+/gm, (spaces) => " ".repeat(spaces.length / 2));
+  // Skip the outer wrapper level in this copy. Keep deeper blocks indented.
+  return code.replace(/^(?:  )+/gm, spaces => " ".repeat(spaces.length / 2 - 1));
 }
 const script =
   '\n(() => {\n"use strict";\n' +
@@ -101,15 +102,17 @@ new Script(script, { filename: "year.js" });
 if (/<\/script/i.test(script)) throw new Error("A script contains an HTML closing tag.");
 const digest = createHash("sha256").update(script).digest("base64");
 const styles = (await Promise.all(["style.css", "tools.css", "sleep-log.css", "trace.css", "stage-map.css", "periods.css", "calendar.css", "sleep-clock.css", "totals.css", "day-sheet.css", "step-totals.css", "crowns.css", "pulse.css", "coverage.css", "trends.css"].map(source))).join("\n");
+// Preserve selectors, line numbers and whitespace in continued CSS strings.
+const inlineStyles = styles.includes("\\\n") ? styles : styles.replace(/^ +/gm, "");
 const html = withNotice(await source("template.html"))
   .replace("__DIGEST__", digest)
-  .replace(/<style>\s*\/\*__STYLES__\*\/\s*<\/style>/, () => "<style>\n" + styles + "</style>")
+  .replace(/<style>\s*\/\*__STYLES__\*\/\s*<\/style>/, () => "<style>\n" + inlineStyles + "</style>")
   .replace(/<script>\s*\/\*__SCRIPT__\*\/\s*<\/script>/, () => "<script>" + script + "</script>");
 if (
   html.split("<!--OURA_YEAR_DATA-->").length !== 2 ||
   /<template\s+id="oura-year-data">/.test(html.split("<script>")[0]) ||
   !html.includes("sha256-" + digest) ||
-  !html.includes(styles) ||
+  !html.includes(inlineStyles) ||
   !html.includes(script)
 )
   throw new Error("Check the sleep year template placeholders.");
