@@ -93,6 +93,15 @@ for (const [lang, path] of Object.entries(paths)) {
         await page.setViewportSize({ width, height: 700 });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
+      const week = page.locator('.lead a[href$="#compare-devices"]');
+      assert.ok(await week.evaluate(a => a.compareDocumentPosition(document.querySelector("#sleep-ring")) &
+        Node.DOCUMENT_POSITION_FOLLOWING));
+      await week.press("Enter");
+      await page.waitForSelector("#start-source");
+      assert.equal(page.url(), new URL("index.html?lang=" + lang + "#compare-devices", home).href);
+      assert.equal(await page.evaluate(() => document.activeElement.id), "quick-start");
+      await page.goBack();
+      await blank();
       await page.fill("#deep-ring", "53 min");
       await page.click("#convert");
       await page.waitForSelector("#apple-dialog[open]");

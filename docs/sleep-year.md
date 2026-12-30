@@ -582,6 +582,8 @@ CDA summary. If Health has only time in bed, use the Oura export instead.
 **How far apart are your ring and watch on nights you wore both?**
 [Compare the same nights](https://maximemichaud.github.io/oura-dashboard/#compare-devices).
 Open the Oura ZIP or CSV, or choose **Enter a night** to type the ring's readings.
+If you already entered your nights on the home page, choose **Compare with my watch**
+in the report. The nights you typed are still there.
 Your report is A. Under **Compare with another device**, add your watch as B.
 Check the [date used by Oura](#which-day-does-oura-use) if you sleep during the day or travel.
 

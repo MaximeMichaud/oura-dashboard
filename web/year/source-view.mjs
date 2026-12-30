@@ -344,9 +344,10 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
     fmt = format;
     panel.hidden = !primary || primary.demo;
     el("source-result").hidden = el("save-primary").hidden = !second;
-    el("source-jump").hidden = panel.hidden || (!second && !requested());
+    el("source-jump").hidden = panel.hidden || (!second && !requested() && !primary.manual);
     put("source-jump-label", second
       ? t("See differences between both sources", "Voir les écarts entre les deux sources")
+      : primary?.manual ? t("Compare with my watch", "Comparer avec ma montre")
       : t("Add another device", "Ajouter un autre appareil"));
     el("source-intro").hidden = !!second;
     el("source-transient").hidden = !entered();

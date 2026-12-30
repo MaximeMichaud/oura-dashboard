@@ -133,7 +133,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           for (const scale of [100, 130, 200]) {
             await page.evaluate(size => { document.documentElement.style.fontSize = size + "%"; }, scale);
             const ids = ["instructions", "quick-start"];
-            if (scale === 100) ids.push("choose");
+            if (scale === 100) {
+              ids.push("choose");
+              const watch = await page.locator('#start-year a[href="#compare-devices"]').boundingBox();
+              assert.ok(watch.y > 0 && watch.y + watch.height <= height && watch.height >= 43.999);
+            }
             for (const id of ids) {
               const box = await page.locator("#" + id).boundingBox();
               // Firefox can return 43.999985 for a 44 CSS pixel button.

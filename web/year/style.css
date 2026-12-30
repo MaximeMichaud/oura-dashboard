@@ -239,7 +239,16 @@ footer svg {
 #choose {
   scroll-margin-block: 12px;
 }
+#start-year .lead:has(a) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  font-size: 1rem;
+}
 #start-year .lead a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--mint);
   text-decoration: underline;
   text-underline-offset: 0.18em;

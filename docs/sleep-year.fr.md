@@ -622,6 +622,8 @@ Si Santé indique uniquement le temps au lit, utilisez votre export Oura.
 **Votre bague et votre montre mesurent-elles la même durée de sommeil les nuits où vous portez les deux ?**
 [Comparez les mêmes nuits](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-devices).
 Ouvrez le ZIP ou le CSV d’Oura, ou choisissez **Saisir une nuit** pour recopier les durées de la bague.
+Si vous avez déjà saisi vos nuits depuis l’accueil, choisissez **Comparer avec ma montre**
+dans le bilan. Vos nuits sont déjà remplies.
 Ce bilan est la source A. Sous **Comparer avec un autre appareil**, ajoutez la montre comme source B.
 Si vous dormez le jour ou voyagez, vérifiez la [date utilisée par Oura](#la-date-de-sommeil-oura).
 

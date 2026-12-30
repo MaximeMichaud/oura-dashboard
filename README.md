@@ -5,7 +5,8 @@ or Apple Health export. No upload, installation or API key.
 
 **[Open your sleep year](https://maximemichaud.github.io/oura-dashboard/)** · [Get your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#oura-export) · [Apple Health](https://maximemichaud.github.io/oura-dashboard/#apple-health) · [Self-host with Docker](#keep-your-history-on-your-server) · [Français](docs/sleep-year.fr.md)
 
-No ZIP? [Check one night against your sleep goal](https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/) or [enter nights by hand](https://maximemichaud.github.io/oura-dashboard/#enter-nights).
+No ZIP? [Compare Oura with your watch](https://maximemichaud.github.io/oura-dashboard/#compare-devices) for one night or a week by hand.
+You can also [check your sleep goal](https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/) or [enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights).
 
 <a href="https://maximemichaud.github.io/oura-dashboard/">
   <picture>

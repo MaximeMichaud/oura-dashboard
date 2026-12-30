@@ -1803,12 +1803,43 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("one night by hand offers a watch comparison without another file", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(4200);
+      try {
+        await tab.setViewportSize({ width: 320, height: 568 });
+        await tab.goto(viewer.href + "?lang=en#enter-nights");
+        const first = tab.locator("#quick-rows input").first();
+        await first.fill("7:05");
+        await tab.click("#quick-view");
+        const link = tab.locator("#source-jump");
+        assert.ok(await link.isVisible());
+        assert.match(await link.innerText(), /watch/);
+        await link.press("Enter");
+        await tab.click("#source-enter");
+        assert.equal(await first.inputValue(), "");
+        await first.fill("7:20");
+        await tab.click("#quick-view");
+        assert.equal(await tab.innerText("#source-stats b"), "+15 min");
+        const gap = await tab.locator("#source-stats b").boundingBox();
+        assert.ok(gap.y >= 0 && gap.y + gap.height <= 568);
+        assert.equal(new URL(tab.url()).hash, "#enter-nights");
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("two handwritten sources stay independent without either export", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(5000);
       try {
         await tab.clock.setFixedTime(new Date("2026-12-30T13:00:00Z"));
-        await tab.goto(viewer.href + "?lang=fr#compare-devices");
+        await tab.goto(viewer.href + "?lang=fr");
+        const link = tab.locator('#start-year a[href="#compare-devices"]');
+        assert.ok(await link.isVisible());
+        await link.press("Enter");
+        await tab.waitForSelector("#start-source");
+        assert.equal(await tab.evaluate(() => document.activeElement.id), "quick-start");
         const boxes = tab.locator("#quick-rows input");
         const write = async value => {
           await boxes.first().fill(value);

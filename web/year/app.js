@@ -2345,7 +2345,7 @@ function showGuide() {
     alertUser("");
     showStart(mode);
     window.scrollTo(0, 0);
-    const button = el("choose");
+    const button = el(mode === "source" ? "quick-start" : "choose");
     button.focus({ preventScroll: true });
     button.scrollIntoView({ block: "nearest" });
   }

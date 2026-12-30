@@ -28,8 +28,8 @@ export function watchGuide({ t, viewer, arrow, sharing }) {
    <p class="eyebrow">${t("Oura Ring vs Apple Watch", "Oura Ring et Apple Watch")}</p>
    <h1>${t("Two devices,", "Deux appareils,")} <em>${t("same numbers?", "mêmes chiffres ?")}</em></h1>
    <p class="lead">${t(
-     "Compare one night here, or open your Apple Health export to see how often your ring and watch agree on time asleep, deep sleep and REM.",
-     "Comparez une nuit ici ou ouvrez votre export Santé pour voir quand vos appareils s’accordent sur le sommeil total, profond et paradoxal.",
+     'Compare one night here or <a href="' + viewer + '#compare-devices">enter a week by hand</a> to compare time asleep. For deep and REM sleep across nights, open your Health export.',
+     'Comparez une nuit ici ou <a href="' + viewer + '#compare-devices">saisissez une semaine</a> pour comparer le temps de sommeil. Pour suivre aussi le sommeil profond et paradoxal, ouvrez votre export Santé.',
    )}</p>
    <a id="convert" href="${viewer}#apple-health">${t("Open Apple Health export", "Ouvrir un export Santé")} ${arrow}</a>
    <p class="note">${t("Your file stays on this device. No installation or API key.", "Le fichier reste sur cet appareil. Aucune installation ni clé API.")}</p>
