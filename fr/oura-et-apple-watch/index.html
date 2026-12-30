@@ -310,7 +310,8 @@ SOFTWARE.
     <p>Si Oura manque, ouvrez d’abord votre <a href="../../index.html?lang=fr#oura-export">ZIP Oura</a>. Dépliez <b>Comparer avec un autre appareil</b> et choisissez votre montre dans l’export Santé.</p></li>
    <li><h3>Lire les écarts</h3>
     <p>Choisissez la mesure et la période. Un écart <b>B − A</b> positif indique une durée plus longue sur la montre. Sélectionnez un point pour voir les deux durées. Enregistrez les écarts en secondes dans un CSV privé.</p>
-    <p>Cinq dates communes donnent une médiane. Choisissez <b>Toutes les années</b> pour réunir décembre et janvier. Chaque phase a ses propres dates communes.</p></li>
+    <p>Cinq dates comparables donnent une médiane. Choisissez <b>Toutes les années</b> pour réunir décembre et janvier. Chaque phase a ses propres dates.</p>
+    <p>Une sieste et une nuit peuvent porter la même date. Vérifiez les heures UTC des lignes <b>Sans chevauchement</b>. Le CSV garde les deux durées, l’écart reste vide et la carte exclut cette date. Si vous voyez <b>Date seule</b>, rouvrez les fichiers d’origine pour vérifier les horaires.</p></li>
   </ol>
  </section>
  <section class="questions">
@@ -323,7 +324,7 @@ SOFTWARE.
    <details><summary>Pourquoi certaines phases restent-elles vides ?</summary>
     <p>Santé peut indiquer du sommeil sans en préciser la phase. Si des phases manquent ou se contredisent, le sommeil total reste disponible et les phases restent vides. Si chaque seconde a une phase et qu’aucune n’est profonde, le sommeil profond est nul. Le lecteur distingue le sommeil léger d’Oura du sommeil lent ou fondamental d’Apple.</p></details>
    <details><summary>Combien de nuits à 15 minutes près entre ma montre et ma bague ?</summary>
-    <p>Dans le <a href="../../index.html?lang=fr#compare-devices">comparateur</a>, choisissez le temps de sommeil ou une phase. Dès cinq dates communes, <b>Voir ma carte des écarts</b> indique combien de nuits concordent à 5, 15 et 30 minutes près. Vérifiez les chiffres avant de partager. Le PNG omet les dates, les noms des appareils et les nuits individuelles.</p></details>
+    <p>Dans le <a href="../../index.html?lang=fr#compare-devices">comparateur</a>, choisissez le temps de sommeil ou une phase. Dès cinq dates comparables, <b>Voir ma carte des écarts</b> indique combien de nuits concordent à 5, 15 et 30 minutes près. Vérifiez les chiffres avant de partager. Le PNG omet les dates, les noms des appareils et les nuits individuelles.</p></details>
    <details><summary>La médiane peut-elle cacher un grand écart ?</summary>
     <p>Oui. Si la durée est plus longue tantôt sur la montre, tantôt sur la bague, l’écart médian peut être proche de zéro. L’écart absolu médian mesure l’ampleur des écarts quel que soit leur sens.</p></details>
   </div>

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wEAsdmL5E4sDYCN3VXhpyNyB4Kx0HaTz1g/yPNr2JPk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HgImoiL3zJ3IuTm1dQvp89Qs6z/T/SMGnq493YVO0XI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -8798,13 +8798,17 @@ if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.
     // sleep has a say. A literal -00:00 denotes an unknown local offset.
     if (clockContext && (source === "membership" || source === "trends")) {
       const changes = new Map();
+      const windows = new Map();
       for (const { day, bed, wake } of result.nights) {
-        if (bed == null || wake == null) continue;
-        const { start, end } = nights.get(day);
-        if (!start || !end || start.offset === end.offset) continue;
+        const { start, end, sleep } = nights.get(day);
+        if (!start || !end || !plausibleWindow(start, end, sleep)) continue;
+        // We can compare UTC instants even if local clocks are hidden.
+        windows.set(day, [start.at, end.at]);
+        if (bed == null || wake == null || start.offset === end.offset) continue;
         if (Object.is(start.offset, -0) || Object.is(end.offset, -0)) continue;
         changes.set(day, [start.offset, end.offset]);
       }
+      if (windows.size) result.windows = windows;
       if (changes.size) result.offsetChanges = changes;
     }
     if (source === "membership") {
@@ -14777,7 +14781,7 @@ const UNCERTAIN = 2;
 const REVISED = 4;
 const EXTRA = 8;
 
-function collect(samples, { withFlags = false, withStages = false } = {}) {
+function collect(samples, { withFlags = false, withStages = false, withWindows = false } = {}) {
 const edges = [];
 let skipped = 0;
 for (const sample of samples) {
@@ -14831,6 +14835,8 @@ low: null,
 const days = (flag) => nights.map(({ day }) => day).filter((day) => flags.get(day) & flag);
 const overlapDays = days(OVERLAP);
 const result = { nights, skipped, overlaps: overlapDays.length, extra };
+
+if (withWindows) result.windows = new Map([...kept].map(([day, { start, end }]) => [day, [start, end]]));
 if (!withFlags) return result;
 if (periods.some((period) => period.end - period.start > DAY)) result.overlong = true;
 return { ...result, overlapDays, uncertainDays: days(UNCERTAIN), revisedDays: days(REVISED), extraDays: days(EXTRA) };
@@ -14979,7 +14985,7 @@ return t(
 );
 }
 
-function setup({ el, t, openReport, compare, ready, clearNotice, primaryIsRing, primaryDays, format, forSheet }) {
+function setup({ el, t, openReport, compare, ready, clearNotice, primaryIsRing, primary, format, forSheet }) {
 const dialog = el("apple-dialog");
 const source = el("apple-source");
 const second = el("apple-second");
@@ -15058,13 +15064,16 @@ if (source.value === "") return "";
 const selected = collect(Number(source.value));
 const lines = [describeSource(comparing ? "B" : "A", selected)];
 if (comparing || second.value !== "") {
-const a = comparing ? primaryDays() : new Set(selected.nights.map(night => night.day));
+const a = comparing ? primary() : selected;
+const days = comparing ? a.days : new Set(a.nights.map(n => n.day));
 const b = comparing ? selected : collect(Number(second.value));
 if (!comparing) lines.push(describeSource("B", b));
-const shared = b.nights.filter(night => a.has(night.day)).length;
+const shared = b.nights.filter(n => days.has(n.day)).length;
+const apart = b.nights.filter(n => SourceDifferences.overlap(n.day, a.windows, b.windows) === false).length;
 lines.push(shared
 ? t("Shared wake dates", "Dates de réveil communes") + " · " + shared
 : t("No shared wake dates. Check your sources.", "Aucune date de réveil commune. Vérifiez les sources."));
+if (apart) lines.push(t("No overlap", "Sans chevauchement") + " · " + apart);
 }
 if (unassigned)
 lines.push(t("Rows outside the listed sources", "Lignes sans source proposée") + " · " + unassigned +
@@ -15097,7 +15106,7 @@ function collect(index) {
 const { name, samples, rejected, skipped, report } = options[index];
 if (report) return report;
 const { rows, revisions } = AppleWrites.select(name, samples, rejected);
-const result = AppleNights.collect(rows, { withFlags: true, withStages: true });
+const result = AppleNights.collect(rows, { withFlags: true, withStages: true, withWindows: true });
 const summary = {
 ...result,
 source: "apple-health",
@@ -20373,7 +20382,14 @@ absolute: median(differences.map(Math.abs)),
 }
 
 
-function compare(first, second, year, month = -1, measure = "sleep") {
+function overlap(day, first, second) {
+const a = first?.get(day);
+const b = second?.get(day);
+return a && b ? a[0] < b[1] && b[0] < a[1] : null;
+}
+
+
+function compare(first, second, year, month = -1, measure = "sleep", windowsA, windowsB) {
 if (!measures.includes(measure)) throw new Error(INVALID);
 if (year === "all" ? month !== -1 : !Number.isInteger(year) || year < 2000 || year > 2100)
 throw new Error(INVALID);
@@ -20387,7 +20403,9 @@ const rows = [...new Set([...left.keys(), ...right.keys()])]
 .map((day) => {
 const a = left.get(day) ?? null;
 const b = right.get(day) ?? null;
-return { day, a, b, diff: a === null || b === null ? null : b - a };
+if (a === null || b === null) return { day, a, b, diff: null };
+if (overlap(day, windowsA, windowsB) === false) return { day, a, b, diff: null, apart: true };
+return { day, a, b, diff: b - a };
 });
 const differences = rows.map((row) => row.diff).filter((diff) => diff !== null);
 return {
@@ -20417,7 +20435,7 @@ const header = "day,first_" + key + "_seconds,second_" + key + "_seconds,second_
 return [header, ...lines].join("\n") + "\n";
 }
 
-return { compare, csv, measures, summarize, withinMinutes };
+return { compare, csv, measures, summarize, withinMinutes, overlap };
 })();
 
 // Source B exists only for this comparison. The year poster and saved HTML use A.
@@ -20480,7 +20498,7 @@ show();
 }
 
 function checkDates(rows, paired) {
-if (!second.best[1]) {
+if (!second.best[1] && !second.apart) {
 if (metric.value !== "sleep")
 return t("No date has this stage from both devices.", "Aucune date avec cette phase sur les deux appareils.");
 const span = (dates) => fmt.span(dates[0], dates.at(-1), true);
@@ -20582,7 +20600,8 @@ let first = all ? [...current.days.values()] : current.byYear.get(year);
 
 if (range) first = first.filter(n => n.day >= second.nights[0].day && n.day <= second.nights.at(-1).day);
 const key = metric.value;
-result = SourceDifferences.compare(first, second.nights, all ? "all" : year, all ? -1 : Number(period.value), key);
+result = SourceDifferences.compare(first, second.nights, all ? "all" : year,
+all ? -1 : Number(period.value), key, current.windows, second.windows);
 el("source-stage").hidden = key === "sleep";
 const healthB = !entered() && second.device !== "csv" && second.device !== "garmin";
 const notes = [current.apple, healthB ? second : null].map((meta, i) => {
@@ -20602,6 +20621,15 @@ if (!rows.some(hasStages)) notes.push(name + t(
 put("source-quality", notes.filter(Boolean).join(" "));
 const { rows, paired, onlyA, onlyB, median, absolute } = result;
 const notesB = [checkDates(rows, paired)];
+const apart = rows.filter(r => r.apart).length;
+if (apart) notesB.push(t("No overlap", "Sans chevauchement") + " · " + apart + t(
+". A nap and a night can share a date. Both durations stay in the table and CSV, with no difference calculated. Check the times in UTC.",
+". Une sieste et une nuit peuvent porter la même date. Le tableau et le CSV gardent les deux durées sans calculer d’écart. Vérifiez les heures UTC.",
+));
+if (healthB) {
+const byDate = rows.filter(r => r.diff != null && SourceDifferences.overlap(r.day, current.windows, second.windows) == null).length;
+if (byDate) notesB.push(t("Date only, times unavailable", "Date seule, horaires non vérifiables") + " · " + byDate + ".");
+}
 if (rows.some(({ day }) => current.otherEndDates?.has(day)))
 notesB.push(t(
 "Some nights ended on a different date. Check the end dates in column A. Pairs and the CSV use the Oura date.",
@@ -20662,7 +20690,7 @@ stat(t("Median of B − A", "Médiane de B − A"), unit(median, true));
 stat(t("Median absolute difference", "Écart absolu médian"), unit(absolute, false));
 }
 const counts = [
-t("Shared dates", "Dates communes") + " · " + paired,
+(apart ? t("Compared dates", "Dates comparées") : t("Shared dates", "Dates communes")) + " · " + paired,
 t("A only", "A seulement") + " · " + onlyA,
 t("B only", "B seulement") + " · " + onlyB,
 ];
@@ -20719,9 +20747,13 @@ const label = t("Longest main sleep", "Sommeil principal le plus long");
 flagsA.set(day, [label, flagsA.get(day)].filter(Boolean).join(" · "));
 }
 const flagsB = healthFlags(second, t);
-const cell = (day, value, flags) => {
+const cell = (day, value, flags, window) => {
 const item = node("td", duration(value));
 if (flags.has(day)) item.append(node("small", flags.get(day)));
+if (window) {
+const utc = at => new Date(at * 1000).toISOString().replace("T", " ").replace(/(?:\.000)?Z$/, "");
+item.append(node("small", window.map(utc).join(" – ") + " UTC"));
+}
 return item;
 };
 
@@ -20731,13 +20763,14 @@ wrap.hidden = el("source-download").hidden = !rows.length;
 function page(start) {
 const end = Math.min(start + size, rows.length);
 const fragment = document.createDocumentFragment();
-for (const { day, a, b, diff } of rows.slice(start, end)) {
+for (const { day, a, b, diff, apart } of rows.slice(start, end)) {
 const tr = node("tr", "");
 const date = node("th", fmt.date(day, all));
 date.scope = "row";
-const delta = node("td", unit(diff, true));
+const delta = node("td", apart ? t("No overlap", "Sans chevauchement") : unit(diff, true));
 if (diff) delta.className = diff > 0 ? "more-sleep" : "less-sleep";
-tr.append(date, cell(day, a, flagsA), cell(day, b, flagsB), delta);
+tr.append(date, cell(day, a, flagsA, apart && current.windows.get(day)),
+cell(day, b, flagsB, apart && second.windows.get(day)), delta);
 fragment.append(tr);
 }
 list.replaceChildren(fragment);
@@ -20807,15 +20840,20 @@ paint();
 
 function sharedDates(primary, nights) {
 const counts = new Map(primary.years.map((y) => [y, 0]));
+let apart = 0;
 for (const night of nights) {
 const day = night.day;
 if (night[metric.value] == null || primary.days.get(day)?.[metric.value] == null) continue;
+if (SourceDifferences.overlap(day, primary.windows, second.windows) === false) {
+apart++;
+continue;
+}
 const y = Number(day.slice(0, 4));
 counts.set(y, counts.get(y) + 1);
 }
 const best = [...counts].sort((a, b) => b[1] - a[1])[0];
 const shared = [...counts.values()].reduce((total, value) => total + value, 0);
-return { best, shared };
+return { best, shared, apart };
 }
 
 function add(report) {
@@ -20825,6 +20863,7 @@ const { zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertai
 const nights = report.nights.map(({ day, sleep, deep, core, rem }) => ({ day, sleep, deep, core, rem }));
 const { repeated, skipped, excluded } = report;
 second = {
+windows: report.windows,
 garmin: device === "garmin" ? { repeated, skipped, excluded } : null,
 zoned, revisions, overlaps, overlong, overlapDays, revisedDays, uncertainDays, extraDays, device, nights,
 skipped: device === "garmin" ? 0 : skipped,
@@ -24051,6 +24090,7 @@ model.separateCSVs = csv.separate === true || (saved && payload.source === "dash
 if (payload.otherEndDates instanceof Map) model.otherEndDates = payload.otherEndDates;
 if (payload.offsetChanges instanceof Map) model.offsetChanges = payload.offsetChanges;
 if (payload.mainSleeps instanceof Map) model.mainSleeps = payload.mainSleeps;
+if (payload.windows instanceof Map) model.windows = payload.windows;
 if (model.otherEndDates || model.mainSleeps) model.endsOn = linkEndDates(model);
 traces = payload.traces instanceof Map ? payload.traces : null;
 lastStageDate = latestStages;
@@ -24309,7 +24349,7 @@ openReport,
 compare: sources.add,
 ready: () => !model && !busy,
 format: () => fmt,
-primaryDays: () => model.days,
+primary: () => model,
 primaryIsRing: () => !!model && !model.manual && (!model.apple || model.device === "ring"),
 clearNotice: () => alertUser(""),
 });
