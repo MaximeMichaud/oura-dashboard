@@ -1814,6 +1814,10 @@ details p {
   border-radius: 14px;
   border: 1px solid var(--line);
 }
+/* The first rows move the controls. Only offer them once the table is in place. */
+#night-table[open]:has(thead:empty) > button {
+  visibility: hidden;
+}
 .table-wrap small {
   display: block;
   max-width: 14em;
