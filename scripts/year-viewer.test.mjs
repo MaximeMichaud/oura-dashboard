@@ -3521,6 +3521,38 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await fit(1024);
     });
 
+    await t.test("visually identical watch names stay distinct in both Health menus", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(6000);
+      const watches = ["Private Watch", "Private\u00a0Watch", "Private \u200bWatch"];
+      const xml = ["Oura", ...watches].map((name, i) =>
+        '<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="' + name +
+        '" value="HKCategoryValueSleepAnalysisAsleep" startDate="2026-12-31 00:00:00 +0000" endDate="2026-12-31 07:' +
+        (i * 10).toString().padStart(2, "0") + ':00 +0000"/>');
+      const file = { name: "private.xml", mimeType: "application/xml", buffer: Buffer.from("<HealthData>" + xml.join("") + "</HealthData>") };
+      try {
+        await tab.goto(viewer.href);
+        await tab.click("#apple-start");
+        await tab.locator("#apple-file").setInputFiles(file);
+        await tab.waitForSelector("#apple-second");
+        const labels = await tab.locator("#apple-source option").allTextContents();
+        assert.equal(labels.length, 4);
+        assert.deepEqual(labels.map(l => l.split(" · ")[0]), ["1", "2", "3", "4"]);
+        assert.deepEqual((await tab.locator("#apple-second option").allTextContents()).slice(1), labels.slice(1));
+        // After a new choice the prefix still identifies the same original source.
+        await tab.selectOption("#apple-source", "2");
+        await tab.selectOption("#apple-source", "0");
+        const which = labels.findIndex(l => l.endsWith(watches[1]));
+        await tab.selectOption("#apple-second", String(which));
+        await tab.click("#apple-show");
+        await tab.waitForSelector("#source-rows tr");
+        assert.match(await tab.innerText("#source-stats"), /\+20 min/);
+        assert.doesNotMatch(await tab.content(), /Private[ \u00a0\u200b]+Watch/);
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("a watch nap cannot stand in for an overnight period from the ring on the same date", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(6000);

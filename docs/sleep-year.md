@@ -608,7 +608,9 @@ you can use those records while you wait. This is an alternative for the browser
    Choose the ZIP or the extracted `export.xml`. The browser scans that XML on your device and
    keeps only sleep intervals. For extra privacy, [save the empty viewer first](#work-offline).
 3. Choose a sleep source. Check the number of nights and the first and last wake dates.
-   If you switched watches, this can help you find the one with recent nights. You can also
+   If you switched watches, check the dates for each name. If names look alike, both menus
+   number the choices. The numbers identify entries in this file only. Health records under
+   one identical name count as one source, even after a change of watch. You can also
    [compare two sources](#compare-two-sources). Check how many wake dates they share before
    you choose **See my nights**. The saved HTML omits source names and raw intervals.
 

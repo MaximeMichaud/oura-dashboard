@@ -654,7 +654,9 @@ dans le navigateur.
    sur votre appareil et ne retient que les périodes de sommeil. Vous pouvez aussi utiliser
    [le lecteur hors ligne](#garder-le-contrôle-de-vos-données).
 3. Choisissez une source. Vérifiez le nombre de nuits et les dates du premier et du dernier réveil.
-   Si vous avez changé de montre, ces dates vous aident à repérer la plus récente. Pour
+   Si vous avez changé de montre, vérifiez les dates pour chaque nom. Quand des noms se
+   ressemblent, les deux menus numérotent les choix dans ce fichier. Deux montres qui portent
+   exactement le même nom dans Santé comptent comme une seule source. Pour
    [comparer deux sources](#comparer-deux-sources), vérifiez le nombre de dates de réveil communes
    avant de choisir **Voir mes nuits**. Le bilan exclut les noms des sources et les relevés bruts.
 

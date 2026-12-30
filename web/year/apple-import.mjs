@@ -149,9 +149,8 @@ export const AppleImport = (() => {
       second.replaceChildren(new Option(t("No second source", "Aucune autre source"), ""));
       el("apple-second-choice").hidden = comparing || options.length < 2;
       if (!comparing) {
-        for (const [index, { name }] of options.entries()) {
-          if (index !== Number(source.value))
-            second.append(new Option(name, String(index), false, keep === String(index)));
+        for (const { value, textContent } of source.options) {
+          if (value !== source.value) second.append(new Option(textContent, value, false, keep === value));
         }
       }
       checkPair();
@@ -231,7 +230,11 @@ export const AppleImport = (() => {
           screen("info", errorText(records.skipped ? "UNUSABLE" : "EMPTY", t));
           return;
         }
-        source.replaceChildren(...options.map(({ name }, index) => new Option(name, String(index))));
+        // Prefix lookalikes consistently in both menus. Never merge or change the original names.
+        const labels = options.map(({ name }) => name.normalize("NFKC").toLowerCase()
+          .replace(/\p{Default_Ignorable_Code_Point}/gu, "").replace(/\s+/g, " ").trim());
+        const number = new Set(labels).size < labels.length;
+        source.replaceChildren(...options.map(({ name }, i) => new Option(number ? (i + 1) + " · " + name : name, String(i))));
         if (comparing) {
           const prompt = new Option(t("Choose source B", "Choisissez la source B"), "");
           prompt.disabled = true;

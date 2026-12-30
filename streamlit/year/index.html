@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kG4oIvQ7gdjEDHQXND7cFC3qH7YFE+L0OBGpGtrhHI4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SYNn6SbaYGXzQeFGM8I6kwXPyQTMYM78InI4gXLX1T0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -15095,9 +15095,8 @@ const keep = second.value;
 second.replaceChildren(new Option(t("No second source", "Aucune autre source"), ""));
 el("apple-second-choice").hidden = comparing || options.length < 2;
 if (!comparing) {
-for (const [index, { name }] of options.entries()) {
-if (index !== Number(source.value))
-second.append(new Option(name, String(index), false, keep === String(index)));
+for (const { value, textContent } of source.options) {
+if (value !== source.value) second.append(new Option(textContent, value, false, keep === value));
 }
 }
 checkPair();
@@ -15177,7 +15176,11 @@ if (!options.length) {
 screen("info", errorText(records.skipped ? "UNUSABLE" : "EMPTY", t));
 return;
 }
-source.replaceChildren(...options.map(({ name }, index) => new Option(name, String(index))));
+
+const labels = options.map(({ name }) => name.normalize("NFKC").toLowerCase()
+.replace(/\p{Default_Ignorable_Code_Point}/gu, "").replace(/\s+/g, " ").trim());
+const number = new Set(labels).size < labels.length;
+source.replaceChildren(...options.map(({ name }, i) => new Option(number ? (i + 1) + " · " + name : name, String(i))));
 if (comparing) {
 const prompt = new Option(t("Choose source B", "Choisissez la source B"), "");
 prompt.disabled = true;
