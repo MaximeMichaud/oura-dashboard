@@ -39,12 +39,12 @@ If the viewer helps, **star this repository** to find it again when your next ex
 Check **Add nights** before opening your Oura ZIP. Pick a year or **All dates**, then
 [preview your totals](docs/sleep-year.md#make-one-card-with-my-sleep-steps-and-triple-crowns).
 
-**[Sleep calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar) · [Sleep clock](https://maximemichaud.github.io/oura-dashboard/#sleep-clock) · [Steps](https://maximemichaud.github.io/oura-dashboard/#step-totals)**
+**[Sleep calendar](https://maximemichaud.github.io/oura-dashboard/#sleep-calendar) · [Sleep clock](https://maximemichaud.github.io/oura-dashboard/#sleep-clock) · [My Oura totals](https://maximemichaud.github.io/oura-dashboard/#daily-csv)**
 
 <p>
   <a href="https://maximemichaud.github.io/oura-dashboard/#sleep-calendar"><img width="32%" src="docs/images/card-calendar.png" alt="Sleep calendar. 218 of 318 nights reached seven hours."></a>
   <a href="https://maximemichaud.github.io/oura-dashboard/#sleep-clock"><img width="32%" src="docs/images/card-clock.png" alt="Sleep clock. The most common bedtime was 23:00 to 23:29."></a>
-  <a href="https://maximemichaud.github.io/oura-dashboard/#step-totals"><img width="32%" src="docs/images/card-steps.png" alt="Step card. 2,678,484 steps across 315 recorded days."></a>
+  <a href="https://maximemichaud.github.io/oura-dashboard/#daily-csv"><img width="32%" src="docs/images/card-daily.png" alt="Oura totals through December 26. 318 nights, 2,678,484 steps and 48 triple crowns."></a>
 </p>
 
 *Select a card to make your own. These examples use synthetic data. Share the PNG or

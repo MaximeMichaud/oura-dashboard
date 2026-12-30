@@ -4,12 +4,12 @@ import { strict as assert } from "node:assert";
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { comparisonExample, overnightExample, screenshotExample, stageMapExample } from "./year-fixtures.mjs";
+import { comparisonExample, ouraZip, overnightExample, screenshotExample, stageMapExample } from "./year-fixtures.mjs";
 
 const { through, year, count, previousCount, paired, buffer } = screenshotExample(process.argv.slice(2));
 
 const path = (name) => fileURLToPath(new URL("../" + name, import.meta.url));
-// Keep the three linked README previews small, using the same canvas as Save PNG.
+// Keep the linked previews small, using the same canvas as Save PNG.
 async function preview(page, name) {
   const png = await page.locator("#print").evaluate((poster) => {
     const thumbnail = document.createElement("canvas");
@@ -336,6 +336,42 @@ try {
     assert.equal(card.suggestedFilename(), `oura-steps-${year}.png`);
     await card.saveAs(path("docs/images/step-card" + suffix + ".png"));
     if (!suffix) await preview(view, "steps");
+    await view.close();
+  }
+
+  // Use the same nights and step readings as the other published cards.
+  // Only dates in both sets get three scores.
+  const nights = new Set(buffer.toString().split("\n").slice(1).map(row => row.slice(0, 10)));
+  const scores = ["day;score"];
+  const ready = ["day;score"];
+  const movement = ["day;steps;non_wear_time;score"];
+  let crowns = 0, shared = 0;
+  for (const [i, row] of activity.slice(1).entries()) {
+    const day = row.slice(0, 10);
+    const points = [72 + i * 7 % 24, 75 + i * 5 % 22, 73 + i * 13 % 25];
+    movement.push(row + ";" + points[2]);
+    if (!nights.has(day)) continue;
+    shared++;
+    if (points.every(n => n >= 85)) crowns++;
+    scores.push(day + ";" + points[0]);
+    ready.push(day + ";" + points[1]);
+  }
+  const zip = ouraZip({
+    "sleepmodel.csv": buffer.toString(), "dailyactivity.csv": movement.join("\n"),
+    "dailysleep.csv": scores.join("\n"), "dailyreadiness.csv": ready.join("\n"),
+  });
+  for (const suffix of ["", "-fr"]) {
+    const view = await browser.newPage(settings);
+    const lang = suffix ? "fr" : "en";
+    await view.goto(new URL("../streamlit/year/index.html?lang=" + lang + "#daily-csv", import.meta.url).href);
+    await view.check("#days-sleep");
+    await view.setInputFiles("#days-picker", zip);
+    await view.selectOption("#days-month", String(year));
+    await view.click("#days-poster");
+    const warning = (await view.innerText("#poster-warning")).replace(/[\s,]/g, "");
+    for (const value of [count + "/", totalSteps, crowns + "·" + shared + "/"])
+      assert.ok(warning.includes(value), warning);
+    await preview(view, "daily" + suffix);
     await view.close();
   }
 } finally {

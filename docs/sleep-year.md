@@ -377,7 +377,7 @@ file. The ZIP stays on your device. Only the activity CSV is extracted.
 
 [<img src="images/step-totals.png" width="406" alt="Monthly step counts in a synthetic 2026 example. April has no readings and May has 29.">](https://maximemichaud.github.io/oura-dashboard/#step-totals)
 
-[<img src="images/step-card.png" width="320" alt="Step card for a synthetic 2026 example with 315 of 365 days measured.">](https://maximemichaud.github.io/oura-dashboard/#step-totals)
+[<img src="images/card-steps.png" width="320" alt="Step card for a synthetic 2026 example with 315 of 365 days measured.">](images/step-card.png)
 
 *Example with synthetic data through December 26, 2026. The 315 days with
 readings add up to 2,678,484 steps, an average of 8,503 per day.*
@@ -441,6 +441,10 @@ longest main sleep on each date. A short gap in one file can affect just one tot
 **The PNG includes the date range and totals.** Review it before sharing. The optional
 QR code and **Copy link** both lead to the empty tool. No file or measurement is in
 the link. The PNG is named `oura-totals.png`.
+
+[<img src="images/card-daily.png" width="320" alt="Oura totals from a synthetic 2026 export. 318 nights, 315 days with steps and 276 with all three scores.">](https://maximemichaud.github.io/oura-dashboard/#daily-csv)
+
+*Example with synthetic data. Of the 276 dates with three scores, 48 earned a triple crown.*
 
 ### Daily spreadsheet columns
 

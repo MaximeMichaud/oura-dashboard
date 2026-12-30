@@ -472,6 +472,10 @@ plus long sommeil principal de chaque date compte. Une lacune peut toucher un se
 QR facultatif et **Copier le lien** mènent tous deux à l’outil vide. Le lien ne contient
 aucun fichier ni aucune mesure. L’image porte le nom `oura-totals.png`.
 
+[<img src="images/card-daily-fr.png" width="320" alt="Bilan Oura fictif de 2026. 318 nuits, 315 jours avec des pas et 276 avec les trois scores.">](https://maximemichaud.github.io/oura-dashboard/?lang=fr#daily-csv)
+
+*Exemple fictif. Sur les 276 jours avec trois scores, 48 ont valu une triple couronne.*
+
 ### Colonnes du tableau quotidien
 
 | Fichier d’origine | Colonnes requises | Colonnes après `day` |
