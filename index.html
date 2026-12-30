@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rxSoTCzHNwfUpacVd7UfIYs6LQbW+joIOo9RzjAbvzU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5gzIAb3XwQ6tzkFY5mPprRabO6/VY+6WSsE2jQ+5VG4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5502,7 +5502,7 @@ SOFTWARE.
     </div>
     <div id="start-trace" hidden>
      <h1><span data-fr="Au fil">Inside</span><br><em data-fr="de la nuit.">one night.</em></h1>
-     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Retrouvez la dernière nuit avec des phases, des relevés de pouls ou de VFC, puis choisissez une autre date ou comparez les phases de plusieurs nuits.">Open your Oura ZIP or sleepmodel.csv to see the latest night with stages, heart rate or HRV readings. Then pick another date or compare stages across nights.</p>
+     <p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Sur la dernière nuit disponible, glissez le doigt ou cherchez une heure précise pour voir la phase de sommeil, le pouls et la VFC enregistrés.">Open your Oura ZIP or sleepmodel.csv. Drag across the latest night or look up a time to see the sleep stage, heart rate and HRV your ring recorded.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-stages" hidden>
@@ -19585,6 +19585,18 @@ const ToolSearch = (() => {
 
   const knownFiles = new Set(Object.values(terms).join(" ").match(/\w+\.csv/g));
 
+  // A clock time can point to a chart. Don't open it or transfer the time.
+  function timedReading(query) {
+    const rest = query.replace(/\b(?:[01]?\d|2[0-3])(?::[0-5]\d(?::[0-5]\d)?|\s*h\s*[0-5]\d)(?:\s*[ap]m)?\b/i, " ");
+    if (rest === query || /[\d_:]|\.[\p{L}\p{N}]/u.test(rest)) return;
+    const text = question(rest);
+    if (/\b(should|normal|devrait|signifie|alarm|alarme)\b/.test(text)) return;
+    if (/\b(hrv|vfc|stages?|phases?|awake|eveil|asleep|endormi|endormie)\b/.test(text)) return ["night"];
+    if (!/\b(pouls|heart rate|frequence cardiaque|bpm)\b/.test(text)) return;
+    if (/\b(workout|running|entrainement|course|journee|daytime)\b/.test(text)) return ["pulse"];
+    return ["night", "pulse"];
+  }
+
   // Use the same date and file rules as import. A filename in a sentence
   // is a clue, never permission to take the user straight to a tool.
   function search(list, original, query, csvName, available) {
@@ -19600,7 +19612,7 @@ const ToolSearch = (() => {
       // Years never select dates or search private readings.
       tokens = [...new Set(question(query).split(" ").filter(word => word && !filler.has(word) && !/^20\d\d$/.test(word))
         .map(word => months.has(word) ? "mois" : word))];
-      // Only two kinds of numbers can suggest a tool. Neither sets a value.
+      // Recognised numbers can suggest a tool but never set a value.
       const numbers = tokens.filter(word => /\d/.test(word));
       if (numbers.length === 1 && !/_|\.[\p{L}\p{N}]/u.test(query)) {
         const hours = /^(?:[1-9]|1\d|2[0-4])$/.test(numbers[0]);
@@ -19632,7 +19644,9 @@ const ToolSearch = (() => {
         .sort((a, b) => b.points - a.points);
       return { section, rows, best: rows[0].points };
     }).sort((a, b) => b.best - a.best);
-    let ranked = rank("all");
+    const timed = !files && timedReading(query);
+    if (timed) hint = true;
+    let ranked = timed ? rank("all", ...timed) : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
