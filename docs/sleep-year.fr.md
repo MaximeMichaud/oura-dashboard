@@ -95,6 +95,9 @@ vous obtiendrez pour les dates qui suivent la fin de votre abonnement.
 3. Sous les dates, vérifiez les avis de fichiers absents ou illisibles, de lignes écartées et de
    valeurs en conflit. **Voir mes nuits** et **Scores et pas par jour** ouvrent tout l’historique
    disponible. Le filtre de date ne s’applique qu’à la vérification. Fermer la fenêtre efface le résultat.
+   Pour réutiliser le ZIP dans les autres outils, cochez la case juste au-dessus de
+   **Voir mes nuits** avant de choisir ce bouton. **Outils** → **Oublier le ZIP** libère
+   le fichier et laisse le bilan ouvert.
 
 Le lecteur distingue un CSV illisible d’un fichier sans durée de sommeil principal utilisable.
 Si deux versions d’une même nuit se contredisent, il écarte tout le fichier de sommeil.

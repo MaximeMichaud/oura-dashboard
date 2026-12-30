@@ -98,6 +98,8 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
     dialog.classList.remove("dragging");
     get("input").hidden = false;
     get("file").value = since.value = "";
+    get("reuse").checked = false;
+    get("reuse-option").hidden = true;
     for (const name of ["output", "error", "progress"]) get(name).hidden = true;
     for (const name of ["span", "files", "list", "error", "result"]) get(name).replaceChildren();
     get("result").classList.remove("warn");
@@ -180,7 +182,7 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
       ? t("Dates with readings · ", "Dates avec mesures · ") + [...new Set(data.bounds)].join(" – ")
       : t("No usable measurements in these files.", "Aucune mesure utilisable dans ces fichiers.");
     get("filter").hidden = get("links").hidden = get("note").hidden = !hasData;
-    get("nights").hidden = !data.sleep;
+    get("reuse-option").hidden = get("nights").hidden = !data.sleep;
     get("days").hidden = !data.daily;
     get("days").textContent = data.excluded.length
       ? t("Open readable daily files only (beta)", "Ouvrir les CSV quotidiens lisibles (bêta)")
@@ -261,7 +263,11 @@ export const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) =>
     const excluded = data.excluded;
     use((selected) => openDaily(selected, excluded));
   };
-  get("nights").onclick = () => use(openSleep);
+  get("nights").onclick = () => {
+    if (!data?.sleep) return;
+    const keep = get("reuse").checked;
+    use(selected => openSleep(selected, keep));
+  };
   dialog.onclose = () => { if (!dialog.open) clear(); };
   return { show() { clear(); dialog.showModal(); dialog.scrollTop = 0; }, load, accepts };
 };

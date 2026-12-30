@@ -95,6 +95,9 @@ which measurements you’ll get for dates after your membership ends.
 3. Look below the dates for missing files, unreadable files, skipped rows or conflicting values.
    **View my nights** and **Daily scores and steps** reopen the full available history. The date
    filter applies only to the check. Closing it clears the result.
+   To reuse this ZIP in other tools, check the box just above
+   **View my nights** before choosing that button. **Tools** → **Forget ZIP** releases
+   the file and keeps your nights open.
 
 A sleep file with no usable main duration is listed separately from an unreadable CSV.
 If two versions of the same night disagree, the viewer leaves out the entire sleep file.

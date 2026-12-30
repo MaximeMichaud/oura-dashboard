@@ -277,6 +277,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await rows.last().locator("b").innerText(), "1 day");
     assert.equal(await rows.first().locator("b").innerText(), "0 days");
     assert.ok(await page.isHidden("#coverage-nights"));
+    assert.ok(await page.isHidden("#coverage-reuse"));
     await page.click("#coverage-days");
     await page.waitForSelector("#days-data");
     assert.ok(await page.isHidden("#days-excluded"));

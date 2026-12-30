@@ -1878,9 +1878,9 @@ const crowns = crownPicker({ el, node, t, download, format: () => fmt, address: 
 const dailySheet = daySheetPicker({ el, node, t, download, format: () => fmt, openSteps: steps.show, openCrowns: crowns.show });
 const zipCheck = coveragePicker({
   el, node, t, format: () => fmt,
-  openSleep(file) {
+  openSleep(file, keep) {
     dailyChoice = false;
-    el("reuse-zip").checked = false;
+    el("reuse-zip").checked = keep;
     showStart("year");
     loadFiles([file]);
   },
