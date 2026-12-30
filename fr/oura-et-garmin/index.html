@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PSt+/smzxTGS4OfFRtvB+YW8+X47gAu7BQDcG2moRc0='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SJsUivJVzu5fB/+/0mZTWUtBA3gHdBwZ/EDdzN+z/aU='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Oura Ring et Garmin, comparer le sommeil nuit par nuit | Oura Dashboard</title>
 <meta name="description" content="Votre montre Garmin compte-t-elle plus de sommeil que votre bague Oura ? Comparez jusqu’à sept nuits ici ou ouvrez les deux exports sur votre appareil.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/oura-et-garmin/">
@@ -441,6 +441,10 @@ SOFTWARE.
    <p>L’écart seul ne permet pas de savoir quel appareil est le plus précis.</p>
   </details>
   <details>
+   <summary>Combien de nuits à 15 minutes près entre Oura et Garmin ?</summary>
+   <p>Ouvrez vos fichiers dans le <a href="../../index.html?lang=fr#compare-devices">comparateur</a> et choisissez une période avec au moins cinq dates communes. <b>Voir ma carte des écarts</b> indique combien de durées de sommeil concordent à 5, 15 et 30 minutes près. Le PNG omet les dates, les noms des appareils et les nuits individuelles.</p>
+  </details>
+  <details>
    <summary>Pourquoi certaines dates manquent-elles ?</summary>
    <p>Le fichier Oura fournit le sommeil principal de chaque date. Pour Garmin, il faut une nuit confirmée dont les phases et l’éveil couvrent tout l’intervalle. Le lecteur additionne les sommeils profond, léger et paradoxal et exclut l’éveil. Les anciens fichiers peuvent avoir très peu de dates utilisables.</p>
    <p>Consultez <b>Dates Garmin écartées</b>. Le lecteur écarte les dates en conflit et les périodes identiques attribuées à deux dates. Il ne reprend jamais la mesure d’un jour voisin. Vous pouvez toujours recopier les durées des applis dans le tableau ci-dessus.</p>
@@ -560,6 +564,14 @@ const SourceDifferences = (() => {
     };
   }
 
+  // Count each shared date once per limit, before any rounding for display.
+  function withinMinutes({ rows }) {
+    return [5, 15, 30].map(minutes => ({
+      minutes,
+      count: rows.filter(({ diff }) => diff != null && Math.abs(diff) <= minutes * 60).length,
+    }));
+  }
+
   // Keep dates with sleep even if neither source assigned this stage.
   function csv(result) {
     if (!Array.isArray(result?.rows) || !measures.includes(result.measure)) throw new Error(INVALID);
@@ -569,7 +581,7 @@ const SourceDifferences = (() => {
     return [header, ...lines].join("\n") + "\n";
   }
 
-  return { compare, csv, measures, summarize };
+  return { compare, csv, measures, summarize, withinMinutes };
 })();
 (() => {
   const fr = document.documentElement.lang === "fr";

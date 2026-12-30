@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uIE432YoUSgrQ4tI9CJZwx80O0XG2mVV8rwPnVGqF+Y='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Z8EfjlR919Kgd8rQoSyHmlxlKxSHhyTUixWCQHakhnA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6387,6 +6387,10 @@ SOFTWARE.
     <div class="pair" id="source-stats" aria-live="polite"></div>
     <div id="source-balance" hidden></div>
     <p id="source-counts"></p>
+    <div id="source-gaps" hidden>
+     <p id="source-within"></p>
+     <button class="learn" id="source-card" aria-haspopup="dialog"><span data-fr="Voir ma carte des écarts">Preview my sleep gap card</span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    </div>
     <div id="source-transient" hidden>
      <button class="learn" id="source-revise" data-fr="Ajouter ou corriger les nuits de ma montre">Add or edit watch nights</button>
      <p class="hint" data-fr="La saisie B reste dans cet onglet. Pour la garder, enregistrez les écarts CSV sur toute la période saisie. Le bilan HTML contient seulement A.">Entries for B stay in this tab. To keep them, save the differences CSV for the full entry period. The HTML report contains only A.</p>
@@ -6412,7 +6416,7 @@ SOFTWARE.
      <thead><tr><th scope="col">Date</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th></tr></thead>
      <tbody id="source-rows"></tbody>
     </table></div>
-    <p class="hint" data-fr="Le CSV privé contient les deux séries en secondes. Le bilan HTML et l’affiche ne gardent que la source A.">The private CSV contains both series in seconds. Your HTML report and poster keep only source A.</p>
+    <p class="hint" data-fr="Le CSV privé contient les deux séries en secondes. Le bilan HTML et l’affiche annuelle ne gardent que la source A.">The private CSV contains both series in seconds. Your HTML report and year poster keep only source A.</p>
     <div class="actions">
      <button class="secondary" id="source-download" data-fr="Enregistrer les écarts CSV">Save differences CSV</button>
      <button class="simple" id="source-remove" data-fr="Effacer la source B">Clear source B</button>
@@ -7499,6 +7503,7 @@ SOFTWARE.
   <canvas id="print" width="1600" height="2000" role="img" aria-label="Poster preview"></canvas>
  </div>
  <label><input id="detailed" type="checkbox"><span data-fr="Inclure l’année, le calendrier et les chiffres">Include year, calendar and numbers</span></label>
+ <label id="gap-code-row" hidden><input id="gap-code" type="checkbox" autocomplete="off"><span data-fr="Ajouter un code QR vers l’outil vide">Add a QR code for the empty tool</span></label>
  <p class="hint" id="poster-warning"></p>
  <div class="poster-actions">
   <button class="primary" id="save-poster"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer le PNG">Save PNG</span></button>
@@ -18600,6 +18605,14 @@ const SourceDifferences = (() => {
     };
   }
 
+  // Count each shared date once per limit, before any rounding for display.
+  function withinMinutes({ rows }) {
+    return [5, 15, 30].map(minutes => ({
+      minutes,
+      count: rows.filter(({ diff }) => diff != null && Math.abs(diff) <= minutes * 60).length,
+    }));
+  }
+
   // Keep dates with sleep even if neither source assigned this stage.
   function csv(result) {
     if (!Array.isArray(result?.rows) || !measures.includes(result.measure)) throw new Error(INVALID);
@@ -18609,11 +18622,11 @@ const SourceDifferences = (() => {
     return [header, ...lines].join("\n") + "\n";
   }
 
-  return { compare, csv, measures, summarize };
+  return { compare, csv, measures, summarize, withinMinutes };
 })();
 
-// Source B exists only for this comparison. The report, poster and saved HTML use A.
-const SourceView = ({ el, put, node, t, download, choose, requested, enter, discard, guardChanges }) => {
+// Source B exists only for this comparison. The year poster and saved HTML use A.
+const SourceView = ({ el, put, node, t, download, choose, requested, enter, discard, guardChanges, showCard }) => {
   const panel = el("source-comparison");
   const period = el("source-period");
   const metric = el("source-measure");
@@ -18749,6 +18762,9 @@ const SourceView = ({ el, put, node, t, download, choose, requested, enter, disc
     el("source-balance").replaceChildren();
     el("source-balance").hidden = true;
     put("source-counts", "");
+    el("source-gaps").hidden = true;
+    el("source-card").onclick = null;
+    put("source-within", "");
     put("source-subtitle", "");
     put("source-quality", "");
     put("source-check", "");
@@ -18860,6 +18876,24 @@ const SourceView = ({ el, put, node, t, download, choose, requested, enter, disc
     if (!all) {
       otherYears();
       suggestYear(paired);
+    }
+    if (absolute != null) {
+      const bands = SourceDifferences.withinMinutes(result).map(({ minutes, count }) => ({
+        name: minutes + t(" min or less", " min ou moins"), count,
+      }));
+      const nights = paired + t(" shared dates", " dates communes");
+      put("source-within", t("Within 15 min on ", "Écart de 15 min ou moins sur ") +
+        bands[1].count + t(" of ", " des ") + nights + ".");
+      el("source-gaps").hidden = false;
+      // Pass only aggregate numbers and fixed labels, never a row or source name.
+      el("source-card").onclick = () => showCard({
+        heading: t("TWO SOURCES", "DEUX SOURCES"),
+        measure: label(key), nights, total: paired, bands,
+        value: unit(absolute, false),
+        label: t("Median absolute difference", "Écart absolu médian"),
+        footer: [t("A gap cannot tell us", "L’écart ne dit pas"),
+          t("which source is more accurate.", "quelle source est la plus précise.")],
+      });
     }
     const points = rows.filter((r) => r.diff != null).map((r) => ({ ...r, x: Date.parse(r.day), y: r.diff }));
     showBalance(points);
@@ -19421,6 +19455,43 @@ const YearArt = (() => {
   }
 
   // Draw only from the annual aggregates. No mark encodes a particular night.
+  function gapPoster(canvas, { heading, measure, nights, value, label, bands, total, footer, link, invite, code }) {
+    const { ctx, text } = paper(canvas);
+    text(heading, 133, 24, "#aacfd4");
+    text(measure, 209, 63, "#f4fffd", true);
+    text(nights, 259, 31, "#c6dce6");
+    text(value, code ? 364 : 397, code ? 88 : 101, "#84f3d0");
+    text(label, code ? 405 : 445, 31, "#d4e5ec");
+    bands.forEach(({ name, count }, i) => {
+      const y = code ? 461 + i * 73 : 535 + i * 97;
+      const color = ["#84f3d0", "#87d8f2", "#c8bdff"][i];
+      ctx.font = "500 30px system-ui, sans-serif";
+      ctx.fillStyle = "#eff7f7";
+      ctx.textAlign = "left";
+      ctx.fillText(name, 68, y);
+      ctx.textAlign = "right";
+      ctx.fillStyle = color;
+      ctx.fillText(count + " / " + total, 732, y);
+      ctx.fillStyle = "#223b4a";
+      ctx.fillRect(68, y + 16, 664, 14);
+      ctx.fillStyle = color;
+      ctx.fillRect(68, y + 16, 664 * count / total, 14);
+    });
+    if (code) {
+      ctx.save();
+      ctx.translate(492, 651);
+      code(ctx);
+      ctx.restore();
+      ctx.translate(-144, 0);
+      footer.forEach((line, i) => text(line, 700 + i * 33, 26, "#c6dce6", false, 410));
+      text(invite, 794, 37, "#84f3d0", true, 410);
+      text(link, 837, 23, "#bad3dc", false, 410);
+    } else {
+      text(footer.join(" "), 824, 27, "#c6dce6");
+      credit(text, link);
+    }
+  }
+
   function totalsPoster(canvas, { top, title, clock, count, average, mean, caption, total, link }) {
     const { ctx, text } = paper(canvas);
     text(top, 133, 25, "#aacfd4");
@@ -19774,7 +19845,7 @@ const YearArt = (() => {
     ctx.fillText(String(year), 0, 18);
   }
 
-  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, comparisonPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
+  return { hero, chart, clockChart, sleepClockPoster, poster, totalsPoster, gapPoster, comparisonPoster, stepsPoster, napPoster, crownPoster, calendarPoster, dayAt, tone };
 })();
 
 // The same units and rounding are used in the chart, comparison, table and PNG.
@@ -20939,18 +21010,20 @@ function previewAddress(key) {
 }
 el("link-to").onchange = () => previewAddress(el("link-to").value);
 
-action("show-code", () => {
-  const url = publicTarget();
+function drawCode(ctx, url, scale) {
   const bits = atob(publicCodes.get(url));
-  const ctx = el("phone-code").getContext("2d");
   // Fixed public code, with four blank modules on each side.
   ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, 270, 270);
+  ctx.fillRect(0, 0, 45 * scale, 45 * scale);
   ctx.fillStyle = "#000";
   for (let i = 0; i < 37 * 37; i++) {
     if (bits.charCodeAt(i >> 3) & (1 << (i % 8)))
-      ctx.fillRect((4 + i % 37) * 6, (4 + Math.floor(i / 37)) * 6, 6, 6);
+      ctx.fillRect((4 + i % 37) * scale, (4 + Math.floor(i / 37)) * scale, scale, scale);
   }
+}
+action("show-code", () => {
+  const url = publicTarget();
+  drawCode(el("phone-code").getContext("2d"), url, 6);
   put("phone-title", el("link-to").selectedOptions[0].textContent);
   put("phone-address", url);
   el("phone-dialog").showModal();
@@ -22031,6 +22104,7 @@ const sources = SourceView({
   enter: (draft, comparison) => enterNights(draft, comparison),
   discard: confirmDiscard,
   guardChanges,
+  showCard: card => showPoster("source", card),
 });
 const clockView = SleepClockView({ el, put, node, t, selectYear });
 const calendarView = CalendarView({
@@ -22497,6 +22571,7 @@ function posterFile() {
     : posterKind === "crowns" ? `crowns-${el("crowns-year").value}.png`
     : posterKind === "naps" ? `naps-${el("naps-year").value}.png`
     : ["dates", "marks"].includes(posterKind) ? "sleep-comparison.png"
+    : posterKind === "source" ? "sleep-gaps.png"
     : posterKind === "totals" ? `sleep-totals-${data.year}.png`
     : posterKind === "timing" ? `sleep-clock-${data.year}.png`
     : posterKind === "calendar" ? `sleep-calendar-${data.year}.png`
@@ -22544,7 +22619,10 @@ el("poster-period").oninput = drawStepCard;
 el("poster-dialog").onclose = () => {
   if (el("poster-dialog").open) return;
   refreshPosterLink();
-  if (!["steps", "naps", "crowns", "dates", "marks"].includes(posterKind)) return;
+  el("gap-code").onchange = null;
+  el("gap-code").checked = false;
+  el("gap-code-row").hidden = true;
+  if (!["steps", "naps", "crowns", "dates", "marks", "source"].includes(posterKind)) return;
   el("poster-period").replaceChildren();
   el("poster-period-row").hidden = true;
   put("poster-warning", "");
@@ -22557,6 +22635,9 @@ function showPoster(kind, comparison) {
   refreshPosterLink();
   el("detailed").checked = false;
   el("detailed").closest("label").hidden = kind !== "art";
+  el("gap-code-row").hidden = kind !== "source";
+  el("gap-code").checked = false;
+  el("gap-code").onchange = null;
   el("share-poster").hidden = !canSharePoster();
   put("poster-status", "");
   el("poster-period-row").hidden = kind !== "steps";
@@ -22565,6 +22646,25 @@ function showPoster(kind, comparison) {
     if (!cards.length) return;
     el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
     drawStepCard();
+  } else if (kind === "source") {
+    const code = el("gap-code");
+    code.onchange = () => {
+      put("poster-status", "");
+      YearArt.gapPoster(el("print"), {
+        ...comparison,
+        link: posterAddress + (code.checked ? "" : "/#compare-devices"),
+        invite: t("Compare your nights", "Comparez vos nuits"),
+        // The card uses a 2× context, so every module is 11 whole pixels.
+        code: code.checked ? ctx => drawCode(ctx, addressFor("source"), 5.5) : null,
+      });
+    };
+    code.onchange();
+    const { measure, nights, label, value, bands, footer } = comparison;
+    const counts = bands.map(({ name, count }) => name + " · " + count);
+    put("poster-warning", [measure, nights, label + " · " + value, ...counts, footer.join(" ")].join(". ") + t(
+      " Review the numbers before sharing. The card omits dates, source names and individual nights.",
+      " Vérifiez les chiffres avant de partager. La carte omet les dates, les noms des sources et le détail des nuits.",
+    ));
   } else if (kind === "dates" || kind === "marks") {
     YearArt.comparisonPoster(el("print"), { ...comparison, source: posterSource(), link: posterAddress });
     const groups = comparison.groups.map(g => g.label + " · " + g.value + " · " + g.count);
