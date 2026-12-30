@@ -81,6 +81,11 @@ ${sharing}
    )}</p>
    <p>${t("Each ring shows how many dates had readings. Check the dates and totals on the card before sharing it.", "Chaque anneau indique la part de dates avec des relevés. Vérifiez les dates et les totaux sur la carte avant de la partager.")}</p>
   </details>
+  <details id="best-scores">
+   <summary>${t("When did I get my highest Oura Sleep Score?", "Quand ai-je obtenu mon meilleur score de sommeil Oura ?")}</summary>
+   <p>${t('Open <a href="' + viewer + '#crowns">Scores and crowns</a> with your ZIP and choose <b>My highest scores</b>. Pick a date if several days tied. For a record across years, check <b>All years in these files</b>. Only days with a score in this export count.',
+     'Ouvrez <a href="' + viewer + '#crowns">Scores et couronnes</a> avec votre ZIP puis choisissez <b>Mes meilleurs scores</b>. En cas d’égalité, choisissez une date. Pour rechercher un record sur plusieurs années, cochez <b>Toutes les années de ces fichiers</b>. Seuls les jours avec un score dans cet export comptent.')}</p>
+  </details>
   <details>
    <summary>${t("How many Oura crowns did I earn?", "Combien de couronnes Oura ai-je obtenues ?")}</summary>
    <p>${t('Use your ZIP to <a href="' + viewer + '#crowns">count crowns by month</a> and find the dates with all three. Oura awards a <a href="' + score + '">crown for each score of 85 or higher</a>. You can also compare the three median scores by week or month. The viewer counts crowns by calendar year. Your Oura report can cover different dates.',

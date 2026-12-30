@@ -828,6 +828,22 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     for (const [lang, path] of [["en", paths[8]], ["fr", paths[9]]]) {
       await page.goto(new URL(path + "index.html", dir).href);
       assert.equal(await page.locator('input[type="file"]').count(), 0);
+      await page.locator("#best-scores summary").press("Enter");
+      await page.locator("#best-scores a").press("Enter");
+      await page.waitForSelector("#crowns-choose");
+      assert.equal(page.url(), new URL("index.html?lang=" + lang + "#crowns", dir).href);
+      await page.setInputFiles("#crowns-picker", {
+        name: "dailysleep.csv", mimeType: "text/csv",
+        buffer: Buffer.from("day,score\n2026-01-01,74\n2026-01-03,81\n2026-01-05,81"),
+      });
+      await page.waitForSelector("#crowns-highs summary");
+      await page.locator("#crowns-highs summary").press("Enter");
+      await page.waitForSelector("#crowns-peaks select");
+      assert.equal(await page.innerText("#crowns-peaks strong"), lang === "fr" ? "Sommeil · 81" : "Sleep · 81");
+      assert.equal(await page.inputValue("#crowns-peaks select"), "2026-01-05");
+      await page.selectOption("#crowns-peaks select", "2026-01-03");
+      assert.equal(await page.inputValue("#crowns-peaks select"), "2026-01-03");
+      await page.goto(new URL(path + "index.html", dir).href);
       await page.locator('a[href="#missing"]').press("Enter");
       assert.ok(page.url().endsWith("#missing"));
       assert.equal(await page.locator("#missing li").count(), 3);
