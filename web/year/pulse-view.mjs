@@ -5,6 +5,10 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
   const set = (id, text) => { get(id).textContent = text; };
   const canvas = get("dots"), slider = get("position"), zone = get("zone");
   const from = get("from"), to = get("to");
+  const startTime = get("start-at"), endTime = get("end-at");
+  const bounds = [from, to, startTime, endTime];
+  const complete = () => bounds.every(input => input.validity.valid);
+  let validBounds = true;
   const day = 86400000;
   const count = n => n.toLocaleString(t("en-US", "fr-CA"));
   const plural = n => count(n) + (n === 1 ? t(" reading", " relevé") : t(" readings", " relevés"));
@@ -188,13 +192,12 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
   function update() {
     if (!report) return;
     clearResult();
-    const startTime = get("start-at"), endTime = get("end-at");
+    validBounds = complete();
     const dates = from.value + (from.value === to.value ? "" : " – " + to.value);
     const times = startTime.value || endTime.value ? " · " + (startTime.value || "00:00") + " – " + (endTime.value || "23:59") : "";
-    set("active", from.value && to.value ? dates + times : "");
+    set("active", validBounds && from.value <= to.value ? dates + times : "");
     try {
-      if (!from.validity.valid || !to.validity.valid || !startTime.validity.valid || !endTime.validity.valid ||
-          from.value > to.value) {
+      if (!validBounds || from.value > to.value) {
         resetOffset("start");
         resetOffset("end");
         get("clock").open = true;
@@ -335,11 +338,17 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
     update();
     get("clock").querySelector("summary").focus();
   };
-  for (const input of [from, to, get("start-at"), get("end-at")]) {
-    input.oninput = () => {
-      recentDays = 0;
-      update();
-    };
+  function editBounds() {
+    recentDays = 0;
+    update();
+  }
+  // An unfinished time can change validity without firing an input event.
+  function checkBounds() {
+    if (complete() !== validBounds) editBounds();
+  }
+  for (const input of bounds) {
+    input.oninput = editBounds;
+    input.onkeyup = input.onblur = checkBounds;
   }
   for (const key of ["start", "end"]) get(key + "-offset").onchange = update;
 
@@ -355,6 +364,7 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
     }
   };
   function save(separator) {
+    checkBounds();
     if (!selection?.rows.length) return;
     const content = OuraPulse.csv(selection.rows, timeline, separator);
     download(new Blob([content], { type: "text/csv;charset=utf-8" }), "oura-heart-rate.csv");

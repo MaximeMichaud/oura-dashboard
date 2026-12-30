@@ -75,6 +75,51 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await dates("2026-06-10", "2026-06-10");
   });
 
+  test(engine + " blocks both heart rate downloads while a time is unfinished", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, locale: "en-US", timezoneId: "UTC" });
+    page.setDefaultTimeout(8000);
+    const control = key => page.locator("#pulse-" + key);
+    await page.goto(viewer.href + "?lang=en#heart-rate-csv");
+    await control("picker").setInputFiles(ouraZip({ "heartrate.csv": header + [
+      "2026-10-14T02:50:00Z;71;rest",
+      "2026-10-14T17:05:00Z;80;awake",
+      "2026-10-14T21:40:59Z;86;awake",
+      "2026-10-14T23:54:45Z;74;rest",
+    ].join("\n") }));
+    await control("result").waitFor();
+    await control("clock").locator("summary").click();
+    let count = 0;
+    page.on("download", () => count++);
+    for (const [key, value] of [["start-at", "17:05"], ["end-at", "21:40"]]) {
+      const input = control(key);
+      await input.focus();
+      // An empty native time field may stay empty without firing input.
+      await page.keyboard.press("0");
+      await page.keyboard.press("9");
+      assert.equal(await input.inputValue(), "");
+      assert.ok(await input.evaluate(field => field.validity.badInput));
+      await control("zone").focus();
+      assert.match(await control("issue").textContent(), /complete each time/);
+      assert.equal(await control("active").textContent(), "");
+      assert.ok(await control("result").isHidden());
+      for (const id of ["csv", "semi"]) await control(id).dispatchEvent("click");
+      await input.fill(value);
+      await control("result").waitFor();
+    }
+    const [file] = await Promise.all([page.waitForEvent("download"), control("csv").click()]);
+    const csv = await readFile(await file.path(), "utf8");
+    assert.equal(count, 1);
+    assert.equal(csv.trimEnd().split("\r\n").length, 3);
+    assert.match(csv, /17:05:00Z/);
+    assert.match(csv, /21:40:59Z/);
+    await control("whole").click();
+    assert.equal(await control("start-at").inputValue(), "");
+    assert.equal(await control("end-at").inputValue(), "");
+    assert.ok(await control("result").isVisible());
+  });
+
   test(engine + " follows elapsed time through both clock changes, then clears the heart rate file", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
