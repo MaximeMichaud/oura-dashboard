@@ -87,7 +87,11 @@ const parts = await Promise.all(modules.map(source));
 function inlineModule(source) {
   const part = source.replace(/^export const /gm, "const ");
   if (part.includes("`") || part.includes("\\\n")) return part;
-  return part.replace(/^(?:  )+/gm, (spaces) => " ".repeat(spaces.length / 2));
+  // Keep module introductions and line numbers. Omit internal explanations
+  // in the distributed copy only, leaving notices and block comments intact.
+  const code = /\/\*|copyright|license|@preserve|SPDX-|©/i.test(part)
+    ? part : part.replace(/^ +\/\/ [^\r\n\u2028\u2029]*/gm, "");
+  return code.replace(/^(?:  )+/gm, (spaces) => " ".repeat(spaces.length / 2));
 }
 const script =
   '\n(() => {\n"use strict";\n' +

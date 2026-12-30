@@ -80,6 +80,12 @@ and rebuild the empty `streamlit/year/index.html` before committing. Streamlit, 
 public site use this same file. Keep its single data marker intact. Use Node.js 22.15 or newer
 and Python 3 for the test archives.
 
+The builder shortens indentation and omits some indented JavaScript comments while
+preserving line breaks. Read the modules in `web/year` for the full explanations.
+Keep the empty HTML file below 1,000,000 bytes for
+[link previews in Messages](https://developer.apple.com/documentation/technotes/tn3156-create-rich-previews-for-messages).
+The size check runs on the empty file. Saved reports can be larger.
+
 ```bash
 node scripts/build-year.mjs
 node scripts/build-year.mjs --check
