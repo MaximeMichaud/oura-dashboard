@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oaxm+r1q0W7OgRuuqIhii794gKZ+GNh80fguCKm3BKw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NVXyHhoxMvvwDZh3zfuxrNg8celt4mIJvUyxGtxOMxs='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4555,6 +4555,69 @@ th {
   #totals td:last-child i { bottom: 2px; }
 }
 
+@media (max-height: 34rem) {
+  #totals { scroll-margin-top: 6px; }
+  #totals[open] summary { padding-block: 12px; margin-bottom: 4px; }
+}
+#totals-history {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+#months-dialog {
+  width: min(94vw, 31rem);
+  max-width: 94vw;
+  padding: clamp(14px, 4vw, 24px);
+  container-type: inline-size;
+}
+#months-title {
+  margin: 8px 38px 0 0;
+  font-size: 1.25rem;
+}
+#months-info {
+  font-size: .94rem;
+  color: var(--sub);
+  margin-block: .7rem .25rem;
+}
+#months-scroll {
+  max-height: clamp(9rem, 93dvh - 15rem, 54dvh);
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+#months-scroll :is(td, th) {
+  padding: 10px 4px;
+  white-space: normal;
+}
+#months-scroll td:last-child {
+  color: var(--mint);
+  font-weight: 650;
+}
+#months-file {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+}
+@container (max-width: 19rem) {
+  #months-scroll table { font-size: .85rem; }
+  #months-scroll :is(td, th) { padding-inline: 2px; }
+}
+@container (max-width: 15rem) {
+  #months-scroll table, #months-scroll tbody { display: block; }
+  #months-scroll thead { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; }
+  #months-scroll tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    border-bottom: 1px solid var(--line);
+    padding: .4rem 0;
+  }
+  #months-scroll :is(td, th) { position: static; border: 0; padding: 0; }
+  #months-scroll th { grid-column: 1 / -1; }
+  #months-scroll td:first-of-type { text-align: left; }
+  #months-scroll td:first-of-type::after { content: " nights"; }
+  #months-scroll:lang(fr) td:first-of-type::after { content: " nuits"; }
+}
+
 #days-dialog {
   width: min(94vw, 710px);
   max-width: 94vw;
@@ -5957,6 +6020,7 @@ SOFTWARE.
    <div class="totals-layout">
     <div>
      <label class="totals-picker"><span data-fr="Année du bilan">Report year</span> <select id="totals-year" autocomplete="off"></select></label>
+     <button id="totals-history" class="learn" aria-haspopup="dialog" aria-controls="months-dialog" data-fr="Moyennes mensuelles">Monthly averages</button>
      <button id="totals-other-year" class="learn" hidden></button>
      <div id="totals-facts" aria-live="polite" aria-atomic="true">
       <p id="totals-span"></p>
@@ -6414,6 +6478,23 @@ SOFTWARE.
  <canvas width="270" height="270" id="phone-code" aria-hidden="true"></canvas>
  <p id="phone-note" data-fr="Scannez pour ouvrir cette page sur un téléphone. Vos fichiers et vos résultats restent ici.">Scan to open this page on a phone. Your files and results stay here.</p>
  <p id="phone-address" dir="ltr"></p>
+</dialog>
+<dialog id="months-dialog" aria-labelledby="months-title">
+ <button class="simple round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="months-title" data-fr="Sommeil moyen">Average sleep</h2>
+ <div id="months-scroll" tabindex="0" role="region" aria-labelledby="months-title" aria-describedby="months-info">
+  <table>
+   <caption class="sr" data-fr="Du mois le plus récent au plus ancien">Newest to oldest month</caption>
+   <thead><tr>
+    <th scope="col" data-fr="Mois">Month</th>
+    <th scope="col" data-fr="Nuits">Nights</th>
+    <th scope="col" data-fr="Moyenne">Average</th>
+   </tr></thead>
+   <tbody id="months-list"></tbody>
+  </table>
+ </div>
+ <p id="months-info" data-fr="Toutes les années. Moyenne par nuit mesurée en h:mm:ss. Nuits mesurées sur les jours du mois entier.">All years. Average per recorded night in h:mm:ss. Counts are out of all days in the month.</p>
+ <button class="secondary" id="months-file" data-fr="Tous les mois en CSV (s)">All months as CSV (seconds)</button>
 </dialog>
 <dialog id="tools-dialog" aria-labelledby="tools-title">
  <button class="simple round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -15880,9 +15961,56 @@ const SleepTotals = (() => {
     };
   }
 
+  const header = "month,recorded_nights,total_sleep_seconds,mean_sleep_seconds";
+  const line = (date, { count, seconds, mean }) => [date, count, seconds, mean].join(",");
+
   function csv({ year, months }) {
-    const rows = months.map(({ count, seconds, mean }, i) => [year + "-" + two(i + 1), count, seconds, mean].join(","));
-    return ["month,recorded_nights,total_sleep_seconds,mean_sleep_seconds", ...rows, ""].join("\r\n");
+    return [header, ...months.map((m, i) => line(year + "-" + two(i + 1), m)), ""].join("\r\n");
+  }
+
+  // Include empty months and whole missing years within the recorded span.
+  // Keep the annual export and its January-to-December bounds independent.
+  function history(model) {
+    const rows = [];
+    const first = model.years.at(-1), last = model.years[0];
+    for (let year = first; year <= last; year++) {
+      const summary = model.byYear.has(year) ? summarize(model, year) : null;
+      const start = year === first ? Number(summary.first.slice(5, 7)) : 1;
+      const end = year === last ? Number(summary.last.slice(5, 7)) : 12;
+      for (let m = start; m <= end; m++) {
+        const month = year + "-" + two(m);
+        const days = new Date(Date.UTC(year, m, 0)).getUTCDate();
+        const values = summary ? summary.months[m - 1] : stats({ count: 0, seconds: 0 });
+        rows.push({ month, days, ...values });
+      }
+    }
+    return rows;
+  }
+
+  function clearHistory(el) {
+    el("months-list").replaceChildren();
+    el("months-file").onclick = null;
+  }
+
+  function showHistory(model, fmt, { el, node, download }) {
+    const dialog = el("months-dialog");
+    const rows = history(model);
+    const items = rows.map(({ month, count, days, mean }) => {
+      const tr = node("tr", "");
+      const label = node("th", fmt.months[Number(month.slice(5)) - 1] + " " + month.slice(0, 4));
+      label.scope = "row";
+      tr.append(label, node("td", count + "/" + days), node("td", clock(mean)));
+      return tr;
+    });
+    el("months-list").replaceChildren(...items.reverse());
+    el("months-file").onclick = () => {
+      const text = [header, ...rows.map(row => line(row.month, row)), ""].join("\r\n");
+      download(new Blob([text], { type: "text/csv;charset=utf-8" }),
+        (model.demo ? "oura-demo-" : "oura-") + "sleep-months-all.csv");
+    };
+    dialog.onclose = () => { if (!dialog.open) clearHistory(el); };
+    dialog.showModal();
+    dialog.scrollTop = el("months-scroll").scrollTop = 0;
   }
 
   function render(model, year, fmt, { el, put, node, selectYear, download }) {
@@ -15924,7 +16052,7 @@ const SleepTotals = (() => {
       (model.demo ? "oura-demo-" : "oura-") + "sleep-months-" + year + ".csv",
     );
   }
-  return { clock, duration, summarize, selection, csv, render };
+  return { clock, duration, summarize, selection, csv, render, history, showHistory, clearHistory };
 })();
 
 // A tag describes an event. Its date alone cannot say which night to mark.
@@ -20168,7 +20296,7 @@ const ToolSearch = (() => {
 
   // Stage totals and the five-minute timeline are separate parts of an export.
   function stageDuration(text) {
-    if (!/\b(heures?|hours?|minutes?|duree|duration|long|much)\b/.test(text)) return;
+    if (!/\b(heures?|hours?|minutes?|duree|duration|long|much|averages?|moyennes?)\b/.test(text)) return;
     if (/\b(sommeil profond|deep sleep)\b/.test(text)) return "deep";
     if (/\b(sommeil paradoxal|rem)\b/.test(text)) return "rem";
     if (/\b(sommeil leger|light sleep)\b/.test(text)) return "light";
@@ -20188,13 +20316,27 @@ const ToolSearch = (() => {
     return ["night", "pulse"];
   }
 
+  // Short requests for monthly or yearly averages refer to recorded sleep only.
+  // Do not redirect questions about stages, HRV or general health here.
+  const meanWords = new Set(words(
+    "sleep asleep slept sleeping total time hours hour duration monthly months month annual yearly year years annuel annuelle annuelles " +
+    "durée sommeil heures heure dormi dors nuits mois mensuel mensuelle mensuelles annee annees " +
+    "average averages avg mean moyenne moyennes each every night nights chaque dernier derniere last current"
+  ));
+  function meanPeriod(tokens) {
+    if (!tokens.some(token => /^(averages?|avg|mean|moyennes?)$/.test(token)) ||
+        !tokens.every(token => meanWords.has(token))) return;
+    if (tokens.some(token => /^(monthly|months?|mensuel|mensuelles?|mois)$/.test(token))) return "month";
+    if (tokens.some(token => /^(annual|yearly|years?|annuelles?|annuel|annees?)$/.test(token))) return "year";
+  }
+
   // The spreadsheet shows totals across years without a download.
   function sleepRange(query, text) {
-    const other = query.replace(/\b(?:7|30) (?:days|derniers jours)\b/gi, " ");
+    const other = query.replace(/\b(?:7|30) (?:days|(?:derniers )?jours)\b/gi, " ");
     if (/[\d_:]|\.[\p{L}\p{N}]/u.test(other)) return false;
     return /\b(sleep|slept|asleep|sommeil|dormi)\b/.test(text) &&
       /\b(total|cumule|average|mean|moyenne|how many hours|how long|combien d heures|combien de temps)\b/.test(text) &&
-      /\b(entre|between|dates|range|period|periode|(?:7|30) (?:days|derniers jours))\b/.test(text) &&
+      /\b(entre|between|dates|range|period|periode|(?:7|30) (?:days|(?:derniers )?jours))\b/.test(text) &&
       !/\b(should|dois|doit|devrait|goal|objectif|compared?|comparer|vs|stages?|phases?|profond|deep|rem|leger|light|paradoxal|siestes?|naps?|vfc|hrv|pouls|heart|hr|scores?|pas|steps|bed|lit|pdf|print|imprimer|doctor|medecin|apnea|apnee|medication)\b/.test(text);
   }
 
@@ -20247,14 +20389,16 @@ const ToolSearch = (() => {
     }).sort((a, b) => b.best - a.best);
     const timed = !files && timedReading(query);
     const range = !timed && !files && !definition && sleepRange(query, text);
-    if (timed || range) hint = true;
-    let ranked = timed ? rank("all", ...timed) : range ? rank("partial", "sheet") : rank("all");
+    const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
+    if (timed || range || mean) hint = true;
+    let ranked = timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
+      : mean ? rank("partial", "totals") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
     if (suggested) {
       ranked = rank("spelling");
-      const general = /\b(should|doit|devrait|veut dire|signifie|definition)\b/.test(text);
+      const general = /\b(should|doit|devrait|veut dire|signifie|definition|conseillee?|what is a good|is it normal)\b/.test(text);
       if (ranked[0]?.best < 0 && text.includes(" ") && !general) {
         duration = stageDuration(text);
         const preferred = intent(text, Boolean(available));
@@ -20288,7 +20432,7 @@ const ToolSearch = (() => {
     const missingHrv = available && !available.includes("hrv") && matches[0]?.dataset.tool === "trends" &&
       tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = available && !available.includes("inBed") && matches[0]?.dataset.tool === "trends" && tokens.includes("timeinbed");
-    return { matches, homeTool, duration, missingHrv, missingBed, range,
+    return { matches, homeTool, duration, missingHrv, missingBed, range, mean,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 
@@ -21376,6 +21520,7 @@ function openPanel(id) {
 action("trend-jump", () => openPanel("trends"));
 action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
+action("totals-history", () => SleepTotals.showHistory(model, fmt, { el, node, download }));
 action("timing-jump", () => openPanel("timing"));
 action("calendar-jump", () => openPanel("calendar"));
 action("quick-goal", () => {
@@ -21507,6 +21652,7 @@ function clearReport() {
   el("trace-unavailable").hidden = el("map-unavailable").hidden = true;
   clearYearContext();
   el("sleep-result").hidden = true;
+  SleepTotals.clearHistory(el);
   el("totals-csv").onclick = null;
   el("totals-year").onchange = null;
   fmt = YearFormat(fr);
@@ -22336,7 +22482,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, duration, missingHrv, missingBed, range } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, duration, missingHrv, missingBed, range, mean } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
     ? model && homeTool
@@ -22344,6 +22490,12 @@ function filterTools() {
           "Cet outil se trouve sur l’accueil. Vous pouvez garder votre bilan ouvert ici.")
       : duration ? t("No readings for this stage in this report.", "Aucun relevé pour cette phase dans ce bilan.")
       : t("No match. Try naps, print or Excel.", "Aucun résultat. Essayez siestes, imprimer ou Excel.")
+    : mean === "year"
+      ? t("Suggestion · Choose Report year to see the average per recorded night.",
+          "Suggestion · Choisissez Année du bilan pour voir la moyenne par nuit mesurée.")
+    : mean === "month"
+      ? t("Suggestion · Choose Monthly averages to see all months in your report.",
+          "Suggestion · Choisissez Moyennes mensuelles pour voir tous les mois du bilan.")
     : range
       ? t("Suggestion · Pick dates in the spreadsheet tool to see your total and average without downloading.",
           "Suggestion · Choisissez vos dates dans le tableur pour voir le total et la moyenne sans téléchargement.")
@@ -22354,7 +22506,8 @@ function filterTools() {
       ? t("No HRV readings in this report. Trends shows the measures you have.",
           "Ce bilan ne contient aucun relevé de VFC. Tendances affiche les mesures disponibles.")
     : duration && matches[0].dataset.tool === "trends"
-      ? t("Suggestions. Choose the stage in Trends to see its duration.", "Suggestions. Dans Tendances, choisissez la phase pour voir sa durée.")
+      ? t("Suggestions. Choose a stage in Trends for nightly durations or group medians.",
+          "Suggestions. Choisissez une phase dans Tendances pour voir les durées par nuit ou les médianes.")
     : suggested ? t("Suggestions. Choose a tool below.", "Suggestions. Choisissez un outil ci-dessous.")
     : matches.length === 1 ? t("1 result", "1 résultat") : matches.length + t(" results", " résultats"));
   const home = el("tool-home");
