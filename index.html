@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YR33si+YqSf9uFU+oyWSRgYpL2gW3xP0lsDlALhUzig='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/IG7rMxNGfFLbQaf729PHCULvcEucOgnZTnBxN8frek='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6157,6 +6157,7 @@ SOFTWARE.
    <p class="hint" data-fr="Les heures suivent le fuseau du relevé. Un tiret indique une valeur absente du fichier.">Times use the recorded local clock. A dash means the file has no reading.</p>
    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="night-table-heading"><table aria-labelledby="night-table-heading"><thead></thead><tbody></tbody></table></div>
    <p class="hint" data-fr="Ce CSV privé contient toutes les nuits mesurées de l’année sélectionnée pour la source principale. Les durées sont en minutes.">This private CSV includes every measured night in the selected year from the main source. Durations are in minutes.</p>
+   <p id="night-offsets" class="hint" hidden></p>
    <button class="secondary" id="night-download" data-fr="Enregistrer les nuits en CSV">Save nightly readings CSV</button>
    <button class="secondary" id="night-log" data-fr="Journal de sommeil sur une page (PDF)">One-page sleep log (PDF)</button>
    <button class="secondary" id="night-sheet" data-fr="Choisir les dates et les colonnes (XLSX ou CSV)">Choose dates and columns (XLSX or CSV)</button>
@@ -7102,6 +7103,7 @@ SOFTWARE.
    </div>
    <div id="days-totals" role="group" aria-labelledby="days-totals-title"></div>
   </div>
+  <p id="days-offsets" class="hint" role="status" hidden></p>
   <p id="days-units" class="hint" hidden data-fr="La nuit principale suit la date indiquée par Oura. Excel conserve les durées au format h:mm:ss, le CSV les donne en secondes.">The main sleep follows the date in the Oura file. Excel shows durations as h:mm:ss. CSV uses seconds.</p>
   <div class="days-actions">
    <label><span data-fr="Format du fichier">File format</span>
@@ -7165,6 +7167,7 @@ SOFTWARE.
  </select>
  <p id="sheet-csv" class="hint" hidden></p>
  <p id="sheet-xlsx" class="hint" hidden></p>
+ <p id="sheet-offsets" class="hint" role="status" hidden></p>
  <p id="sheet-summary" role="status"></p>
  <button class="primary" id="sheet-download" disabled><svg aria-hidden="true"><use href="#save"/></svg><span id="sheet-action" data-fr="Télécharger le XLSX">Download XLSX</span></button>
  <p class="hint" data-fr="Gardez ce fichier privé. Ouvrez-le dans Excel ou LibreOffice Calc. Pour reprendre le bilan ici, enregistrez le HTML.">Keep this file private. Open it in Excel or LibreOffice Calc. Save the HTML to revisit the report here.</p>
@@ -7815,7 +7818,7 @@ const OuraRecords = (() => {
     })();
   }
 
-  async function read(blob, timeline, { membershipOnly = false } = {}) {
+  async function read(blob, timeline, { membershipOnly = false, clockContext = false } = {}) {
     const { format, columns, width, records, delimiter } = await sleepRows(blob, timeline, membershipOnly);
     const nights = new Map();
     const multiple = new Map();
@@ -7896,6 +7899,19 @@ const OuraRecords = (() => {
     }
     const source = provenance === "oura" || !provenance ? format.source : provenance;
     const result = { source, ...finish([...nights.values()]), skipped };
+    // Keep clock context outside the exportable rows. Only the selected
+    // sleep has a say. A literal -00:00 denotes an unknown local offset.
+    if (clockContext && (source === "membership" || source === "trends")) {
+      const changes = new Map();
+      for (const { day, bed, wake } of result.nights) {
+        if (bed == null || wake == null) continue;
+        const { start, end } = nights.get(day);
+        if (!start || !end || start.offset === end.offset) continue;
+        if (Object.is(start.offset, -0) || Object.is(end.offset, -0)) continue;
+        changes.set(day, [start.offset, end.offset]);
+      }
+      if (changes.size) result.offsetChanges = changes;
+    }
     if (source === "membership") {
       for (const row of nights.values()) {
         for (const key of ["avgHr", "inBed"]) if (row[key] === null) unread[key] = (unread[key] || 0) + 1;
@@ -9855,7 +9871,7 @@ const DaySheet = (() => {
         // and missing stages. No per-sample timeline or CSV provenance here.
         const blob = await sources.get(sleepFile)();
         if (signal?.aborted) return null;
-        report = await records.read(blob, undefined, { membershipOnly: true });
+        report = await records.read(blob, undefined, { membershipOnly: true, clockContext: true });
         if (report.source !== "membership") throw error("NIGHTS");
       } catch (e) {
         if (e.code === "UNREADABLE" || e.code === "DAMAGED_MEMBER") throw e;
@@ -9864,6 +9880,7 @@ const DaySheet = (() => {
       if (signal?.aborted) return null;
       nights = { skipped: report.skipped, hiddenClocks: report.hiddenClocks };
       if (report.unread) nights.unread = report.unread;
+      if (report.offsetChanges) nights.offsetChanges = report.offsetChanges;
       first = report.nights[0].day;
       last = report.nights.at(-1).day;
       const extra = ["avgHr", "inBed"].filter(key => report.unread?.[key] || report.nights.some(row => row[key] != null));
@@ -10060,6 +10077,8 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     get("format").value = "xlsx";
     get("month").replaceChildren();
     get("month").onchange = syncMonth = null;
+    get("offsets").hidden = true;
+    get("offsets").textContent = "";
     get("limited").textContent = "";
     get("limited").hidden = true;
     for (const input of [first, last]) input.value = input.min = input.max = "";
@@ -10158,6 +10177,10 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
       for (const key of plan.keys) {
         const value = node("span", "");
         value.append(node("small", names[key]), node("b", display(key, row[key])));
+        if (key === "bed" || key === "wake") {
+          const change = data.nights?.offsetChanges?.get(row.day);
+          if (change) value.append(node("small", format().zone(change[key === "bed" ? 0 : 1])));
+        }
         day.append(value);
       }
       block.append(day);
@@ -10223,6 +10246,9 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     get("table").replaceChildren();
     get("columns").hidden = !plan;
     get("sample").hidden = !plan?.keys.length;
+    const offsets = format().offsetNote(data.nights?.offsetChanges, plan);
+    get("offsets").hidden = !offsets;
+    get("offsets").textContent = offsets;
     showStepSum(plan);
     if (!plan) {
       get("count").textContent = t("Choose dates in order within ", "Choisissez des dates dans l’ordre, entre le ") +
@@ -14587,7 +14613,7 @@ const workbookPicker = ({ el, node, put, download, format }) => {
     current.textContent = "";
     picker.replaceChildren();
     picker.onchange = null;
-    for (const id of ["sheet-alerts", "sheet-history"]) {
+    for (const id of ["sheet-alerts", "sheet-history", "sheet-offsets"]) {
       put(id, "");
       el(id).hidden = true;
     }
@@ -14651,6 +14677,9 @@ const workbookPicker = ({ el, node, put, download, format }) => {
       const columns = plan.keys.length + (csv ? 2 : 1);
       const duration = plan.keys.some(OuraYear.isDuration);
       const clock = plan.keys.some((key) => key === "bed" || key === "wake");
+      const offsets = fmt.offsetNote(model.offsetChanges, plan);
+      put("sheet-offsets", offsets);
+      el("sheet-offsets").hidden = !offsets;
       el("sheet-csv").hidden = !csv;
       el("sheet-xlsx").hidden = csv || !(duration || clock);
       const midnight = clock ? t(
@@ -19100,7 +19129,21 @@ const YearFormat = (french, apple = false) => {
     ));
   }
   const endDate = (day) => t("Ended on ", "Fin le ") + date(day, true);
-  return { t, nights, date, endDate, span, months, labels, value, groupValue, change, metricLabels, csvConflict };
+  const zone = (offset) => "UTC" + (offset < 0 ? "−" : "+") +
+    two(Math.floor(Math.abs(offset) / 60)) + ":" + two(Math.abs(offset) % 60);
+  const clockChange = (offsets) => offsets ? offsets.map(zone).join(" → ") : "";
+  function offsetNote(changes, plan) {
+    if (!changes || !plan?.keys.some((key) => key === "bed" || key === "wake")) return "";
+    const affected = plan.rows.filter(({ day }) => changes.has(day));
+    if (!affected.length) return "";
+    const dates = affected.slice(0, 3).map(({ day }) => date(day, true)).join(" · ");
+    return t("UTC offset changed between bedtime and wake-up", "Décalage UTC différent au coucher et au lever") +
+      " · " + nights(affected.length) + " (" + dates + (affected.length > 3 ? "…" : "") + "). " +
+      t("The export leaves out the offsets. Use the recorded durations.",
+        "Les décalages ne figurent pas dans le fichier exporté. Utilisez les durées enregistrées.");
+  }
+  return { t, nights, date, endDate, span, months, labels, value, groupValue, change, metricLabels, csvConflict,
+    zone, clockChange, offsetNote };
 };
 
 const healthFlags = (meta, t) => {
@@ -20554,6 +20597,7 @@ function syncDate() {
       fmt.metricLabels[data.key],
       value == null ? t("No reading", "Sans relevé") : fmt.value(data.key, value),
       recordedEnd(day),
+      fmt.clockChange(model.offsetChanges?.get(day)),
     ].filter(Boolean).join(" · "),
   );
 }
@@ -20648,8 +20692,13 @@ function renderTable() {
     body = table.querySelector("tbody");
   head.replaceChildren();
   body.replaceChildren();
+  const offsets = el("night-offsets");
+  offsets.hidden = true;
+  offsets.textContent = "";
   if (!table.open || !data) return;
   const keys = OuraYear.available(model, data.year);
+  offsets.textContent = fmt.offsetNote(model.offsetChanges, { keys, rows: model.byYear.get(data.year) });
+  offsets.hidden = !offsets.textContent;
   const row = node("tr", "");
   for (const title of ["Date", ...keys.map((key) => fmt.metricLabels[key])]) {
     const th = node("th", title);
@@ -20665,6 +20714,8 @@ function renderTable() {
     const th = node("th", d.day);
     th.scope = "row";
     if (flags.has(d.day)) th.append(node("small", flags.get(d.day)));
+    const change = fmt.clockChange(model.offsetChanges?.get(d.day));
+    if (change) th.append(node("small", change));
     tr.append(th);
     for (const key of keys) tr.append(node("td", fmt.value(key, d.row[key])));
     fragment.append(tr);
@@ -20939,6 +20990,7 @@ function openReport(payload, origin = "import", tagZip = null) {
   model = next;
   // These dates belong to the original Oura file, outside the saved nightly totals.
   if (payload.otherEndDates instanceof Map) model.otherEndDates = payload.otherEndDates;
+  if (payload.offsetChanges instanceof Map) model.offsetChanges = payload.offsetChanges;
   if (payload.mainSleeps instanceof Map) model.mainSleeps = payload.mainSleeps;
   if (model.otherEndDates || model.mainSleeps) model.endsOn = linkEndDates(model);
   traces = payload.traces instanceof Map ? payload.traces : null;
@@ -21303,7 +21355,7 @@ async function loadFiles(files) {
     }
     if (group && isZip) return selectionError();
     const csv = isZip ? await OuraArchive.read(file) : file;
-    const payload = await OuraRecords.read(csv, NightTrace, { membershipOnly: isZip });
+    const payload = await OuraRecords.read(csv, NightTrace, { membershipOnly: isZip, clockContext: true });
     if (group && payload.source !== "membership") return selectionError();
     if (daily) {
       const open = isZip ? (key) => OuraArchive.readDaily(file, key) : group?.open;
