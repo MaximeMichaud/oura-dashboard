@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fENOjNqMeSdGQNV8/Fg7dUWex8EdzP/bJpzINOfjf/0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Cu9ImZunJjM255+BVTf1kvD/sX+2WEWOIfmYpKm2sT4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -8969,13 +8969,13 @@ const NightTrace = (() => {
   variability: "hrv",
  };
 
- // Convert to integer microseconds before subtracting absolute times. A
- // fractional bedtime must not push a sample at 23:35:00 into 23:34:59.
+
+
  const micros = (instant) => Math.round(instant.at * 1e6);
  const since = (instant, start) => (micros(instant) - micros(start)) / 1e6;
 
- // Mirror sleep_timeline and sleep_phase_window. Never extend a short
- // sequence or infer stages from the duration fields.
+
+
  function sequence(input, step, length, sleep) {
   if (!/^[1234]{1,5760}$/.test(input)) return null;
   const codes = input.slice(0, Math.ceil(length / step));
@@ -8990,8 +8990,8 @@ const NightTrace = (() => {
   };
  }
 
- // Use the Oura file reader's numeric ceiling. In particular, an empty
- // string, a boolean and a missing slot must never turn into zero.
+
+
  function amount(input) {
   if (typeof input === "string" && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(input.trim()))
    input = Number(input);
@@ -9014,8 +9014,8 @@ const NightTrace = (() => {
   const origin = assumed ? start : typeof timestamp === "string" && instant(timestamp);
   if (!origin) return null;
 
-  // A series can begin before or after bedtime. Keep holes in place and
-  // exclude the end of the session, even when it falls exactly on a sample.
+
+
   const delta = micros(origin) - micros(start);
   const step = interval * 1e6;
   const first = Math.max(0, Math.ceil(-delta / step));
@@ -9072,8 +9072,8 @@ const NightTrace = (() => {
   return out;
  }
 
- // Count scheduled timestamps in [bedtime, wake), on the grid in the file.
- // Omitting slots at either end and writing explicit nulls mean the same thing.
+
+
  function coverage(trace, key) {
   const { offset, interval, values } = trace[key];
   const step = interval * 1e6;
@@ -9095,8 +9095,8 @@ const NightTrace = (() => {
   });
  }
 
- // Pick the closest scheduled sample, including a gap. A stage is a
- // half-open interval. A tap in an uncovered tail cannot select an earlier stage.
+
+
  function locate(rows, at) {
   const next = rows.findIndex((row) => row.at > at);
   const index = next < 0 ? rows.length - 1 : next - 1;
@@ -9105,8 +9105,8 @@ const NightTrace = (() => {
   return at - rows[index].at <= rows[next].at - at ? index : next;
  }
 
- // Build this file only on request, from the same in-bed slots as the chart.
- // A sleep date is a label for the entire night, including times before midnight.
+
+
  function csv(rows, key) {
   const labels = ["", "deep", "light", "rem", "awake"];
   const stages = key === "phases";
@@ -9140,9 +9140,9 @@ const NightTrace = (() => {
   return time.map((n) => String(n).padStart(2, "0")).join(":") + (fraction && "." + fraction);
  }
 
- // A night is at most 24 h. For a fixed offset, only one occurrence of a
- // given clock time can lie in [bedtime, wake-up). With a clock change,
- // use elapsed time from bedtime instead. Never consult the device zone.
+
+
+
  function around(trace, input, elapsed) {
   const text = input.trim().replace(/^(\d{1,2})(?:\s*h\s*)?(\d\d)$/i, "$1:$2");
   const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(text);
@@ -9175,8 +9175,8 @@ const NightTrace = (() => {
   return { at, time: format(at), stage, groups };
  }
 
- // The map follows export order. Look up neighbours by Oura date and
- // series so a missing night never substitutes another signal or a nap.
+
+
  function neighbours(traces, day, key) {
   let earlier = null, later = null;
   for (const [date, trace] of traces ?? []) {
@@ -9824,7 +9824,7 @@ const StageMap = (() => {
   for (const { trace, start } of rows) {
    if (!trace) continue;
    const end = seconds(start + trace.length);
-   // Show both pieces of a daytime sleep that crosses the axis boundary.
+
    if (end > DAY) return { min: 0, max: DAY };
    min = Math.min(min, start);
    max = Math.max(max, end);
@@ -9868,8 +9868,8 @@ const StageMapView = ({ el, node, t, inspect, downloadTrace }) => {
  const pad = (n) => String(n).padStart(2, "0");
  let source = null;
  let visible = null;
- // A segmented date input can emit empty or out-of-range years while typing.
- // Keep the requested time independent of each temporary window's extent.
+
+
  let requested = null;
 
  function time(second) {
@@ -10060,14 +10060,14 @@ const StageMapView = ({ el, node, t, inspect, downloadTrace }) => {
   end.min = dates[0];
   end.max = dates.at(-1);
   end.value = through;
-  // A link asks about the same local hour. Keep the usual elapsed view if
-  // none of these nights has a reliable clock, even when older nights do.
+
+
   const clock = fromLink && StageMap.windowRows(days, traces, through, Number(period.value), true)
    .some((row) => row.trace);
   mode.value = clock ? "clock" : "elapsed";
   get("back").setAttribute("aria-label", t("30 seconds earlier", "30 secondes avant"));
   get("forward").setAttribute("aria-label", t("30 seconds later", "30 secondes après"));
-  // The clock axis starts at noon, so 03:00 is 15 hours into the plot.
+
   draw(false, fromLink ? (clock ? 15 : 2) * 3600 : null);
   dialog.showModal();
   dialog.scrollTop = 0;
@@ -10119,8 +10119,8 @@ const DailyReadings = (() => {
  const hasScoresOrSteps = nights => nights.some(night => keys.some(key => night[key] != null));
  const hasBurn = nights => nights.some(night => night.burn != null);
 
- // Both scores use the column "score". Check the original names before opening any
- // file, and never infer the metric from column order or the order of selection.
+
+
  function selectCSVs(selection, csvName = (name) => name.toLowerCase()) {
   if (selection.length < 2 || selection.length > keys.length + 1) return null;
   const allowed = ["sleepmodel.csv", ...Object.values(files)];
@@ -10147,7 +10147,7 @@ const DailyReadings = (() => {
     return;
    }
    const { values, skipped, conflicts } = series;
-   // The parser already moved activity dates to the next calendar day.
+
    for (const night of payload.nights) {
     if (values.has(night.day)) night[key] = values.get(night.day);
    }
@@ -10225,7 +10225,7 @@ const DailyReadings = (() => {
   );
  }
 
- // The sheet can span more than the displayed year. Only flag file-wide issues here.
+
  function incompleteFiles(model) {
   if (!model.daily) return [];
   const incomplete = info => info?.status !== "ok" || info.skipped || info.conflicts;
@@ -10292,8 +10292,8 @@ const DaySheet = (() => {
    if (!sources.has(sleepFile)) throw error("MISSING_SLEEP");
    let report;
    try {
-    // The report reader already handles duplicate sessions, invalid clocks
-    // and missing stages. No per-sample timeline or CSV provenance here.
+
+
     const blob = await sources.get(sleepFile)();
     if (signal?.aborted) return null;
     report = await records.read(blob, undefined, { membershipOnly: true, clockContext: true, sessionDates: true });
@@ -10320,8 +10320,8 @@ const DaySheet = (() => {
   for (const [kind, name] of Object.entries(files)) {
    if (!sources.has(name) || excluded.includes(name)) continue;
    if (signal?.aborted) return null;
-   // A damaged daily member can be left out in full. Never recover from
-   // an ambiguous directory, a changed file or an unknown read error.
+
+
    let blob, data;
    try {
     blob = await sources.get(name)();
@@ -10362,7 +10362,7 @@ const DaySheet = (() => {
   if (!first || !last || first < bounds[0] || first > last || last > bounds[1]) return null;
   const start = Date.parse(first), end = Date.parse(last);
   if (!Number.isFinite(start) || !Number.isFinite(end) || iso(start) !== first || iso(end) !== last) return null;
-  // Always keep the same order, including when a column is reselected.
+
   const keys = available.filter((key) => wanted.includes(key));
   const rows = [];
   const counts = keys.map(() => 0);
@@ -10397,8 +10397,8 @@ const DaySheet = (() => {
   return lines.join("\n") + "\n";
  }
 
- // Intervals.icu Wellness CSV takes a date and case-sensitive fields.
- // Export one reading at a time so the user can target a gap in just that field.
+
+
  const wellnessFields = { hrv: "hrv", low: "restingHR", avgHr: "avgSleepingHR", sleep: "sleepSecs" };
  function wellness(plan, key) {
   if (!Object.hasOwn(wellnessFields, key) || !plan?.keys.includes(key)) return null;
@@ -10598,7 +10598,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
    "Une date peut compter à la fois pour le non-port et pour un conflit de valeurs.",
   ));
   if (data.nights) {
-   // Count only the selected main sleep for each date, never short sessions or naps.
+
    const total = data.series.sleep.values.size;
    const absent = [];
    for (const key of data.keys) {
@@ -10670,7 +10670,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
 
  const chosenKeys = () => [...get("totals").querySelectorAll("input:checked")].map((box) => box.value);
 
- // Sum just the selected cells. Other columns can have readings on more dates.
+
  function showStepSum(plan) {
   const output = get("step-sum");
   output.hidden = true;
@@ -10733,7 +10733,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
   const preview = [t("Dates included · ", "Dates retenues · ") + count + " / " + selection.rows.length];
   if (exportable.field === "restingHR") preview.push(t("Resting HR here uses the lowest heart rate during sleep.",
    "Le champ restingHR reçoit le pouls minimum de la nuit."));
-  // Only flag dates that will actually go into this one-column export.
+
   const { extraSleeps, otherEndDates } = data.nights;
   const annotated = [];
   let more = 0, naps = 0, ends = 0;
@@ -10803,7 +10803,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
    ? t("Choose at least one column.", "Choisissez au moins une colonne.")
    : withData ? t("Days with any selected reading · ", "Jours avec au moins une mesure choisie · ") + withData + " / " + rows.length
    : t("No readings on these dates.", "Aucune mesure à ces dates.");
-  // Keep the checkbox and its keyboard focus. Show counts even for columns left out.
+
   for (const [i, stat] of get("totals").querySelectorAll("strong").entries()) {
    const values = data.series[data.keys[i]]?.values;
    const count = values ? rows.reduce((n, row) => n + Number(values.has(row.day)), 0) : 0;
@@ -10833,7 +10833,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
     excluded, includeNights, includeBurn, allowPartial: !excluded.length,
    });
    if (!dialog.open || next.signal.aborted) return;
-   // The export check already asked about any exclusions it passed to us.
+
    if (!excluded.length && result.excluded.length) {
     const accept = await confirmDailyFiles(get, node, t, result.excluded, next.signal);
     if (!dialog.open || next.signal.aborted) return;
@@ -10863,7 +10863,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
    if (!dialog.open || next.signal.aborted) return;
    const sleepError = nightProblem(error.code);
    reset();
-   // Only switch to daily files alone when the message tells the reader why.
+
    get("sleep").checked = includeNights && !sleepError;
    get("burn").checked = includeBurn;
    get("error").textContent = sleepError ?? dailyFileProblem(error, t, format);
@@ -10915,7 +10915,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
  };
  get("copy-csv").onclick = () => {
   if (!data?.nights) return;
-  // Recheck the dates and columns on activation, including pending editor changes.
+
   const result = review(DaySheet.select(data, first.value, last.value, chosenKeys()));
   if (!result?.count) {
    update();
@@ -10926,7 +10926,7 @@ const daySheetPicker = ({ el, node, t, download, format, openSteps, openCrowns }
  };
  get("save").onclick = () => {
   if (!data) return;
-  // Use the current input values even if the date picker has not fired an input event.
+
   const chosen = DaySheet.select(data, first.value, last.value, chosenKeys());
   if (!chosen?.withData) {
    update();
@@ -11083,7 +11083,7 @@ const CrownCounts = (() => {
    if (!byYear.has(year)) byYear.set(year, []);
    const scores = keys.map(key => series[key]?.values.get(day) ?? null);
    const crowns = scores.filter(earned).length;
-   // Incomplete dates never become a negative answer to the three-score question.
+
    const triple = scores.includes(null) ? null : crowns === 3;
    byYear.get(year).push({ day, scores, crowns, triple });
   }
@@ -11117,7 +11117,7 @@ const CrownCounts = (() => {
   return { ...totals(rows), months: months.map(totals), rows, year };
  }
 
- // Keep the date printed by Oura, even when the browser is across the date line.
+
  function calendar({ year, rows }, month) {
   const prefix = year + "-" + String(month).padStart(2, "0") + "-";
   const offset = (new Date(prefix + "01").getUTCDay() + 6) % 7;
@@ -11137,8 +11137,8 @@ const CrownCounts = (() => {
   return lines.join("\n") + "\n";
  }
 
- // Boundaries are dates on Oura's calendar. For one year, clip weeks at
- // January 1 and December 31. Over the whole file, keep Monday to Sunday.
+
+
  function periods({ rows, year }, unit, matched, median) {
   const groups = [];
   const step = 86400000;
@@ -11150,7 +11150,7 @@ const CrownCounts = (() => {
    const date = new Date(start);
    start -= step * (weekly ? (date.getUTCDay() + 6) % 7 : date.getUTCDate() - 1);
   }
-  // Walk the sorted score dates once. No sleep record is required.
+
   let i = 0;
   while (start <= limit) {
    const date = new Date(start);
@@ -11270,7 +11270,7 @@ function scoreCalendar({ get, node, t, format, labels }) {
    const names = labels();
    month.replaceChildren(...format().months.map((name, i) => new Option(name + " " + year.year, String(i + 1))));
    metric.replaceChildren(...CrownCounts.keys.map((key, i) => new Option(names[i], key)));
-   // Start with the latest reading. Once a score is chosen, keep it across years.
+
    const latest = year.rows.at(-1);
    if (old) metric.value = old;
    else metric.selectedIndex = latest.scores.findIndex(score => score != null);
@@ -11314,7 +11314,7 @@ const crownPicker = ({ el, node, t, download, format, address }) => {
   const fmt = format();
   const monthly = unitPick.value === "month";
   const same = common.checked;
-  // Trim empty edges once, before filtering. Keep holes between observations.
+
   groups = CrownCounts.periods(scope, unitPick.value, same, OuraYear.median)
    .filter(g => g.to >= rows[0].day && g.from <= rows.at(-1).day);
   const full = groups.reduce((sum, g) => sum + g.common, 0);
@@ -11735,8 +11735,8 @@ const PulseTime = (() => {
   throw Object.assign(new Error(code), { code });
  }
 
- // Integer microseconds preserve the instant through parsing, sorting and CSV.
- // Limit the accepted grammar so a bare clock never uses the computer's zone.
+
+
  const iso = /^(20\d\d|2100)-(\d\d)-(\d\d)[T ]([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.(\d{1,6}))?)?(Z|([+-])(\d\d):?(\d\d))$/;
  function instant(value) {
   const m = iso.exec(value);
@@ -11780,8 +11780,8 @@ const PulseTime = (() => {
    const offset = offsetAt(at);
    return { time: clock(at + offset * minute), offset: offsetText(offset) };
   }
-  // Try the offsets on both sides of a possible clock change. Round-trip
-  // each candidate so a skipped minute is never normalized to a different one.
+
+
   function possibilities(wall) {
    const offsets = new Set([offsetAt(wall - day), offsetAt(wall), offsetAt(wall + day)]);
    return [...offsets].map(offset => ({ at: wall - offset * minute, offset }))
@@ -11793,11 +11793,11 @@ const PulseTime = (() => {
    const wall = instant(date + "T" + (time || "00:00") + "Z");
    if (wall === null || (time && !/^\d\d:\d\d$/.test(time))) fail("PULSE_DATE");
    if (time) {
-    // A chosen last minute includes samples up to its very last microsecond.
+
     return possibilities(wall).map(c => ({ ...c, at: c.at + (end ? minute : 0) }));
    }
-   // A whole day can have 23 or 25 hours. In a zone that skipped midnight
-   // (or even a whole date), use the first real minute at or after midnight.
+
+
    const midnight = wall + (end ? day : 0);
    for (let i = 0; i <= 1440; i++) {
     const choices = possibilities(midnight + i * minute);
@@ -11839,8 +11839,8 @@ const makePulseReader = ({ instant, zone, clock }) => {
   fail("PULSE_HEADER");
  }
 
- // A ZIP member can span millions of lines. Retain only numeric columns in
- // fixed-size blocks, not references into decoded CSV text or raw source names.
+
+
  async function read(file, { archive, records, signal, progress }) {
   const members = await archive.pulseFiles(file);
   const blocks = [];
@@ -11853,8 +11853,8 @@ const makePulseReader = ({ instant, zone, clock }) => {
    const i = stats.rows % blockSize;
    if (i === 0) blocks.push({ times: new Float64Array(blockSize), rates: new Uint16Array(blockSize), labels: new Uint8Array(blockSize) });
    const block = blocks.at(-1);
-   // Preserve distinct unknown labels for duplicate detection, but never
-   // print unknown file text or write it to a spreadsheet.
+
+
    if (!labels.has(label)) {
     if (labels.size >= 256 || label.length > 128) fail("PULSE_SOURCE");
     labels.set(label, labels.size);
@@ -11879,8 +11879,8 @@ const makePulseReader = ({ instant, zone, clock }) => {
      header = headings(text, records.csvRows);
      return;
     }
-    // The three columns are single-line fields. Decline a broken quoted
-    // record rather than treating a continuation line as a new sample.
+
+
     let fields;
     if (text.includes('"')) {
      try {
@@ -11982,7 +11982,7 @@ const pulsePicker = ({ el, node, t, download, address }) => {
  const count = n => n.toLocaleString(t("en-US", "fr-CA"));
  const plural = n => count(n) + (n === 1 ? t(" reading", " relevé") : t(" readings", " relevés"));
  let report, timeline, selection, limits, selected = 0;
- // A short file can give all three presets the same dates in one time zone.
+
  let recentDays = 0;
 
  function issue(error) {
@@ -12221,8 +12221,8 @@ const pulsePicker = ({ el, node, t, download, address }) => {
   }
  }
 
- // Position each dot by elapsed time, including both sides of a repeated hour.
- // The slider, on the other hand, visits every sample exactly once.
+
+
  function x(row) {
   const rows = selection.rows;
   const span = rows.at(-1).at - rows[0].at;
@@ -12244,7 +12244,7 @@ const pulsePicker = ({ el, node, t, download, address }) => {
   for (const level of [.09, .5, .91]) ctx.fillRect(.03 * width, level * height, .94 * width, .6);
   const rows = selection.rows;
   const size = rows.length > 2400 ? 2 : rows.length > 240 ? 3 : 5;
-  // Draw shared instants last so even a dense patch of data retains the cue.
+
   for (const shared of [false, true]) {
    if (shared && !selection.repeated) break;
    ctx.fillStyle = shared ? "#ffbd77" : "#70dfc6";
@@ -12311,7 +12311,7 @@ const pulsePicker = ({ el, node, t, download, address }) => {
   recentDays = 0;
   update();
  }
- // An unfinished time can change validity without firing an input event.
+
  function checkBounds() {
   if (complete() !== validBounds) editBounds();
  }
@@ -12389,8 +12389,8 @@ const NapTotals = (() => {
    const nap = isNap(type);
    const main = type === "long_sleep";
    const key = JSON.stringify([nap ? "nap" : type, day, sleep, start, end]);
-   // A deleted or rejected record with the same ID makes an earlier
-   // version uncertain. It is never a sleep interval in its own right.
+
+
    if (id) {
     if (!ids.has(id)) ids.set(id, key);
     else if (ids.get(id) !== key) ids.set(id, null);
@@ -12400,8 +12400,8 @@ const NapTotals = (() => {
     continue;
    }
    if (!day) skipped++;
-   // Different IDs can describe the very same interval. Keep all IDs
-   // until conflicts are resolved, but never return one to the view.
+
+
    if (timed(row) && seen.has(key)) {
     const prior = seen.get(key);
     if (id) prior.ids.push(id);
@@ -12414,9 +12414,9 @@ const NapTotals = (() => {
    windows.push(item);
   }
 
-  // At most one comparison per interval after sorting. If an earlier
-  // interval overlaps this one, the one ending last does too. Any other
-  // active interval already crossed that one. Touching endpoints are fine.
+
+
+
   const ordered = windows.filter(item => timed(item.row)).sort((a, b) => a.row.start - b.row.start);
   let last;
   for (const item of ordered) {
@@ -12443,8 +12443,8 @@ const NapTotals = (() => {
   }
   if (!days.size) throw error("EMPTY");
   const dates = [...days.values()].sort((a, b) => a.day < b.day ? -1 : 1);
-  // An interval without usable times cannot be checked against a nap on
-  // the next or previous Oura day. Keep that nap and flag it for review.
+
+
   if (uncertain.size) {
    for (const date of dates) {
     if (!date.count) continue;
@@ -12569,7 +12569,7 @@ const napPicker = ({ el, node, t, download, format, address }) => {
    }
    const duration = known ? SleepTotals.clock(m.seconds) : "–";
    row.insertCell().textContent = duration;
-   // At high zoom, stack the same readings with their units.
+
    const line = node("li", "");
    const readings = known
     ? [total(m.count), number(m.days) + t(m.days === 1 ? " day" : " days", m.days > 1 ? " jours" : " jour"), duration].join(" · ")
@@ -12948,15 +12948,15 @@ const coveragePicker = ({ el, node, t, format, openSleep, openDaily }) => {
 // The page also inlines this file as a classic script, so keep a single top-level declaration.
 const AppleSleepXml = (() => {
  const PIECE = 64 * 1024;
- // The longest tag, comment or DTD, in characters. The DTD of an export takes a few thousand.
+
  const MAX_MARKUP = 1024 * 1024;
  const MAX_DEPTH = 64;
  const MAX_SOURCES = 1000;
  const MAX_NAME = 1000;
- // About 600 time zones exist and the longest name has 32 characters. Each one used takes about 50 KB.
+
  const MAX_ZONE_NAME = 64;
  const MAX_ZONES = 600;
- // More than 50 years at 100 samples a night. This many take about 320 MB.
+
  const MAX_SAMPLES = 2_000_000;
 
  const SLEEP = "HKCategoryTypeIdentifierSleepAnalysis";
@@ -12969,7 +12969,7 @@ const AppleSleepXml = (() => {
   ["HKCategoryValueSleepAnalysisAsleepREM", "rem"],
   ["HKCategoryValueSleepAnalysisAwake", "awake"],
  ]);
- // The only metadata read. The other entries can hold anything, such as identifiers.
+
  const METADATA = new Map([
   ["HKTimeZone", "zone"],
   ["HKSyncVersion", "version"],
@@ -12977,7 +12977,7 @@ const AppleSleepXml = (() => {
  ]);
  const READ_METADATA = new RegExp([...METADATA.keys()].join("|"));
 
- // Error messages never quote the file.
+
  const MESSAGES = {
   FORMAT: "This is not a complete Apple Health export. Choose the original export.xml.",
   LIMIT: "This Apple Health export is larger than this page can read.",
@@ -12986,7 +12986,7 @@ const AppleSleepXml = (() => {
 
  const [TAB, LF, CR, SPACE] = [9, 10, 13, 32];
  const [BANG, DOUBLE, SINGLE, SLASH, LESS, GREATER, QUESTION] = Array.from("!\"'/<>?", (c) => c.charCodeAt(0));
- // In two parts, because an HTML page treats the whole mark in a script as the start of a comment.
+
  const COMMENT = "<!-" + "-";
  const NAME = /^[\w:.-]+$/;
  const DTD_PARTS = /"[^"]*"|'[^']*'|<!-{2}[^]*?-->|<!-{2}|["'[\]>]/g;
@@ -12997,7 +12997,7 @@ const AppleSleepXml = (() => {
  const PLAIN = /^[\x20-\x25\x27-\x7e]*$/;
  const DATE = /^(20\d\d)-(\d\d)-(\d\d) ([01]\d|2[0-3]):([0-5]\d):([0-5]\d) ([+-])(\d\d)([0-5]\d)$/;
  const FIXED_ZONE = /^GMT([+-])(\d\d):?([0-5]\d)$/;
- // An area and a place. Browsers also accept short names, but BST gives Dhaka and AST gives Anchorage.
+
  const NAMED_ZONE = /^[A-Za-z]+(?:\/[\w+-]+)+$/;
  const VERSION = /^[1-9]\d{0,15}$/;
 
@@ -13014,7 +13014,7 @@ const AppleSleepXml = (() => {
   return at < 0 ? -1 : at + mark.length;
  }
 
- // Where the markup starting at this "<" ends, or -1 when the rest has not arrived yet.
+
  function markupEnd(text, at) {
   const kind = text.charCodeAt(at + 1);
   if (kind === QUESTION) return after(text, "?>", at + 2);
@@ -13025,7 +13025,7 @@ const AppleSleepXml = (() => {
   return text.length - at < 9 ? -1 : fail("FORMAT");
  }
 
- // A quoted value may hold ">" but never "<", which reveals a lost quote before it hides the next records.
+
  function tagEnd(text, at) {
   let quote = 0;
   for (; at < text.length; at++) {
@@ -13039,8 +13039,8 @@ const AppleSleepXml = (() => {
   return -1;
  }
 
- // The declarations are skipped without being understood, so a damaged DTD does no harm and no entity
- // is ever defined or loaded.
+
+
  function doctypeEnd(text, at) {
   let inside = false;
   DTD_PARTS.lastIndex = at;
@@ -13054,7 +13054,7 @@ const AppleSleepXml = (() => {
   return -1;
  }
 
- // The values stay as written. A repeated attribute has none, because either one could be wrong.
+
  function attributes(text) {
   const values = new Map();
   let at = 0;
@@ -13069,7 +13069,7 @@ const AppleSleepXml = (() => {
 
  function decode(value) {
   if (typeof value !== "string") return null;
-  // Almost every value is ASCII without a reference.
+
   if (PLAIN.test(value)) return value;
   let known = true;
   const text = value.replace(/\r\n|[\t\r\n]/g, " ").replace(REFERENCE, (_, decimal, hex, name) => {
@@ -13081,13 +13081,13 @@ const AppleSleepXml = (() => {
   return known && !NOT_XML.test(text) ? text : null;
  }
 
- // Seconds since 1970 and the UTC offset in minutes, from a date such as 2031-02-03 23:10:00 -0500.
+
  function instant(value) {
   const parts = DATE.exec(value ?? "");
   if (!parts) return null;
   const [year, month, day, hour, minute, second] = parts.slice(1, 7).map(Number);
   const clock = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
-  // February 30 would become a day in March.
+
   if (clock.getUTCMonth() !== month - 1 || clock.getUTCDate() !== day) return null;
   const offset = minutes(parts[7], parts[8], parts[9]);
   if (Math.abs(offset) > 14 * 60) return null;
@@ -13099,7 +13099,7 @@ const AppleSleepXml = (() => {
   return sign === "-" && size > 0 ? -size : size;
  }
 
- // The UTC offset in minutes of a zone written as GMT+0900 or GMT-03:30. Local times go from -12:00 to +14:00.
+
  function fixedOffset(zone) {
   if (zone === "GMT" || zone === "UTC") return 0;
   const parts = FIXED_ZONE.exec(zone);
@@ -13108,14 +13108,14 @@ const AppleSleepXml = (() => {
   return offset >= -12 * 60 && offset <= 14 * 60 ? offset : null;
  }
 
- // A copy, because a slice keeps the piece of the file it comes from in memory.
+
  function copy(name) {
   return Array.from(name).join("");
  }
 
  function create() {
   const decoder = new TextDecoder("utf-8", { fatal: true });
-  // Pieces of one size keep the speed and the memory the same whatever the size of the chunks.
+
   const piece = new Uint8Array(PIECE);
   let used = 0;
   let text = "";
@@ -13124,7 +13124,7 @@ const AppleSleepXml = (() => {
   let bySource = new Map();
   let samples = 0;
   let skipped = 0;
-  // The sleep record that is still open, with the metadata read so far.
+
   let current = null;
   const zones = new Map();
   const path = [];
@@ -13137,20 +13137,20 @@ const AppleSleepXml = (() => {
     fail("ENCODING");
    }
    used = 0;
-   // Zeros are what a damaged disk or an interrupted copy leaves. They could hide lost records.
+
    if (more.includes("\0")) fail("FORMAT");
    text += more;
    text = text.slice(read());
   }
 
-  // Reads all the complete markup and returns where the unfinished one starts.
+
   function read() {
    for (let at = 0; ; ) {
     if (path.length > 1) {
      at = text.indexOf("<", at);
      if (at < 0) return text.length;
     } else {
-     // The file has no text here, so anything else is damage or another kind of file.
+
      while (isBlank(text.charCodeAt(at))) at++;
      if (at === text.length) return at;
      if (text.charCodeAt(at) !== LESS) fail("FORMAT");
@@ -13203,10 +13203,10 @@ const AppleSleepXml = (() => {
    path.push(name);
   }
 
-  // Returns the sample it keeps, or null.
+
   function addRecord(values) {
    const value = (name) => decode(values.get(name));
-   // The identifier can be in another attribute. Without a readable type, the record is unusable.
+
    const type = values.get("type");
    if (type && decode(type) !== SLEEP) return null;
    const phase = value("value");
@@ -13225,8 +13225,8 @@ const AppleSleepXml = (() => {
     bucket = { samples: [], rejected: [], unplaced: 0 };
     bySource.set(copy(name), bucket);
    }
-   // A damaged start still belongs to its source, but cannot mark a
-   // boundary of a rewritten night. Never attach it to a different device.
+
+
    if (!type || !start) {
     bucket.unplaced++;
     skipped++;
@@ -13234,13 +13234,13 @@ const AppleSleepXml = (() => {
    }
    samples += 1;
    if (samples > MAX_SAMPLES) fail("LIMIT");
-   // A missing stage can explain a shorter rewrite. Keep its start and write
-   // identity separately so it never contributes sleep or counts twice.
+
+
    const valid = stage && end && end.at >= start.at;
    const sample = valid
     ? { start: start.at, end: end.at, offsetStart: start.offset, offsetEnd: end.offset, stage }
     : { start: start.at };
-   // These are only present when the file gives them: created, zoned and version.
+
    const created = instant(value("creationDate"));
    if (created) sample.created = created.at;
    if (valid) bucket.samples.push(sample);
@@ -13251,13 +13251,13 @@ const AppleSleepXml = (() => {
    return sample;
   }
 
-  // A repeated entry has no value, like a repeated attribute.
+
   function addMetadata(values) {
    const field = METADATA.get(decode(values.get("key")));
    if (field) current[field] = current[field] === undefined ? decode(values.get("value")) : null;
   }
 
-  // The instants never change, only the offsets that turn them into local times.
+
   function closeRecord() {
    const { sample, zone, version } = current;
    current = null;
@@ -13268,7 +13268,7 @@ const AppleSleepXml = (() => {
    if (offsetStart !== null && offsetEnd !== null) Object.assign(sample, { offsetStart, offsetEnd, zoned: true });
   }
 
-  // The UTC offset of a zone at this instant, or null when the name is not one.
+
   function zoneOffset(zone, at) {
    const fixed = fixedOffset(zone);
    if (fixed !== null || zone.length > MAX_ZONE_NAME || !NAMED_ZONE.test(zone)) return fixed;
@@ -13277,18 +13277,18 @@ const AppleSleepXml = (() => {
     try {
      format = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" });
     } catch {
-     // The browser does not know this name. Its own error would quote it.
+
      format = null;
     }
-    // Only made-up names can fill it. The oldest one leaves, and is made again if it comes back.
+
     if (zones.size === MAX_ZONES) zones.delete(zones.keys().next().value);
     zones.set(copy(zone), format);
    }
-   // The text is a date followed by GMT-05:00, or by GMT alone.
+
    return format && fixedOffset(format.format(at * 1000).split(" ").pop());
   }
 
-  // The first error is final. It also frees what was read until then.
+
   function guard(work) {
    return (chunk) => {
     if (stopped) throw stopped;
@@ -13320,7 +13320,7 @@ const AppleSleepXml = (() => {
     try {
      decoder.decode();
     } catch {
-     // The file stops in the middle of a character.
+
      fail("FORMAT");
     }
     if (!started || path.length > 0 || text !== "") fail("FORMAT");
@@ -13354,11 +13354,11 @@ const AppleWrites = (() => {
  const isRing = (name) => /\bOura\b/i.test(name.normalize("NFD").replace(/\p{M}/gu, ""));
  const EDGE = 90 * 60;
  const DAY = 86400;
- // Oura gives stages in steps of five minutes. A total difference of one step is not worth a second look.
+
  const STEP = 5 * 60;
 
- // Prefer sync versions. Without them, require a common creation second for
- // each complete sequence. Never use a single newer record to erase a night.
+
+
  function replacement(group, skipped, before) {
   if (group.length < 4) return null;
   const key = group.some((s) => s.version != null) ? "version" : "created";
@@ -13390,8 +13390,8 @@ const AppleWrites = (() => {
    if (start < first) trimsStart = true;
    if (last < end) trimsEnd = true;
   }
-  // Only a missing edge that would remove recorded time matters. Ignore a
-  // clearly older write. One save can span consecutive creation seconds.
+
+
   const cutoff = latest[0][key] - (key === "created" ? 1 : 0);
   if (trimsStart && before[key](group[0].start, cutoff)) return null;
   for (const record of skipped) {
@@ -13401,10 +13401,10 @@ const AppleWrites = (() => {
   return latest;
  }
 
- // Another period (for example a nap) can fall inside the 90 minutes
- // before a rewrite. A damaged record there may apply to both periods.
- // Starts only move forward, so keep the newest possible write in a
- // sliding window instead of rechecking every damaged stage for each nap.
+
+
+
+
  function beforeStart(skipped, key) {
   const rank = (record) => record[key] ?? Infinity;
   const recent = [];
@@ -13419,7 +13419,7 @@ const AppleWrites = (() => {
    while (at < skipped.length && skipped[at].start < start) {
     const row = skipped[at++];
     if (row.start < from) continue;
-    // A later start with an equal or newer write also expires later.
+
     while (recent.length > head && rank(recent.at(-1)) <= rank(row)) recent.pop();
     recent.push(row);
    }
@@ -13427,8 +13427,8 @@ const AppleWrites = (() => {
   };
  }
 
- // Split where nothing was recorded. Only the start of a rejected interval
- // can place it within a stretch. Never let its end bridge separate nights.
+
+
  function* stretches(sorted, skipped) {
   let at = 0;
   for (let i = 0; i < sorted.length;) {
@@ -13443,7 +13443,7 @@ const AppleWrites = (() => {
   }
  }
 
- // The writes found in one stretch. A record without a readable identity counts as the oldest.
+
  function writesOf(rows) {
   const key = rows.every((s) => s.version != null) ? "version" : "created";
   const writes = new Map();
@@ -13455,7 +13455,7 @@ const AppleWrites = (() => {
   const list = [...writes.values()].sort((a, b) => a.id - b.id);
   if (key === "version" || list.length < 2) return list;
 
-  // One save can spread over consecutive creation seconds. Join them unless they cover the same time.
+
   const saves = [];
   for (let i = 0; i < list.length;) {
    const run = [list[i++]];
@@ -13474,15 +13474,15 @@ const AppleWrites = (() => {
   return saves;
  }
 
- // Finds the records whose writes leave two possible nights. Either the writes contradict each other, or a
- // newer one covers only a part of an older one: a shorter night, or an update of that part alone?
- // Copies, writes that only touch and a newer write that only adds time give the same night both ways.
+
+
+
  function doubtful(group) {
   const found = new Set();
   const writes = writesOf(group);
   if (writes.length < 2) return found;
   const split = compare(writes);
-  // What a newer write leaves out of an older one, or what they share if that is less. Small steps add up.
+
   const partial = ({ time, own }) => Math.min(own, time - own);
   const left = writes.reduce((sum, write) => sum + partial(write), 0);
   for (const write of writes) {
@@ -13492,8 +13492,8 @@ const AppleWrites = (() => {
   return found;
  }
 
- // Adds to each write, in seconds: the time it covers, the part that no newer write covers (own) and the
- // part where writes contradict each other. Returns the total of the contradictions.
+
+
  function compare(writes) {
   const edges = [];
   for (const write of writes) {
@@ -13504,7 +13504,7 @@ const AppleWrites = (() => {
   }
   edges.sort((a, b) => a.at - b.at);
 
-  // How many of the open writes say the same thing. Awake wins inside a write, like in AppleNights.
+
   const said = new Map();
   function tell({ open, stages }, step) {
    if (!open) return;
@@ -13531,12 +13531,12 @@ const AppleWrites = (() => {
     write.stages[stage] += step;
     tell(write, 1);
    }
-   // "Asleep" is the empty word. It names no stage, so only awake contradicts it.
+
    const allowed = said.has("") && !said.has("awake") ? 2 : 1;
    if (said.size > allowed) split += edges[i].at - at;
   }
 
-  // From the newest write to the oldest, each one takes the time that is still free.
+
   const index = new Map(times.map((at, i) => [at, i]));
   const next = times.map((_, i) => i);
   function free(i) {
@@ -13558,8 +13558,8 @@ const AppleWrites = (() => {
  function select(name, samples, rejected = []) {
   if (!isRing(name) || !samples.some((s) => s.version != null || s.created != null))
    return { rows: samples, revisions: 0 };
-  // Keep unusable records for AppleNights' skipped count. They must not join
-  // distinct nights or prevent a complete replacement of an older sequence.
+
+
   const skipped = [];
   const sorted = [];
   for (const sample of samples) {
@@ -13603,11 +13603,11 @@ const AppleNights = (() => {
  const DAY = 86400;
  const GAP = 90 * 60;
  const STAGES = ["asleep", "core", "deep", "rem", "awake"];
- // The page reads the dates from 2000 to 2100.
+
  const FIRST = Date.UTC(2000, 0, 1) / 1000;
  const LAST = Date.UTC(2101, 0, 1) / 1000;
 
- // What a period can carry, as bits: stages that overlap, then the notes left by AppleWrites.
+
  const OVERLAP = 1;
  const UNCERTAIN = 2;
  const REVISED = 4;
@@ -13648,7 +13648,7 @@ const AppleNights = (() => {
     extra += 1;
     flags.set(day, flags.get(day) | EXTRA);
    }
-   // Periods come in order of time, so the earliest one stays when two are equally long.
+
    if (!other || period.sleep > other.sleep) kept.set(day, period);
   }
 
@@ -13676,19 +13676,19 @@ const AppleNights = (() => {
   if (!sample || !STAGES.includes(sample.stage)) return false;
   const { start, end, offsetStart, offsetEnd } = sample;
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) return false;
-  // Local times go from UTC-12:00 to UTC+14:00.
+
   const real = (offset) => Number.isInteger(offset) && offset >= -720 && offset <= 840;
   return end > start && end - start <= DAY && real(offsetStart) && real(offsetEnd);
  }
 
- // Walks through time once. Between two edges, the same readings stay open.
+
  function measure(edges) {
   const open = { asleep: 0, core: 0, deep: 0, rem: 0, awake: 0, uncertain: 0, revised: 0 };
   const periods = [];
   let period = null;
   let asleep = false;
-  // The latest stretch of sleep readings covered by awake readings, and whether sleep was measured near it.
-  // Its flags go to the periods on both sides.
+
+
   let cut = null;
   let cancelled = 0;
 
@@ -13704,7 +13704,7 @@ const AppleNights = (() => {
 
    const phases = (open.core > 0) + (open.deep > 0) + (open.rem > 0);
    const recorded = open.asleep > 0 || phases > 0;
-   // "Asleep" names no stage, so it never contradicts one. Awake does.
+
    const clash = phases + (open.awake > 0) > 1;
    const now = (clash && OVERLAP) | (open.uncertain > 0 && UNCERTAIN) | (open.revised > 0 && REVISED);
    const before = asleep;
@@ -13729,7 +13729,7 @@ const AppleNights = (() => {
    if (asleep) {
     period.sleep += seconds;
     period.flags |= now;
-    // Keep stage totals only when every second asleep has exactly one stage.
+
     if (phases !== 1) period.deep = null;
     else if (period.deep !== null) {
      if (open.deep > 0) period.deep += seconds;
@@ -13746,13 +13746,13 @@ const AppleNights = (() => {
     if (cut.near) period.flags |= now;
    }
   }
-  // Sleep readings that awake readings cover entirely leave nothing to show, so they count as unusable.
+
   if (cut && !cut.near) cancelled += 1;
   return { periods, cancelled };
  }
 
- // The UTC offset written where sleep starts (1) or stops (-1): the sleep reading's own, else the one of the
- // awake reading that cuts it. The lowest wins if they disagree, so the order of the file never matters.
+
+
  function offsetAt(edges, from, to, step) {
   let found = null;
   for (let i = from; i < to; i++) {
@@ -13766,7 +13766,7 @@ const AppleNights = (() => {
   return found.offset;
  }
 
- // Whole minutes, like the clocks read from an Oura file.
+
  function clock(at, offset) {
   return Math.floor(((at + offset * 60) % DAY) / 60);
  }
@@ -13836,8 +13836,8 @@ const AppleImport = (() => {
    error.hidden = !msg;
    dialog.scrollTop = msg ? dialog.scrollHeight : 0;
    if (msg) {
-    // The previous control is hidden while reading. Keep the retry and the
-    // alert together even when the instructions fill a small phone screen.
+
+
     (name === "choose" ? source : el("apple-open")).focus({ preventScroll: true });
    }
   }
@@ -13872,7 +13872,7 @@ const AppleImport = (() => {
    screen("info");
    dialog.showModal();
   }
-  // A name can identify a person. Only a generic device category leaves the chooser.
+
   function device(index) {
    const name = options[index]?.name;
    if (!name) return "unknown";
@@ -13942,7 +13942,7 @@ const AppleImport = (() => {
     revisions,
     zoned: rows.every((s) => s.zoned || !AppleNights.readable(s)),
    };
-   // Reuse the very same nights for the preview and the report. Drop the raw samples.
+
    options[index] = { name, report: summary };
    return summary;
   }
@@ -13998,7 +13998,7 @@ const AppleImport = (() => {
      .map(([name, samples]) => ({
       name, samples, rejected: records.rejected.get(name), skipped: records.skippedBySource.get(name) ?? 0,
      }));
-    // Only the chooser may mention rows with no name or no usable source.
+
     unassigned = records.skipped - options.reduce((n, option) => n + option.skipped, 0);
     if (!options.length) {
      screen("info", errorText(records.skipped ? "UNUSABLE" : "EMPTY", t));
@@ -14062,7 +14062,7 @@ const OuraYear = (() => {
   return (ordered[middle] + ordered[ordered.length - middle - 1]) / 2;
  };
 
- // Cut a clock at the largest gap so 23:50 and 00:10 stay together. For ties prefer noon.
+
  function clockStart(values) {
   const times = [...new Set(values)].sort((a, b) => a - b);
   let best = -1,
@@ -14085,7 +14085,7 @@ const OuraYear = (() => {
  const validDay = (day) => typeof day === "string" && /^(?:20\d\d|2100)-\d\d-\d\d$/.test(day) &&
   Number.isFinite(Date.parse(day)) && iso(Date.parse(day)) === day;
 
- // The HTML export contains only numbers and ISO dates. Revalidate even a pre-filled file.
+
  function collection(data) {
   if (!data || !Array.isArray(data.nights) || data.nights.length > 40000) throw new Error("Invalid night data.");
   const days = new Map();
@@ -14154,7 +14154,7 @@ const OuraYear = (() => {
     daily[key].conflicts = Math.min(40000, count(file.conflicts));
    }
   }
-  // A saved report can mark only dates already present in its own night table.
+
   const flags = (dates) =>
    Array.isArray(dates) && dates.length <= 40000
     ? [...new Set(dates.filter((day) => days.has(day)))].sort()
@@ -14254,7 +14254,7 @@ const OuraYear = (() => {
   };
  }
 
- // Work in displayed units. Crossing midnight must never report an almost 24 h difference.
+
  function delta(key, a, b) {
   if (a == null || b == null) return null;
   if (isClock(key)) return wrap(Math.round(a) - Math.round(b) + 720) - 720;
@@ -14262,15 +14262,15 @@ const OuraYear = (() => {
   return Math.round(Math.round(a * 10) - Math.round(b * 10)) / 10;
  }
 
- // With bedtimes split between 22:00 and 10:00, one night or one minute can move the
- // median by 12 h. Trust it only when more than 60% of the readings are within 3 h of it.
+
+
  function typicalClock(values, center) {
   const near = values.filter((n) => Math.abs(wrap(n - center + 720) - 720) <= 180);
   return near.length * 5 > values.length * 3;
  }
 
- // Keep each subset on the same unwrapped clock as the chart. An unstable
- // midpoint should not appear on the poster, in a monthly bar or in a group.
+
+
  function displayMedian(key, values) {
   const center = median(values);
   return isClock(key) && values.length && !typicalClock(values, center) ? null : center;
@@ -14288,15 +14288,15 @@ const OuraYear = (() => {
   return result;
  }
 
- // Use the date printed on the report, including for the previous day's activity.
+
  function trendDay(stamp, filter) {
   if (filter === "all") return true;
   const day = new Date(stamp).getUTCDay();
   return (day === 6 || day === 0) === (filter === "sat_sun");
  }
 
- // Keep the calendar intact. The object used for drawing can omit nights,
- // but the first and last dates, weekday filter and denominators stay fixed.
+
+
  function trendOverlap(model, a, b, from, to, filter) {
   const days = new Map();
   let single = 0;
@@ -14308,8 +14308,8 @@ const OuraYear = (() => {
   return { days, single };
  }
 
- // Each bucket owns an inclusive range. Step through calendar days, including
- // days with no main sleep, so the two charts never slide past one another.
+
+
  function trend(model, key, from, to, unit, filter = "all") {
   if (!metrics.includes(key) || !validDay(from) || !validDay(to) || from > to ||
     !["day", "week", "month", "year"].includes(unit) || !["all", "mon_fri", "sat_sun"].includes(filter)) return [];
@@ -14331,7 +14331,7 @@ const OuraYear = (() => {
    if (unit === "year") {
     const year = Number(day.slice(0, 4));
     point.yearDays = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY;
-    // The dates of the bucket can extend beyond the actual observations.
+
     point.firstReading = point.lastReading = null;
     point.months = Array(12).fill(0);
     for (const row of rows) {
@@ -14351,13 +14351,13 @@ const OuraYear = (() => {
   return series;
  }
 
- // A clock has no natural first hour. Check both schedules, even if the
- // second chart shows another measure. Changing that chart must not flip
- // the direction of the first one.
+
+
+
  function trendClocks(beds, wakes, nights = []) {
-  // Period medians can hide a shift, especially when the
-  // opposite clock has no typical time. Include those nights in the
-  // order check, but only draw the actual points for the chosen period.
+
+
+
   function axis(points, key) {
    const raw = points.map(p => p.median);
    const hours = raw.concat(nights.map(night => night[key]));
@@ -14373,9 +14373,9 @@ const OuraYear = (() => {
    return { raw, values, min, max, separate: max - min >= 720 };
   }
   const bed = axis(beds, "bed"), wake = axis(wakes, "wake");
-  // One day offset must put every wake-up after its bedtime. For a
-  // partial night, check both ends of the observed range on the other
-  // clock. Never supply a missing reading or pair two different dates.
+
+
+
   let offset;
   if (Number.isFinite(bed.min) && Number.isFinite(wake.min)) {
    for (let i = 0; i < bed.values.length; i++) {
@@ -14398,21 +14398,21 @@ const OuraYear = (() => {
 
  function compareGroups(key, earlier, selected) {
   const enough = earlier.count >= 5 && selected.count >= 5;
-  // A null change means either too few nights or, when this is true, no typical clock time.
+
   const ambiguous = enough && [earlier, selected].some((period) => period.ambiguous);
   const change = enough && !ambiguous ? delta(key, selected.median, earlier.median) : null;
   return { earlier, selected, ambiguous, change };
  }
 
- // Calendar comparisons use exactly the visible measurement span. In paired mode
- // a missing month/day on either side excludes both, including 29 February.
+
+
  function comparison(model, data, baseYear, paired = false) {
   const { key, year, first, last } = data;
   const select = (rows, from, to) => group(rows, key, from, to);
   let earlier, selected;
   if (baseYear === null || baseYear === "history") {
-   // History can span New Year's Day. Split elapsed dates, never the number
-   // of observations. An unworn week belongs to neither group's median.
+
+
    const rows =
     baseYear === null ? model.byYear.get(year) : [...model.days.values()].filter((r) => r[key] != null);
    let from = first;
@@ -14437,8 +14437,8 @@ const OuraYear = (() => {
     to,
    );
   } else if (paired) {
-   // Use the same pairs for the medians and the displayed dates. The
-   // calendar is chronological even if the source file was in reverse.
+
+
    const a = [], b = [];
    for (const { day, row } of data.valid) {
     const other = model.days.get(baseYear + day.slice(4));
@@ -14450,8 +14450,8 @@ const OuraYear = (() => {
    earlier = matched(a);
    selected = matched(b);
   } else {
-   // The selected year sets the window, but each label describes only
-   // the readings included in that median. Never invent a leap day.
+
+
    const rows = model.byYear.get(baseYear).filter((r) =>
     r[key] != null && r.day.slice(4) >= first.slice(4) && r.day.slice(4) <= last.slice(4));
    const dates = rows.map(r => r.day).sort();
@@ -14461,8 +14461,8 @@ const OuraYear = (() => {
   return compareGroups(key, earlier, selected);
  }
 
- // Two spans of calendar dates can cross years or have a gap between
- // them. Keep unrecorded dates in the denominator and out of the medians.
+
+
  function ranges(model, bounds) {
   if (!Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(validDay)) return { error: "dates" };
   const [a, b, c, d] = bounds;
@@ -14477,8 +14477,8 @@ const OuraYear = (() => {
   return comparePeriods(period(a, b), period(c, d));
  }
 
- // Group by calendar date so every date belongs to exactly one side, even
- // when there is no row. Never infer that an unmarked night lacks a habit.
+
+
  function marked(model, bounds, marks) {
   if (!Array.isArray(bounds) || bounds.length !== 2 || !bounds.every(validDay)) return { error: "dates" };
   const [from, to] = bounds;
@@ -14505,8 +14505,8 @@ const OuraYear = (() => {
    const right = group(second.nights, key, second.from, second.to);
    if (left.count || right.count) results.push({ key, ...compareGroups(key, left, right) });
   }
-  // Compare the same rounded hours the two groups display. A shift
-  // can make the two shortest paths around midnight incompatible.
+
+
   const clocks = results.filter(r => isClock(r.key) && r.change != null);
   if (clocks.length) {
    const points = key => {
@@ -14530,8 +14530,8 @@ const OuraYear = (() => {
   if (![7, 28].includes(size)) throw new Error("Choose one or four weeks per period.");
   let newest = "";
   for (const day of model.days.keys()) if (day > newest) newest = day;
-  // Clamp the very first supported dates to the calendar rather than
-  // generating an input the viewer cannot read.
+
+
   const start = Math.max(Date.UTC(2000, 0, 1), Date.parse(newest) - (2 * size - 1) * DAY);
   return [0, size - 1, size, 2 * size - 1].map((i) => iso(start + i * DAY));
  }
@@ -14542,8 +14542,8 @@ const OuraYear = (() => {
   if (choice === "history" || years.includes(choice)) return { years, selected: choice };
   const earlier = years.filter((year) => year < data.year);
   const later = years.filter((year) => year > data.year).reverse();
-  // An incomplete intervening year can have no dates in common with the chosen one.
-  // Split clock times are a result to explain, not a reason to pick a more distant year.
+
+
   const selected = [...earlier, ...later].find((year) => {
    const { change, ambiguous } = comparison(model, data, year, true);
    return change !== null || ambiguous;
@@ -14591,7 +14591,7 @@ const SavedYear = (() => {
   const value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(decodeBytes(base64)));
   if (!["dashboard", "apple-health", "manual", "demo"].includes(value?.source))
    fail("INVALID_REPORT");
-  // openReport applies the same date and measurement checks as for a fresh export.
+
   return value;
  }
 
@@ -14631,8 +14631,8 @@ const QuickNights = (() => {
   return [13, 6].map((offset) => Array.from({ length: 7 }, (_, i) => iso(last - (offset - i) * 86400000)));
  }
 
- // Only match dates in the two displayed weeks. A slash date with a
- // trailing year needs one explicit order for the entire selection.
+
+
  function paste(text, periods, readings, order) {
   if (text.length > 2048) return { error: "limit" };
   const rows = text.replace(/(?:\r\n?|\n)$/, "").split(/\r\n?|\n/);
@@ -14699,8 +14699,8 @@ const QuickNights = (() => {
      );
  }
 
- // Use the two exact seven-day windows from the editor even if their first
- // or last date was blank. Splitting just the measured dates would move the boundary.
+
+
  function report(model, year, median) {
   if (!model.manual || !model.weekEnd) return null;
   const periods = weeks(model.weekEnd);
@@ -14711,8 +14711,8 @@ const QuickNights = (() => {
   return result.change == null ? null : { ...result, periods };
  }
 
- // Go back through every recorded date, then wrap to the most recent one.
- // On the way back to a previously viewed fortnight, keep its blank last days.
+
+
  function otherWindow(periods, readings, anchors, minimum) {
   let earlier = "", later = "";
   for (const day of readings.keys()) {
@@ -14880,7 +14880,7 @@ const QuickNights = (() => {
     return;
    }
    warn();
-   // Keep only the checked dates and lengths, never the clipboard text.
+
    clearPreview();
    order.hidden = !result.error;
    if (result.error === "order") {
@@ -14926,13 +14926,13 @@ const QuickNights = (() => {
      input.enterKeyHint = "next";
      input.setAttribute("aria-label", label.textContent + (comparison ? " · B · " : " · ") + name);
      if (Number.isFinite(value)) input.value = value;
-     // After a touch scroll Chromium can focus an empty box without
-     // placing a caret in it. The first keystroke would then disappear.
+
+
      input.onfocus = () => {
       if (!input.value) input.setSelectionRange(0, 0);
      };
-     // On first contact, typing a correction should replace the old
-     // number. Leave a drag selection or a second tap for caret editing.
+
+
      let replace;
      input.onpointerdown = () => {
       replace = document.activeElement !== input && !!input.value;
@@ -14950,8 +14950,8 @@ const QuickNights = (() => {
     const m = box("Minutes", minutes % 60);
     if (m.value) m.value = pad(m.value);
     fields.append(node("span", "min"));
-    // A keyboard can insert "1:05" without a paste or keydown. Never
-    // rewrite a prefix such as "1:0" while the keyboard is still editing.
+
+
     row.onchange = event => {
      const match = clock(event.target.value);
      if (match) applyClock(match);
@@ -14971,8 +14971,8 @@ const QuickNights = (() => {
     row.onpaste = (event) => {
      const raw = event.clipboardData?.getData("text/plain");
      if (!raw) return;
-     // Accept one cell with its line ending. Never join adjacent cells
-     // into a time or move readings between dates on the descending list.
+
+
      const value = raw.replace(/(?:\r\n?|\n)$/, "");
      if (/[\t\r\n]/.test(value)) {
       event.preventDefault();
@@ -14997,17 +14997,17 @@ const QuickNights = (() => {
    update();
   }
 
-  // A date field can send change events for valid intermediate months and years.
-  // Leave the entry rows in place until an explicit click or Enter commits the date.
+
+
   const apply = el("quick-apply");
   const reset = el("quick-reset");
   function refreshLimit() {
-   // An open tab can cross midnight. A saved report can also arrive from
-   // a later time zone with a blank last day in the comparison.
+
+
    const now = new Date();
    const today = iso(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
    const limit = lastKnown > today ? lastKnown : today;
-   // Even writing the same max can reset an unfinished native date field.
+
    if (end.max !== limit) end.max = limit;
   }
   function forgetRetry() {
@@ -15042,8 +15042,8 @@ const QuickNights = (() => {
     retry.onclick = () => move(date, day);
     return;
    }
-   // Browsing earlier nights to correct them must not silently move an
-   // existing comparison. Applying an explicit date chooses new weeks.
+
+
    if (!day || !original?.weekEnd) {
     reportEnd = date;
     choseWeeks = true;
@@ -15105,8 +15105,8 @@ const QuickNights = (() => {
    }
    const weekEnd = reportEnd;
    const changed = edits.size > 0 || (!!original?.weekEnd && weekEnd !== original.weekEnd);
-   // The chosen weeks can end on an empty January day or fall entirely
-   // before the latest entry. Anchor them to their last recorded night.
+
+
    const last = choseWeeks && weeks(weekEnd).flat().reverse().find((day) => readings.has(day));
    const view = last ? { weekEnd, year: Number(last.slice(0, 4)) } : { weekEnd };
    finish();
@@ -15157,10 +15157,10 @@ const QuickNights = (() => {
   }
   dialog.addEventListener("close", () => {
    if (dialog.open) return;
-   // A new drag over the report can precede this queued event.
+
    el("quick-drop").hidden = true;
-   // A second Escape or a system back gesture can close a dialog even
-   // when cancel was prevented. Keep the draft until the user decides.
+
+
    if (edits.size) {
     dialog.showModal();
     closeEditor();
@@ -15834,7 +15834,7 @@ const sleepLogPicker = ({ el, node, put }) => {
   };
   [first.value, last.value] = SleepLog.monthDates(selected.slice(0, 7));
   update();
-  // Browsers use the tab title for PDF metadata, including on Ctrl+P.
+
   originalTitle = document.title;
   document.title = el("log-title").textContent;
   dialog.showModal();
@@ -15877,8 +15877,8 @@ const SleepCalendar = (() => {
   }
   return { months, total, atLeast, longest, runs, first, last };
  }
- // Compare only measured nights. Time above the goal on one night never
- // erases a shortfall on another, and the period may cross New Year.
+
+
  function goal(days, dates, threshold) {
   let measured = 0, met = 0, below = 0, above = 0;
   const rows = dates.map((day) => {
@@ -15979,7 +15979,7 @@ const CalendarView = ({ el, t, node, put, selectYear, canExplore, explore }) => 
     button.setAttribute("aria-haspopup", "dialog");
     button.append(time);
     button.onclick = () => {
-     // A tap need not focus the button. Escape should return to this row.
+
      button.focus({ preventScroll: true });
      explore(day);
     };
@@ -16107,8 +16107,8 @@ const CalendarView = ({ el, t, node, put, selectYear, canExplore, explore }) => 
  function render() {
   if (!state || !panel.open) return;
   const h = Number(hours.value);
-  // Typing 08 can select 00 first. Clamp the display at either end of
-  // the range without replacing minutes the user chose for other hours.
+
+
   minutes.disabled = h === 24;
   minutes.options[0].disabled = h === 0;
   minutes.value = h === 24 ? "0" : h === 0 && preferredMinutes === "0" ? "1" : preferredMinutes;
@@ -16139,7 +16139,7 @@ const CalendarView = ({ el, t, node, put, selectYear, canExplore, explore }) => 
   inspectMonth(selected);
  }
  function showGoal() {
-  // The manual editor can show an earlier fortnight or end on a blank day.
+
   if (state.model.weekEnd) end.value = state.model.weekEnd;
   switchPeriod(true);
  }
@@ -16334,14 +16334,14 @@ const SleepTotals = (() => {
   return parts.join(" ");
  }
 
- // Round only after adding the original durations. Every night has the same weight.
+
  const stats = ({ count, seconds }) => ({
   count,
   seconds: count ? Math.round(seconds) : null,
   mean: count ? Math.round(seconds / count) : null,
  });
 
- // Both pickers use seconds. Only the daily sheet includes rows for missing dates.
+
  function selection(plan, first, last, fmt) {
   if (!plan?.keys.includes("sleep")) return "";
   const days = 1 + (Date.parse(last) - Date.parse(first)) / 86400000;
@@ -16391,8 +16391,8 @@ const SleepTotals = (() => {
   return [header, ...months.map((m, i) => line(year + "-" + two(i + 1), m)), ""].join("\r\n");
  }
 
- // Include empty months and whole missing years within the recorded span.
- // Keep the annual export and its January-to-December bounds independent.
+
+
  function history(model) {
   const rows = [];
   const first = model.years.at(-1), last = model.years[0];
@@ -16448,7 +16448,7 @@ const SleepTotals = (() => {
   put("totals-sum", total);
   const mean = duration(totals.mean, fmt);
   put("totals-mean", mean);
-  // A single night gets its exact duration. A manual journal may span several years.
+
   const showReading = totals.count === 1 || model.manual;
   el("sleep-result").hidden = !showReading;
   put("sleep-reading", showReading ? mean : "");
@@ -16518,7 +16518,7 @@ const makeTagDates = (records) => {
    names.set(id, names.has(id) && names.get(id) !== label ? null : label);
    if (names.size > 40000) fail("TAG_SIZE");
   }
-  // Two ids with the same name could describe different choices.
+
   const seen = new Map();
   for (const [id, label] of names) {
    if (seen.has(label)) {
@@ -16548,7 +16548,7 @@ const makeTagDates = (records) => {
    const day = records.isoDay(value(row[column[fields[0]]]));
    const raw = value(row[column[fields[1]]]);
    if (!raw) {
-    // Oura also exports notes without a tag. A name alone cannot establish a tag.
+
     if (!legacy && value(row[column.custom_name])) warnings.skipped++;
     continue;
    }
@@ -16604,8 +16604,8 @@ const makeTagDates = (records) => {
 
  function preview(dates, offset, [from, to], nights, marks, length = 1) {
   if ((offset !== 0 && offset !== 1) || !Number.isInteger(length) || length < 1 || length > 7) fail("TAG_ALIGNMENT");
-  // The reader supplies unique, sorted dates. Expand in calendar days before
-  // checking coverage so a missing night cannot shift the end of the window.
+
+
   const origins = new Map();
   for (const day of dates) {
    const start = Date.parse(day) + offset * 86400000;
@@ -16649,8 +16649,8 @@ const tagPicker = ({ el, node, put, t, download, format, address }) => {
  const history = get("history"), year = get("year"), months = get("months");
  const dayCount = n => n + (n === 1 ? t(" day", " jour") : t(" days", " jours"));
 
- // Start dates are unique and sorted. Keep them independent of the selected
- // sleep window and any shift chosen for comparing nights.
+
+
  const yearDates = () => tags[name.value].dates.filter(day => day.startsWith(year.value));
  function exportDates(all) {
   if (!box.open || !history.open || history.hidden || !tags?.[name.value]) return;
@@ -16786,15 +16786,15 @@ const tagPicker = ({ el, node, put, t, download, format, address }) => {
   const n = preview.add.length;
   set("apply", t("Add " + n + (n === 1 ? " mark" : " marks"), "Ajouter " + n + (n === 1 ? " marque" : " marques")));
   get("apply").disabled = !n;
-  // Long histories may begin years before the selected period. Keep the
-  // chronological pages, but land on the first one within the chosen dates.
+
+
   const first = preview.rows.findIndex(row => row.state !== "outside");
   offset = Math.floor(Math.max(0, first) / size) * size;
   page();
   get("preview").hidden = false;
  }
 
- // Do not pass private labels to the public tools index.
+
  const fold = text => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
   .replaceAll("œ", "oe").replaceAll("æ", "ae").replace(/[’‘]/gu, "'");
  function filterTags() {
@@ -16804,7 +16804,7 @@ const tagPicker = ({ el, node, put, t, download, format, address }) => {
   tags.forEach((tag, i) => {
    const text = fold(tag.name);
    if (!query.every(part => text.includes(part))) return;
-   // Native selects can collapse spaces. Keep the original name for the preview.
+
    const visible = tag.name.replace(/\s{2,}/gu, run => "␣".repeat(run.length));
    const label = tag.custom ? t("Custom · ", "Personnel · ") + visible : visible;
    options.push(new Option(label + " (" + tag.dates.length + ")", String(i)));
@@ -16971,9 +16971,9 @@ const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, refresh)
   input.min = "2000-01-01";
   input.max = "2100-12-31";
  }
- // A double tap can land on Clear or a date once the tag picker disappears.
- // The second click can have detail 1 even on touch screens. Only guard the
- // same spot on the newly exposed calendar, never a keyboard activation.
+
+
+
  let lastTap;
  el("tag-dialog").addEventListener("click", ({ detail, timeStamp, clientX, clientY }) => {
   lastTap = detail ? { timeStamp, clientX, clientY } : null;
@@ -16992,7 +16992,7 @@ const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, refresh)
   tags.open({
    nights: model.days, prefs, span,
    apply(days, whole) {
-    // Rebuild the month options before selecting a date outside the current range.
+
     if (whole) dates(span);
     cursor = days.at(-1);
     update(new Set([...prefs.marks, ...days]), false);
@@ -17001,7 +17001,7 @@ const markCalendar = ({ el, node, put, tags }, model, fmt, span, prefs, refresh)
   });
   if (zip) tags.load([zip], { besideSleep: true });
  }
- // Applying the dates returns focus here while Enter may still be held.
+
  bind("tags", "keydown", event => {
   if (event.key === "Enter" && event.repeat) event.preventDefault();
  });
@@ -17233,8 +17233,8 @@ const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
   const dateAt = (part, i) =>
    part.dates?.[i] ?? new Date(Date.parse(part.from) + i * 86400000).toISOString().slice(0, 10);
 
-  // Use the same calendar as the on-screen audit, including empty dates
-  // and every page. Marks have no provenance or label in this comparison.
+
+
   function exportDates() {
    if (!box.open || !audit.open || get("result").hidden) return;
    const key = select.value;
@@ -17323,7 +17323,7 @@ const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
      "Every date is marked. Remove a mark or widen the window.",
      "Toutes les dates sont marquées. Démarquez une date ou élargissez la période."));
    } else {
-    // Native date inputs follow the device locale even when the viewer does not.
+
     for (const [id, part] of [["first", first], ["second", second]]) {
      get(id).replaceChildren(node("span", span(part.from, part.to, true)), count(part));
     }
@@ -17365,7 +17365,7 @@ const periodPicker = ({ el, node, put, tags, showPoster, download }) => {
    if (results.some((r) => r.key === measure)) select.value = measure;
    const sleep = results.find(r => r.key === "sleep");
    if (sleep?.change != null) {
-    // Pass only the two aggregates and their coverage. Dates and tag labels stay here.
+
     const group = (label, stats, length) => ({
      label, value: groupValue("sleep", stats), minutes: Math.round(stats.median / 60),
      count: stats.count + t(" of " + length + " nights", " nuits sur " + length),
@@ -17487,7 +17487,7 @@ const PairedPlot = (container) => {
   }
   let count = Math.max(2, Math.min(6, Math.floor((right - left) / 86)));
   let labels = ticks(x0, x1, count, labelX, plot.snapX);
-  // Rounding to a date can put two ticks closer together than their text.
+
   while (labels.length > 2) {
    let end = -Infinity;
    const fits = labels.every(([n, label]) => {
@@ -17500,8 +17500,8 @@ const PairedPlot = (container) => {
    if (fits) break;
    labels = ticks(x0, x1, --count, labelX, plot.snapX);
   }
-  // On a narrow screen two full dates can extend into each other.
-  // Use the space below the y-axis for the first label when needed.
+
+
   const needed = labels.reduce((w, [, label]) => w + ctx.measureText(label).width, 8);
   const end = labels.length === 2 ? Math.min(width - 4, Math.max(right, left + needed)) : right;
   const start = labels.length === 2 ? Math.max(4, Math.min(left, end - needed)) : left;
@@ -17579,12 +17579,12 @@ const PairedPlot = (container) => {
  }
  canvas.onclick = pick;
  canvas.onpointermove = (event) => {
-  // Focusing the plot can scroll it under a stationary mouse in WebKit.
-  // Only a real move or a click should replace a keyboard selection.
+
+
   if (event.pointerType === "mouse" && (event.movementX || event.movementY)) pick(event);
  };
- // Both plots size to the viewport. Redraw the bitmap on resize without
- // replacing the live readout or watching a canvas as its panel closes.
+
+
  window.addEventListener("resize", () => {
   if (plot) draw();
  });
@@ -17639,8 +17639,8 @@ const TrendView = ({ el, node, t, download, compare }) => {
   return p.firstReading ? fmt.span(p.firstReading, p.lastReading) : "";
  }
 
- // Equal spacing for all twelve months, even at the edges of a selection.
- // Scale every strip to 31 nights so two short months never look like full years.
+
+
  function annualCoverage(points) {
   get("years").hidden = false;
   get("match").hidden = model.years.length < 2;
@@ -17675,8 +17675,8 @@ const TrendView = ({ el, node, t, download, compare }) => {
   }
  }
 
- // A chart has one scale. Only time asleep and time in bed can share
- // it. Both markers move together as the slider steps through the dates.
+
+
  function build(lines) {
   const { key, points, separate } = lines[0];
   const axis = lines.flatMap(line => line.values.filter(n => n != null));
@@ -17718,7 +17718,7 @@ const TrendView = ({ el, node, t, download, compare }) => {
    canvas.height = Math.round(height * scale);
    const ctx = canvas.getContext("2d");
    ctx.scale(canvas.width / width, canvas.height / height);
-   // Keep skipped dates at their actual spacing without suggesting missing readings.
+
    ctx.fillStyle = "rgba(150, 183, 210, .075)";
    points.forEach((p, i) => {
     if (!p.dates) ctx.fillRect(i * width / length, 0, width / length, height);
@@ -17788,8 +17788,8 @@ const TrendView = ({ el, node, t, download, compare }) => {
   }
   return { mark, draw };
  }
- // Show dates only where there is room. Snap each tick to a real bucket,
- // including partial weeks, instead of rounding a date under a floating tick.
+
+
  function draw() {
   if (!plots.length || !panel.open) return;
   const axis = get("axis");
@@ -17807,7 +17807,7 @@ const TrendView = ({ el, node, t, download, compare }) => {
    const j = Math.round(i * (points.length - 1) / (slots - 1));
    const at = (j + 0.5) / points.length;
    if (width * Math.min(at, 1 - at) < label * 1.5) continue;
-   // Rounding two ticks to adjacent weeks can put their labels too close.
+
    if (grid.length && width * (at - grid.at(-1)) < label) continue;
    const tick = node("span", stamp(points[j].from));
    tick.style.left = (100 * at) + "%";
@@ -17817,7 +17817,7 @@ const TrendView = ({ el, node, t, download, compare }) => {
   for (const graph of graphs) graph.draw(grid);
  }
 
- // Step past filtered dates but stop on eligible dates without a reading.
+
  function seek(index, direction) {
   const points = plots[0].points;
   while (points[index] && !points[index].dates) index += direction;
@@ -17935,8 +17935,8 @@ const TrendView = ({ el, node, t, download, compare }) => {
    key, points: series[i], values: axes[key]?.values ?? series[i].map(p => p.median),
    separate: axes[key]?.separate ?? false,
   }));
-  // Different sets of nights can put median sleep above median time in bed.
-  // Never superimpose these medians without matching the observations.
+
+
   const bedPair = selected.includes("sleep") && selected.includes("inBed");
   const together = bedPair && (unit.value === "day" || paired.checked || !common.single);
   graphs = together ? [build(plots)] : plots.map(line => build([line]));
@@ -18047,7 +18047,7 @@ const TrendView = ({ el, node, t, download, compare }) => {
   render();
  }
 
- // The correlation uses individual nights even when the plots show medians.
+
  get("compare").onclick = () => {
   if (!common?.days.size) return;
   compare({ x: primary.value, y: second.value, from: first.value, to: last.value, days: days.value });
@@ -18107,7 +18107,7 @@ const TrendView = ({ el, node, t, download, compare }) => {
   if (filtered) columns.push("report_days", "selected_dates");
   if (yearly) columns.push("calendar_days_in_year");
   if (paired.checked) columns.push("both_readings_only");
-  // Append coverage so the existing yearly columns keep their positions.
+
   if (yearly) for (const { field } of measures) {
    columns.push(field + "_first_date", field + "_last_date");
    for (let m = 1; m <= 12; m++) columns.push(field + "_count_" + two(m));
@@ -18118,7 +18118,7 @@ const TrendView = ({ el, node, t, download, compare }) => {
    if (!dates) return;
    const cells = plots.flatMap(({ key, points }) => {
     const { count, median } = points[i];
-    // Avoid a binary rounding tail when averaging two decimal sensor readings.
+
     let value = median;
     if (median != null && OuraYear.isClock(key)) value = clock(median);
     else if (median != null && (key === "hrv" || key === "low" || key === "avgHr")) value = Number(median.toPrecision(15));
@@ -18144,7 +18144,7 @@ const TrendView = ({ el, node, t, download, compare }) => {
 // Match sleep dates exactly. Neither coefficient establishes cause and effect.
 const NightRelations = (() => {
  const MIN_PAIRS = 14;
- // The limits of OuraYear.collection. Each column name of the CSV carries its unit.
+
  const measures = new Map([
   ["sleep", { column: "sleep_seconds", min: 1, max: 86400 }],
   ["inBed", { column: "time_in_bed_seconds", min: 1, max: 86400, integer: true }],
@@ -18163,7 +18163,7 @@ const NightRelations = (() => {
   ["burn", { column: "previous_day_active_calories", min: 0, max: Number.MAX_SAFE_INTEGER, integer: true }],
  ]);
 
- // One message for every refusal, so that a reading never ends up in an error.
+
  const invalid = () => new Error("Invalid night data.");
  const within = ({ min, max, integer }, n, extra = 0) =>
   (integer ? Number.isSafeInteger(n) : Number.isFinite(n)) && n >= min && n <= max + extra;
@@ -18184,9 +18184,9 @@ const NightRelations = (() => {
   }
  }
 
- // Use the same cut as the year chart for the plot. Only order times for
- // a coefficient if the shortest arc containing them is strictly under
- // twelve hours. A third reading must not break a tie between opposite shifts.
+
+
+
  function unfold(values) {
   const times = [...new Set(values)].sort((a, b) => a - b);
   let widest = -1,
@@ -18202,7 +18202,7 @@ const NightRelations = (() => {
   return { values: values.map((n) => (n < cut ? n + 1440 : n)), loose: widest <= 720 };
  }
 
- // Twice the average rank, centered on zero. Equal readings share it and the sums below stay exact.
+
  function ranks(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const rank = new Map();
@@ -18216,17 +18216,17 @@ const NightRelations = (() => {
 
  const product = (a, b) => a.reduce((sum, n, i) => sum + n * b[i], 0);
 
- // Unfolding each clock separately can put the end of a night on opposite
- // sides of its start for two schedules. One offset of a whole day must
- // suffice to put *every* end after its start, within a single turn of the
- // clock. This checks the ordering, not the actual duration (e.g. DST).
+
+
+
+
  function inconsistentOrder(pairs) {
   const timed = pairs.filter((row) => within(measures.get("bed"), row.bed) && within(measures.get("wake"), row.wake));
   if (timed.length < 2) return false;
   const bed = unfold(timed.map((row) => row.bed));
   const wake = unfold(timed.map((row) => row.wake));
-  // A scattered companion clock can hide a conflict. Adding an earlier
-  // bedtime must not make opposite shifts look comparable again.
+
+
   if (bed.loose || wake.loose) return true;
   const turns = wake.values.map((end, i) => Math.floor((end - bed.values[i]) / 1440));
   return turns.some((n) => n !== turns[0]);
@@ -18243,7 +18243,7 @@ const NightRelations = (() => {
    for (const key of [x, y]) if (row[key] != null && !within(measures.get(key), row[key])) throw invalid();
    byDay.set(row.day, row);
   }
-  // The caller has already restricted the dates. Both nights must be in that selection.
+
   const left = [], right = [];
   let adjacent = 0;
   for (const row of [...rows].sort((a, b) => (a.day < b.day ? -1 : 1))) {
@@ -18263,14 +18263,14 @@ const NightRelations = (() => {
    day, ...(offset ? { otherDay: right[i].day } : {}), x: a.values[i], y: b.values[i],
   }));
 
-  // Spearman: the Pearson correlation of the ranks. A constant measure has no order to compare.
+
   const [u, v] = [ranks(a.values), ranks(b.values)];
   const spread = product(u, u) * product(v, v);
   let reason = null;
   if (points.length < MIN_PAIRS) reason = "few";
   else if (spread === 0) reason = "constant";
   else if (a.loose || b.loose) reason = "clock";
-  // Check bedtime and wake-up on the same night, even when comparing adjacent nights.
+
   else if ((measures.get(x).clock && inconsistentOrder(left)) ||
        (measures.get(y).clock && inconsistentOrder(right))) reason = "schedule";
   return { points, rho: reason ? null : product(u, v) / Math.sqrt(spread), reason, ...(offset ? { offset, adjacent } : {}) };
@@ -18278,7 +18278,7 @@ const NightRelations = (() => {
 
  function pearson({ points, reason }) {
   if (reason || points.length < MIN_PAIRS) return null;
-  // Center differences from the first reading to preserve small variations on a large baseline.
+
   function center(axis) {
    const values = points.map((p) => p[axis] - points[0][axis]);
    const mean = values.reduce((s, n) => s + n, 0) / values.length;
@@ -18289,7 +18289,7 @@ const NightRelations = (() => {
   return spread ? Math.max(-1, Math.min(1, product(u, v) / spread)) : null;
  }
 
- // These rows contain only fixed headers, codes, ISO dates, times and numbers.
+
  function csvLine(cells, decimalComma) {
   if (!decimalComma) return cells.join(",");
   return cells.map(value => typeof value === "number" ? String(value).replace(".", ",") : value).join(";");
@@ -18328,8 +18328,8 @@ const NightRelations = (() => {
   return [header, ...lines].map((line) => csvLine(line, decimalComma) + "\n").join("");
  }
 
- // Identify isolated times worth checking without excluding any night from the result.
- // Only an observation whose two adjacent gaps span > 12 hours can explain a loose clock.
+
+
  function clockExamples(points, x, y) {
   const examples = [];
   for (const [axis, key] of [
@@ -18377,8 +18377,8 @@ const RelationView = ({ el, put, node, t, download }) => {
   lastX = "",
   lastY = "";
 
- // Find the nearest even split without putting equal displayed readings on opposite sides.
- // These two medians are a reading aid. Spearman uses all the original values.
+
+
  function groups(points) {
   const ordered = [...points].sort((a, b) => a.x - b.x);
   const value = (p) => fmt.value(x.value, p.x);
@@ -18459,7 +18459,7 @@ const RelationView = ({ el, put, node, t, download }) => {
   const period = custom
    ? [...current.days.values()].filter((r) => from.value <= r.day && r.day <= to.value)
    : current.byYear.get(year).filter((r) => m < 0 || Number(r.day.slice(5, 7)) === m + 1);
-  // Applying the same filter to both dates keeps the pairs intact when the axes swap.
+
   const rows = filtered ? period.filter(r => OuraYear.trendDay(Date.parse(r.day), days.value)) : period;
   const a = x.value,
    b = y.value;
@@ -18511,7 +18511,7 @@ const RelationView = ({ el, put, node, t, download }) => {
   const { points, reason, rho } = result;
   el("relation-comma").parentElement.hidden = el("relation-download").hidden = !points.length;
   if (shift) {
-   // A gap or a weekday filter can leave far fewer pairs than nights.
+
    const count = result.adjacent
     ? t(
       "Pairs with both readings · " + points.length + " of " + result.adjacent,
@@ -18630,7 +18630,7 @@ const RelationView = ({ el, put, node, t, download }) => {
   year = selected;
   fmt = format;
   const annual = current ? OuraYear.available(model, selected) : [];
-  // A new year can start with just sleep durations even if earlier nights have both readings.
+
   if (annual.length < 2) period = CUSTOM;
   const keys = current && period === CUSTOM ? OuraYear.available(model) : annual;
   panel.hidden = keys.length < 2;
@@ -18670,7 +18670,7 @@ const RelationView = ({ el, put, node, t, download }) => {
    from.value = typeof previous?.from === "string" ? previous.from : from.min;
    to.value = typeof previous?.to === "string" ? previous.to : to.max;
   }
-  // Older reports saved the selections only when the panel was open.
+
   if (restore && valid) panel.open = restore.open !== false;
   paint();
  }
@@ -18679,12 +18679,12 @@ const RelationView = ({ el, put, node, t, download }) => {
   [y, x],
  ]) {
   field.onchange = () => {
-   // Keep the same pairs when swapping axes. Y follows X, so the
-   // previous Y date becomes X and the offset must reverse too.
+
+
    if (field.value === other.value) {
     other.value = field === x ? lastX : lastY;
-    // Store only the chosen date in this view. The private copy
-    // contains the settings but never a cursor position.
+
+
     if (selectedDay && Number(offset.value)) {
      selectedDay = result?.points.find(p => p.day === selectedDay)?.otherDay ?? null;
     }
@@ -18745,7 +18745,7 @@ const GarminSleep = (() => {
  const validDay = (day) => typeof day === "string" && /^\d{4}-\d\d-\d\d$/.test(day) &&
   new Date(day).toJSON()?.slice(0, 10) === day;
  function instant(gmt) {
-  // The GMT fields can omit the Z. Treat them as UTC, even on a DST boundary.
+
   const match = typeof gmt === "string" &&
    /^(\d{4}-\d\d-\d\d)[T ]([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(\.\d{1,9})?Z?$/.exec(gmt);
   if (!match || !validDay(match[1])) return null;
@@ -18758,16 +18758,16 @@ const GarminSleep = (() => {
   const start = instant(record.sleepStartTimestampGMT);
   const end = instant(record.sleepEndTimestampGMT);
   if (start == null || end == null || end <= start || end - start > 86400) return "incomplete";
-  // Older records omit REM. Accept those only if the other fields account
-  // for the full interval. Never infer a separate REM reading.
+
+
   const { deepSleepSeconds: deep, lightSleepSeconds: light, remSleepSeconds: rem = 0,
    awakeSleepSeconds: awake } = record;
   if (![deep, light, rem, awake].every(x => Number.isInteger(x) && x >= 0 && x <= 86400))
    return "incomplete";
   const sleep = deep + light + rem;
   if (sleep <= 0 || sleep + awake !== end - start) return "incomplete";
-  // Use Garmin's calendar date even across a time-zone boundary. Flag
-  // impossible dates instead of shifting the night to the clock's UTC day.
+
+
   const day = Date.parse(record.calendarDate) / 86400000;
   if (Math.abs(day - Math.floor(end / 86400)) > 1) return "mismatch";
   return { start, end, sleep, copies: 1 };
@@ -18782,8 +18782,8 @@ const GarminSleep = (() => {
    if (!Number.isSafeInteger(bytes) || bytes > limit) fail("LIMIT");
    if (!/(^|_)sleepData\.json$/i.test(file.name)) fail("NAME", undefined, i + 1);
    if (files.length > 1) {
-    // Only the first two underscores separate the export dates.
-    // Compare the entire remaining profile, including underscores and case.
+
+
     const part = /^[^_]+_[^_]+_(.+)_sleepData\.json$/i.exec(file.name)?.[1];
     if (!part || (profile && profile !== part)) fail("PROFILE");
     profile = part;
@@ -18825,8 +18825,8 @@ const GarminSleep = (() => {
     else if (old !== reading) days.set(day, "conflict");
    }
   }
-  // Resolve duplicates within each date first. Among the remaining
-  // candidates one physical sleep interval may not supply two dates.
+
+
   const windows = new Map();
   for (const [day, value] of days) {
    if (typeof value === "string") continue;
@@ -18858,7 +18858,7 @@ const GarminSleep = (() => {
 // Compares the sleep durations two sources recorded for the same dates, in seconds. Nothing is merged:
 // a date missing from one source stays null there, and a nearby date never takes its place.
 const SourceDifferences = (() => {
- // The page also asks for five pairs before it compares two years.
+
  const ENOUGH = 5;
  const INVALID = "These two sources cannot be compared.";
 
@@ -18868,11 +18868,11 @@ const SourceDifferences = (() => {
   return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === day;
  }
 
- // The secondary source can be a Health export. Keep its Core readings
- // separate from Oura light sleep. Compare only like-named measures.
+
+
  const measures = ["sleep", "deep", "core", "rem"];
 
- // Every night is checked, including those outside the requested period.
+
  function durations(nights, key) {
   if (!Array.isArray(nights)) throw new Error(INVALID);
   const days = new Map();
@@ -18895,7 +18895,7 @@ const SourceDifferences = (() => {
   return (ordered[middle] + ordered[ordered.length - middle - 1]) / 2;
  }
 
- // The seven-night calculator uses the same threshold and sign as file comparisons.
+
  function summarize(differences) {
   return {
    paired: differences.length,
@@ -18904,7 +18904,7 @@ const SourceDifferences = (() => {
   };
  }
 
- // "all" compares both complete histories. A month (0 to 11) always belongs to one year.
+
  function compare(first, second, year, month = -1, measure = "sleep") {
   if (!measures.includes(measure)) throw new Error(INVALID);
   if (year === "all" ? month !== -1 : !Number.isInteger(year) || year < 2000 || year > 2100)
@@ -18932,7 +18932,7 @@ const SourceDifferences = (() => {
   };
  }
 
- // Count each shared date once per limit, before any rounding for display.
+
  function withinMinutes({ rows }) {
   return [5, 15, 30].map(minutes => ({
    minutes,
@@ -18940,7 +18940,7 @@ const SourceDifferences = (() => {
   }));
  }
 
- // Keep dates with sleep even if neither source assigned this stage.
+
  function csv(result) {
   if (!Array.isArray(result?.rows) || !measures.includes(result.measure)) throw new Error(INVALID);
   const lines = result.rows.map(({ day, a, b, diff }) => [day, a ?? "", b ?? "", diff ?? ""].join(","));
@@ -19111,7 +19111,7 @@ const SourceView = ({ el, put, node, t, download, choose, requested, enter, disc
   const range = period.value === "entered";
   const all = range || period.value === "all";
   let first = all ? [...current.days.values()] : current.byYear.get(year);
-  // Manual entries are in date order. Include holes and let a week cross New Year.
+
   if (range) first = first.filter(n => n.day >= second.nights[0].day && n.day <= second.nights.at(-1).day);
   const key = metric.value;
   result = SourceDifferences.compare(first, second.nights, all ? "all" : year, all ? -1 : Number(period.value), key);
@@ -19212,7 +19212,7 @@ const SourceView = ({ el, put, node, t, download, choose, requested, enter, disc
    put("source-within", t("Within 15 min on ", "Écart de 15 min ou moins sur ") +
     bands[1].count + t(" of ", " des ") + nights + ".");
    el("source-gaps").hidden = false;
-   // Pass only aggregate numbers and fixed labels, never a row or source name.
+
    el("source-card").onclick = () => showCard({
     heading: t("TWO SOURCES", "DEUX SOURCES"),
     measure: label(key), nights, total: paired, bands,
@@ -19229,7 +19229,7 @@ const SourceView = ({ el, put, node, t, download, choose, requested, enter, disc
    difference: true,
    selectedDay: second.selectedDay,
    onSelect: ({ day }) => { second.selectedDay = day; },
-   // Place the tick and its label on the same whole UTC day.
+
    snapX: (stamp) => Math.round(stamp / 86400000) * 86400000,
    labelX: (day) => all ? new Date(day).toISOString().slice(0, 10) : fmt.date(day),
    labelY: (n) => unit(n, true),
@@ -19249,7 +19249,7 @@ const SourceView = ({ el, put, node, t, download, choose, requested, enter, disc
    if (flags.has(day)) item.append(node("small", flags.get(day)));
    return item;
   };
-  // Only the table is paged. The counts, chart and download use every date.
+
   const size = 366;
   const wrap = list.closest(".table-wrap");
   wrap.hidden = el("source-download").hidden = !rows.length;
@@ -19281,7 +19281,7 @@ const SourceView = ({ el, put, node, t, download, choose, requested, enter, disc
  }
 
  function update(primary, selected, format) {
-  // A correction can move the report to another year without a change to the comparison.
+
   const editing = primary?.manual && current?.manual && primary !== current;
   const acrossYears = period.value === "entered" || period.value === "all";
   const selection = year === selected || (editing && acrossYears) ? period.value : "-1";
@@ -19455,7 +19455,7 @@ const SourceView = ({ el, put, node, t, download, choose, requested, enter, disc
   problem = null;
   describeProblem();
   setBusy(true, garmin);
-  // A read can finish after Clear or after a different person opens a file.
+
   const pending = (reading = new AbortController());
   try {
    const data = garmin
@@ -19555,7 +19555,7 @@ const YearArt = (() => {
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
  }
 
- // Two continuous families of curves wrapped around a distorted annulus.
+
  function print(ctx, amplitude = 1) {
   ctx.save();
   ctx.rotate(-0.29);
@@ -19622,7 +19622,7 @@ const YearArt = (() => {
   return "rgb(" + rgb.join(",") + ")";
  }
 
- // A fixed radius for missing data keeps February in the right place in leap years.
+
  function wheel(ctx, data, labels, selected = -1, month = -1, labelSize = 15) {
   const zoom = month >= 0;
   const dates = zoom ? data.months[month].days : data.days;
@@ -19690,13 +19690,13 @@ const YearArt = (() => {
   return Math.min(length - 1, Math.floor((pos / tau) * length));
  }
 
- // Without calendar labels the print is a distribution. Each measured night makes one stroke.
- // Alternate low and high ranks across the ring so no position corresponds to a date.
+
+
  function imprint(ctx, data) {
   const values = data.valid.map((d) => d.value).sort((a, b) => a - b);
   const ordered = values.filter((_, i) => i % 2 === 0).concat(values.filter((_, i) => i % 2 === 1).reverse());
   ctx.save();
-  // The landing illustration could look like a full year even with just one night.
+
   glow(ctx, -104, -129, 225, "#36d9c021");
   glow(ctx, 105, 117, 240, "#8281ff29");
   circle(ctx, 105, "#3b636e");
@@ -19716,7 +19716,7 @@ const YearArt = (() => {
  }
 
  function paper(canvas) {
-  // Fixed PNG size, independent of device density or browser zoom.
+
   canvas.width = 1600;
   canvas.height = 2000;
   const ctx = canvas.getContext("2d", { alpha: false });
@@ -19725,15 +19725,15 @@ const YearArt = (() => {
   ctx.fillRect(0, 0, 800, 1000);
   glow(ctx, 35, 130, 660, "#10354064");
   glow(ctx, 675, 995, 560, "#3e306737");
-  // Keep titles, readings and the public link inside the central square.
-  // The two hairlines can fall outside a messaging app’s preview.
+
+
   ctx.fillStyle = "#35505e";
   for (const y of [73, 926]) ctx.fillRect(54, y, 692, 1);
   function text(str, y, size, color = "#eff7f7", serif = false, max = 710) {
    ctx.textAlign = "center";
    ctx.fillStyle = color;
-   // Canvas compresses letters horizontally when fillText gets a maximum
-   // width. Fit the actual browser font while keeping its proportions.
+
+
    const font = (px) => serif ? "italic " + px + "px Georgia, serif" : "500 " + px + "px system-ui, sans-serif";
    ctx.font = font(size);
    const width = ctx.measureText(str).width;
@@ -19747,7 +19747,7 @@ const YearArt = (() => {
   text(label, 881, 26, "#bad3dc");
  }
 
- // Two complete turns each represent 24 h. Use the same rounded minutes as the table.
+
  function comparisonPoster(canvas, { source, title, groups, change, caption, scale, link }) {
   const { ctx, text } = paper(canvas);
   text(source, 136, 25, "#aacfd4");
@@ -19784,7 +19784,7 @@ const YearArt = (() => {
   credit(text, link);
  }
 
- // Draw only from the annual aggregates. No mark encodes a particular night.
+
  function gapPoster(canvas, { heading, measure, nights, value, label, bands, total, footer, link, invite, code }) {
   const { ctx, text } = paper(canvas);
   text(heading, 133, 24, "#aacfd4");
@@ -19834,7 +19834,7 @@ const YearArt = (() => {
   accent.addColorStop(0.53, "#7ed5ef");
   accent.addColorStop(1, "#b2a8ff");
   const end = tau * (mean / 86400);
-  // The arc covers a fraction of a day, starting at the top.
+
   circle(ctx, 222, "#213644", 1);
   for (let i = 0; i < 288; i++) {
    const a = tau * i / 288;
@@ -19860,7 +19860,7 @@ const YearArt = (() => {
   credit(text, link);
  }
 
- // Decorative crown. Its shape never encodes scores, dates or missing days.
+
  function crownPoster(canvas, { year, total, label, dates, triple, caption, link }) {
   const { ctx, text } = paper(canvas);
   text("OURA DASHBOARD", 133, 25, "#aacfd4");
@@ -19869,7 +19869,7 @@ const YearArt = (() => {
   ctx.translate(400, 352);
   glow(ctx, 0, 0, 260, "#feb66127");
   glow(ctx, -60, 80, 220, "#60f5cb1c");
-  // Folded facets alternate in front of a narrow satin band.
+
   const gold = ctx.createLinearGradient(-128, -97, 102, 113);
   gold.addColorStop(0, "#ffe5a3");
   gold.addColorStop(.57, "#ffcd7c");
@@ -19905,8 +19905,8 @@ const YearArt = (() => {
   credit(text, link);
  }
 
- // Only the year and count reach the canvas. The sky is decorative, so
- // two histories with the same count in a year produce the same image.
+
+
  function napPoster(canvas, { year, count, label, link }) {
   const { ctx, text } = paper(canvas);
   text("OURA DASHBOARD", 133, 25, "#aacfd4");
@@ -19945,8 +19945,8 @@ const YearArt = (() => {
   credit(text, link);
  }
 
- // The arc represents a count, with no indication of which dates were
- // measured. Nothing in the footprints comes from the wearer's movements.
+
+
  function stepsPoster(canvas, { title, total, average, count, fraction, link }) {
   const { ctx, text } = paper(canvas);
   text("OURA DASHBOARD", 133, 25, "#aacfd4");
@@ -20093,7 +20093,7 @@ const YearArt = (() => {
 
  const clockColors = { bed: "#bcadff", wake: "#83f0d3" };
 
- // Midnight is at the top. Keep the same radial scale for both series.
+
  function dial(ctx, counts, labelSize = 24) {
   const r = 126, step = tau / 48;
   const overlap = counts.bed.bins.some((n, i) => n && counts.wake.bins[i]);
@@ -20238,7 +20238,7 @@ const YearFormat = (french, apple = false) => {
   if (!OuraYear.isClock(key) && !OuraYear.isDuration(key))
    return (n > 0 ? "+" : "−") + value(key, amount);
   const clock = OuraYear.isClock(key);
-  // Half a turn is equally far in both directions, even when the years are swapped.
+
   if (clock && amount === 12 * 60) return t("12 hours apart", "12 h d’écart");
   const direction =
    n > 0
@@ -20403,8 +20403,8 @@ const deviceMessage = ({ code, line }, t) => {
 
 // The reader messages use fixed phrases. Do not display filenames or raw exceptions.
 const yearFileMessage = (message, french, selection = "", sleepProvided = false) => {
- // An extracted ZIP can supply scores and steps too. Reuse the visible list of
- // original names so a retry never silently drops the optional files.
+
+
  const files = selection || (french ? "Choisissez App Data/sleepmodel.csv." : "Choose App Data/sleepmodel.csv.");
  const failure = french
   ? "Fichier illisible. Réessayez avec le ZIP Oura ou ses fichiers décompressés. " + files
@@ -20526,7 +20526,7 @@ function enableManualCopy(value, label) {
  value.onfocus = () => {
   if (value.matches(":focus-visible")) select();
  };
- // Clicking selected text again can collapse it after the click handler.
+
  value.onmousedown = event => {
   if (event.button === 0 && window.getSelection()?.containsNode(value, true)) {
    event.preventDefault();
@@ -20558,7 +20558,7 @@ const publicLinks = ({ copy, share, status, address, copied, unavailable }) => {
    try {
     share.hidden = !!navigator.canShare && !navigator.canShare({ url: address() });
    } catch {
-    // Copying and manually selecting the address remain available.
+
    }
   }
  };
@@ -20572,8 +20572,8 @@ const publicLinks = ({ copy, share, status, address, copied, unavailable }) => {
    const visible = bottom > 0 && top < innerHeight && Math.abs(top - initialTop) < 1;
    const current = status.querySelector(".manual-address");
    if (url && current?.textContent === url) {
-    // A second refusal can arrive while the reader is selecting the link.
-    // Updating the instruction must not remove the selected text node.
+
+
     if (status.firstChild.data !== text) status.firstChild.data = text;
     const active = document.activeElement;
     const selection = window.getSelection();
@@ -20584,8 +20584,8 @@ const publicLinks = ({ copy, share, status, address, copied, unavailable }) => {
     status.textContent = text;
     if (url) status.append(" · ", manualAddress(url, document.documentElement.lang === "fr"));
    }
-   // Keep the answer visible at the foot of a small screen. A permission
-   // prompt may finish after the reader has already scrolled elsewhere.
+
+
    if (visible) {
     status.scrollIntoView({ block: "nearest" });
    }
@@ -20611,7 +20611,7 @@ const publicLinks = ({ copy, share, status, address, copied, unavailable }) => {
   const announce = feedback(share);
   share.disabled = true;
   try {
-   // The OS may resolve the promise when the menu opens. No delivery claim.
+
    await navigator.share({ url });
   } catch (error) {
    if (error?.name !== "AbortError") announce(unavailable(), url);
@@ -20735,7 +20735,7 @@ const ToolSearch = (() => {
   "afficher c est fait moi peux puis quel quelles quels t voir voudrais"
  ));
  const index = new WeakMap();
- // Prefer the dedicated tool over one that also mentions a common term.
+
  const focus = {
   steps: "steps step pas dailyactivity",
   calendar: "hour hours heures",
@@ -20759,8 +20759,8 @@ const ToolSearch = (() => {
   index.set(item, { label, other, primary: words(focus[item.dataset.tool] || "") });
  }
 
- // One missing, extra, substituted or transposed letter in a longer word.
- // Never guess filenames, column names or numbers.
+
+
  function close(word, token) {
   if (word.length < 5 || Math.abs(word.length - token.length) > 1) return false;
   let i = 0;
@@ -20771,8 +20771,8 @@ const ToolSearch = (() => {
    (word[i] === token[i + 1] && word[i + 1] === token[i] && word.slice(i + 2) === token.slice(i + 2));
  }
 
- // One of these terms can identify a tool even when the rest of a sentence
- // is unfamiliar. Avoid broad words such as "sleep", "pas" or "code".
+
+
  const subjects = new Set(words(
   "sieste siestes nap naps couronnes crowns steps hrv vfc hypnogramme hypnogram " +
   "phases stages bedtime coucher réveil wakeup deep paradoxal rem bpm pouls heartrate " +
@@ -20801,14 +20801,14 @@ const ToolSearch = (() => {
   return points;
  }
 
- // Rank groups and their links in the same order for touch and keyboard.
- // Start from the original order so ties never depend on earlier keystrokes.
+
+
  function groups(list) {
   return [...list.children].map(section => ({ section, items: [...section.querySelectorAll("[data-tool]")] }));
  }
 
- // Match the whole expression before looking at individual words.
- // A heart rate and its variability lead to different views.
+
+
  function question(text) {
   return words(text).join(" ")
    .replace(/\b(?:total|nombre|combien|compteur) de pas\b/g, "steps")
@@ -20820,8 +20820,8 @@ const ToolSearch = (() => {
    .replace(/\bpas encore (?:de |recu )?(?=(?:(?:mon|le|un) )?(?:fichier|zip)\b)/g, "sans ");
  }
 
- // Phrases help only after the regular search fails. They suggest an
- // available menu action, never a file operation or a prefilled search.
+
+
  function intent(text, opened) {
   const has = re => re.test(text);
   if (has(/\b(?:(?:all three|weekly|monthly|trois) scores|scores (?:each|by|per) (?:week|month)|scores (?:par|chaque) (?:mois|semaine))\b/))
@@ -20844,7 +20844,7 @@ const ToolSearch = (() => {
     has(/\b(who (?:else )?can|can anyone|qui peut|internet|uploaded|transmises|envoyees|confidentialite|privacy|gardez|do you store|reste sur|stay on)\b/))
    return "privacy";
 
-  // A specific output takes precedence over a general request for a file.
+
   const report = has(/\b(bilan|rapport|report|html)\b/);
   if (report && has(/\b(save|back up|make a backup|enregistrer|sauvegarder|faire une sauvegarde|garder une copie)\b/)) return "save";
   if (has(/\b(backup|sauvegarde|saved report|bilan enregistre)\b/) ||
@@ -20892,7 +20892,7 @@ const ToolSearch = (() => {
   if (has(/\b(sleep (long )?enough|enough sleep|dors assez|assez dormi)\b/)) return "calendar";
  }
 
- // Stage totals and the five-minute timeline are separate parts of an export.
+
  function stageDuration(text) {
   if (!/\b(heures?|hours?|minutes?|duree|duration|long|much|averages?|moyennes?)\b/.test(text)) return;
   if (/\b(sommeil profond|deep sleep)\b/.test(text)) return "deep";
@@ -20902,7 +20902,7 @@ const ToolSearch = (() => {
 
  const knownFiles = new Set(Object.values(terms).join(" ").match(/\w+\.csv/g));
 
- // A clock time can point to a chart. Don't open it or transfer the time.
+
  function timedReading(query) {
   const rest = query.replace(/\b(?:[01]?\d|2[0-3])(?::[0-5]\d(?::[0-5]\d)?|\s*h\s*[0-5]\d)(?:\s*[ap]m)?\b/i, " ");
   if (rest === query || /[\d_:]|\.[\p{L}\p{N}]/u.test(rest)) return;
@@ -20914,8 +20914,8 @@ const ToolSearch = (() => {
   return ["night", "pulse"];
  }
 
- // A year comparison matches month and day. A pair of custom ranges does not.
- // Suggest the comparison without taking dates or changing a report while typing.
+
+
  const yearWords = new Set(words(
   "year years yearly annual annually matching same matched shared dates date days nights common last previous this vs versus " +
   "annee annees an ans annuel annuelle precedentes precedente dernier derniere memes meme communs communes nuits jours " +
@@ -20933,8 +20933,8 @@ const ToolSearch = (() => {
    /^(?:(?:l|my|mon) )?(?:(?:last|previous) year|(?:annee|an) (?:precedente|derniere?))$/.test(text);
  }
 
- // Short requests for monthly or yearly averages refer to recorded sleep only.
- // Do not redirect questions about stages, HRV or general health here.
+
+
  const meanWords = new Set(words(
   "sleep asleep slept sleeping total time hours hour duration monthly months month annual yearly year years annuel annuelle annuelles " +
   "durée sommeil heures heure dormi dors nuits mois mensuel mensuelle mensuelles annee annees " +
@@ -20947,7 +20947,7 @@ const ToolSearch = (() => {
   if (tokens.some(token => /^(annual|yearly|years?|annuelles?|annuel|annees?)$/.test(token))) return "year";
  }
 
- // The spreadsheet shows totals across years without a download.
+
  function sleepRange(query, text) {
   const other = query.replace(/\b(?:7|30) (?:days|(?:derniers )?jours)\b/gi, " ");
   if (/[\d_:]|\.[\p{L}\p{N}]/u.test(other)) return false;
@@ -20957,8 +20957,8 @@ const ToolSearch = (() => {
    !/\b(should|dois|doit|devrait|goal|objectif|compared?|comparer|vs|stages?|phases?|profond|deep|rem|leger|light|paradoxal|siestes?|naps?|vfc|hrv|pouls|heart|hr|scores?|pas|steps|bed|lit|pdf|print|imprimer|doctor|medecin|apnea|apnee|medication)\b/.test(text);
  }
 
- // Use the same date and file rules as import. A filename in a sentence
- // is a clue, never permission to take the user straight to a tool.
+
+
  function search(list, original, query, csvName, available) {
   const files = query.match(/[\p{L}\p{N}\p{M}._-]+\.csv\b/giu);
   let tokens, hint = false;
@@ -20969,10 +20969,10 @@ const ToolSearch = (() => {
    tokens = known ? words(csv) : [];
    hint = words(query.replace(name, "")).length > 0;
   } else {
-   // Years never select dates or search private readings.
+
    tokens = [...new Set(question(query).split(" ").filter(word => word && !filler.has(word) && !/^20\d\d$/.test(word))
     .map(word => months.has(word) ? "mois" : word))];
-   // Recognised numbers can suggest a tool but never set a value.
+
    const numbers = tokens.filter(word => /\d/.test(word));
    if (numbers.length === 1 && !/_|\.[\p{L}\p{N}]/u.test(query)) {
     const hours = /^(?:[1-9]|1\d|2[0-4])$/.test(numbers[0]);
@@ -21004,7 +21004,7 @@ const ToolSearch = (() => {
     .sort((a, b) => b.points - a.points);
    return { section, rows, best: rows[0].points };
   }).sort((a, b) => b.best - a.best);
-  // These watches are supported through transcription, never direct import.
+
   const watchEntry = !files && !/_|\.[\p{L}\p{N}]/u.test(query) &&
    /\b(fitbit|galaxy watch|pixel watch|samsung (?:health|watch))\b/.test(text) &&
    (/^(?:my |ma |mon )?(?:fitbit|galaxy watch|pixel watch|samsung (?:health|watch))$/.test(text) ||
@@ -21036,7 +21036,7 @@ const ToolSearch = (() => {
     duration = stageDuration(text);
     const preferred = intent(text, Boolean(available));
     if (duration) {
-     // A file can have daily totals, the timeline, both or neither.
+
      ranked = !available || available.includes(duration)
       ? rank("partial", "trends", "stages") : rank("partial", "stages");
     } else if (preferred) {
@@ -21045,8 +21045,8 @@ const ToolSearch = (() => {
       homeTool = preferred;
      }
     }
-    // A match on an unavailable action mustn't mask specific tools in the
-    // report. A handwritten list alone isn't a request to print a sleep log.
+
+
     if (tokens.length > 1 && ranked[0]?.best < 0 && !duration && preferred !== "enter") {
      ranked = rank("partial");
     }
