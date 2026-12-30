@@ -546,6 +546,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         guide + "v0.5.0/docs/setup.md#finish-setup");
       assert.equal(await page.locator('#from-site a[href$="#host-the-empty-viewer"]').getAttribute("href"),
         guide + "main/docs/setup.md#host-the-empty-viewer");
+      const scopes = page.locator("#oauth-scopes");
+      const setup = await readFile(new URL("../docs/setup.md", import.meta.url), "utf8");
+      const requested = /^personal daily [a-z0-9_ ]+$/m.exec(setup)[0];
+      assert.equal(await scopes.count(), 1);
+      assert.match(await scopes.locator("summary").innerText(), /invalid_scope/);
+      await scopes.locator("summary").press("Enter");
+      assert.equal(await scopes.locator(".scope-list").innerText(), requested);
+      assert.equal(await scopes.locator("a").getAttribute("href"),
+        guide + "main/docs/setup.md#if-oura-shows-invalid_scope");
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
       // The four paths and both literal commands remain usable without scripts.
       const plain = await browser.newPage({ javaScriptEnabled: false, offline: true });
       await plain.goto(url);

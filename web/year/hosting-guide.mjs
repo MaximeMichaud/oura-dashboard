@@ -114,6 +114,18 @@ ${sharing}
     "Ouvrez les adresses indiquées par l’assistant. Dans le dossier du projet, lancez <code>./oura status</code> pour suivre le premier import. Il peut prendre du temps. La synchronisation se lance ensuite toutes les 30 minutes par défaut. Utilisez <code>make down</code> pour arrêter les services et garder la base.",
   )}</p></li>
  </ol>
+ <details id="oauth-scopes">
+  <summary>${t("Which permissions do I need? What if Oura shows invalid_scope?",
+    "Quelles autorisations choisir si Oura affiche invalid_scope ?")}</summary>
+  <p>${t("The default setup requests these permissions from Oura.",
+    "Par défaut, l’assistant demande ces autorisations à Oura.")}</p>
+  <p><code class="scope-list">personal daily heartrate tag workout session spo2 ring_configuration stress heart_health</code></p>
+  <p>${t(
+    "Open the application for the client ID you used. Check each requested permission against the settings there. If you changed the list, use the one in your terminal. Save any corrections and start authorization again.",
+    "Ouvrez l’application qui correspond à votre identifiant client. Vérifiez chaque autorisation dans ses réglages. Si vous avez changé la liste, utilisez celle du terminal. Enregistrez les corrections et relancez l’autorisation.",
+  )}</p>
+  <p><a href="${docs("main")}#if-oura-shows-invalid_scope">${t("Check the setup in Docker or Streamlit", "Vérifier la configuration dans Docker ou Streamlit")} ${arrow}</a></p>
+ </details>
  <p class="explain"><a href="${stable}#finish-setup">${t("Full instructions and interrupted setup", "Instructions complètes et reprise après interruption")} ${arrow}</a></p>
 </section>`;
   return { title, description, main, imageAlt };

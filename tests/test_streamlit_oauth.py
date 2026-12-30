@@ -12,6 +12,7 @@ import requests
 from data.oauth import (
     AUTHORIZE_URL,
     DEFAULT_REDIRECT_URI,
+    DEFAULT_SCOPES,
     TOKEN_URL,
     OAuthError,
     build_authorization_url,
@@ -19,6 +20,17 @@ from data.oauth import (
     get_env_oauth_access_token,
 )
 from streamlit.testing.v1 import AppTest
+
+
+def test_setup_guide_matches_requested_permissions(monkeypatch):
+    from oura_ingest.config import Config
+
+    monkeypatch.delenv("OURA_OAUTH_SCOPES", raising=False)
+    root = Path(__file__).resolve().parents[1]
+    requested = Config().OURA_OAUTH_SCOPES
+    assert requested == DEFAULT_SCOPES
+    assert f"OURA_OAUTH_SCOPES={requested}" in (root / ".env.example").read_text().splitlines()
+    assert f"```text\n{requested}\n```" in (root / "docs/setup.md").read_text()
 
 
 def test_authorization_url_uses_public_oura_endpoint():

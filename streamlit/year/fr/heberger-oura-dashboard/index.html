@@ -334,6 +334,13 @@ make setup</code></pre>
   <li><h3>Créez une application Oura</h3><p>Dans le <a href="https://developer.ouraring.com/">portail développeur Oura</a>, indiquez <code>http://localhost:8765/callback</code> comme adresse de redirection. Reprenez les autorisations indiquées dans le terminal. Saisissez l’identifiant client et le secret dans l’assistant local. Ouvrez le lien de consentement sur le même ordinateur.</p></li>
   <li><h3>Vérifiez le premier import</h3><p>Ouvrez les adresses indiquées par l’assistant. Dans le dossier du projet, lancez <code>./oura status</code> pour suivre le premier import. Il peut prendre du temps. La synchronisation se lance ensuite toutes les 30 minutes par défaut. Utilisez <code>make down</code> pour arrêter les services et garder la base.</p></li>
  </ol>
+ <details id="oauth-scopes">
+  <summary>Quelles autorisations choisir si Oura affiche invalid_scope ?</summary>
+  <p>Par défaut, l’assistant demande ces autorisations à Oura.</p>
+  <p><code class="scope-list">personal daily heartrate tag workout session spo2 ring_configuration stress heart_health</code></p>
+  <p>Ouvrez l’application qui correspond à votre identifiant client. Vérifiez chaque autorisation dans ses réglages. Si vous avez changé la liste, utilisez celle du terminal. Enregistrez les corrections et relancez l’autorisation.</p>
+  <p><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#if-oura-shows-invalid_scope">Vérifier la configuration dans Docker ou Streamlit <span aria-hidden="true">→</span></a></p>
+ </details>
  <p class="explain"><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/v0.5.0/docs/setup.md#finish-setup">Instructions complètes et reprise après interruption <span aria-hidden="true">→</span></a></p>
 </section>
 <nav class="related" aria-labelledby="related-title">

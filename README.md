@@ -198,6 +198,7 @@ Open [Streamlit](http://127.0.0.1:8502) on the same computer.
   `http://localhost:8765/callback` and the [requested scopes](docs/setup.md#authorize-oura).
   Enter your client ID, choose **Authorize in Oura**, then return to the original tab with
   the full callback URL and your client secret. [How the callback works](docs/setup.md#standalone-streamlit).
+  If Oura shows `invalid_scope`, [check your app’s permissions](docs/setup.md#if-oura-shows-invalid_scope).
 
 Check **Timezone** in the sidebar. Standalone Streamlit starts with your browser's time zone when available.
 Need a CSV every week? On **Home**, [choose your columns](docs/exports.md#choose-daily-csv-columns)
