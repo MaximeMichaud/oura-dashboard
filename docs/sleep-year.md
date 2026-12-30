@@ -893,7 +893,7 @@ before opening your Oura ZIP. With a report already open, expand
 
 Open your Oura ZIP and choose **Compare sleep and time in bed**. The solid line
 shows sleep, the dashed line shows time in bed including time awake. The shortcut
-uses the same nights for both. If you switch that option off, weekly or monthly
+uses the same nights for both. If you switch that option off, weekly, monthly or yearly
 medians can cover different nights. In that case the viewer draws separate charts.
 
 ![On December 22, 2026, the sleep line reads 7 h 35 and the time in bed line reads 8 h.](images/time-in-bed.png)
@@ -943,13 +943,21 @@ blank when it’s missing, unreadable or disputed. It never estimates it from th
   each value. For example, 4/7 means four nights measured in seven dates.
   With weekends selected, 1/2 means one measured night out of two weekend
   dates. By default, each chart uses every reading it has.
+* Choose **By year** to see a separate dot for each year with a median.
+  Each night counts once. Each fraction shows nights used out of 365 or 366 days,
+  even when you select a shorter period or weekends. The rows below the charts
+  show how many dates you selected and which months contributed. A year with no
+  readings stays in place. If one year has only winter readings, compare the same
+  dates in two years using **Choose report year**. Pick the measure above the
+  circle and the other year under **Compared with**, then check **Only dates
+  measured in both years**. The report uses its own dates and day settings.
 * Two counts of 4/7 can have just one night in common. **Date range** shows
   how many nights have both readings, and how many have just one. The cursor
-  also shows the overlap for the selected week or month when readings differ.
+  also shows the overlap for the selected week, month or year when readings differ.
   Check **Use the same nights for both charts** to compare only those nights.
   In this example both counts become 1/7. Dates stay in place, including gaps.
   A night with just one reading shows **Only reading, excluded** for that measure.
-  A week or month with **No nights with both readings** can still have readings
+  A period with **No nights with both readings** can still have readings
   on separate dates. Uncheck the option to see them. Choosing **None** for
   the second measure turns the option off. So does choosing the current second
   measure as the first, which clears the second chart.
@@ -964,7 +972,7 @@ blank when it’s missing, unreadable or disputed. It never estimates it from th
   ambiguous on a 24-hour clock. When a series spans at least 12 hours or the two
   clocks put a night’s start and end in inconsistent order, the viewer shows the
   affected times as separate dots on a fixed scale from 00:00 to 24:00.
-  The viewer checks individual nights even in weekly and monthly views.
+  The viewer checks individual nights even when you group them by week, month or year.
   It applies the day filter and, if selected, keeps only nights with both
   readings before checking clock times. If a bedtime or wake-up is missing, it only draws a
   line when the observed hours still give a consistent order.
@@ -979,6 +987,7 @@ The chart shades dates outside the filter. The arrows skip them but stop on
 selected dates with no reading. The CSV omits groups with no selected dates.
 A filtered CSV adds `report_days` (`mon_fri`, `sat_sun` or `all`) and `selected_dates`
 (the number of matching dates in the group, including missing readings).
+Yearly CSVs always include these columns and `calendar_days_in_year` (365 or 366).
 With the same nights selected, the filename includes `paired` and
 `both_readings_only` is 1. A week with no shared readings has two blank values
 and two counts of zero.

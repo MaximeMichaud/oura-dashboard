@@ -276,3 +276,88 @@
     content: "↓ ";
   }
 }
+
+#trend-years {
+  margin-top: 1.5rem;
+}
+#trend-years h3 {
+  font-size: 1.13rem;
+  line-height: 1.35;
+  margin: 0;
+}
+#trend-annual {
+  padding: 0;
+  list-style: none;
+  font-size: .9rem;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#trend-annual li {
+  display: grid;
+  align-items: baseline;
+  gap: 8px 16px;
+  border-top: 1px solid var(--line);
+  padding-block: .95rem;
+}
+#trend-annual h4 {
+  font-size: 1.05rem;
+  margin: 0;
+  color: var(--ink);
+}
+#trend-annual li > div {
+  --series: var(--mint);
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .15rem .5rem;
+  min-width: 0;
+}
+#trend-annual li > div + div {
+  --series: #f4bb81;
+}
+#trend-annual strong {
+  color: var(--series);
+  font-size: 1rem;
+}
+#trend-annual [role="img"] {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+  margin-top: .18rem;
+  font-size: clamp(10px, 4.8cqi, .8rem);
+  flex-basis: 100%;
+  color: var(--muted);
+}
+#trend-annual [role="img"] span::before {
+  content: "";
+  display: block;
+  height: 31px;
+  margin-bottom: .2rem;
+  border-radius: 2px;
+  background: var(--line);
+}
+#trend-annual [role="img"] .recorded::before {
+  background: linear-gradient(to top, var(--series) max(2px, var(--height)), var(--line) 0);
+}
+@container (min-width: 25rem) {
+  #trend-annual li {
+    grid-template-columns: auto 1fr;
+  }
+  #trend-annual li > div, #trend-annual li > p {
+    grid-column: 1 / -1;
+  }
+}
+@container (min-width: 46rem) {
+  #trend-annual li {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem 2rem;
+  }
+  #trend-annual li > span {
+    justify-self: end;
+  }
+  #trend-annual li > div {
+    grid-column: auto;
+  }
+}

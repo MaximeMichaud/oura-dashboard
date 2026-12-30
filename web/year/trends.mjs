@@ -20,6 +20,49 @@ export const TrendView = ({ el, node, t, download, compare }) => {
     return fmt.value(key, n);
   }
 
+  function periodValue(key, p) {
+    if (p.ambiguous) return t("Varies", "Variable");
+    if (p.median != null) return reading(key, p.median);
+    if (paired.checked && unit.value !== "day") return t("No nights with both readings", "Aucune nuit commune");
+    if (paired.checked && model.days.get(p.from)?.[key] != null)
+      return t("Only reading, excluded", "Mesure seule, écartée");
+    return t("No reading", "Sans relevé");
+  }
+
+  // Equal spacing for all twelve months, even at the edges of a selection.
+  // Scale every strip to 31 nights so two short months never look like full years.
+  function annualCoverage(points) {
+    get("years").hidden = false;
+    get("match").hidden = model.years.length < 2;
+    for (const [i, p] of points.entries()) {
+      const row = node("li", "");
+      const year = p.from.slice(0, 4);
+      const dates = p.dates + "/" + p.yearDays + t(" dates selected", " dates retenues");
+      row.append(node("h4", year), node("span", dates));
+      if (!p.dates) {
+        row.append(node("p", t("Outside the filter", "Hors filtre")));
+      } else for (const { key, points: series } of plots) {
+        const point = series[i];
+        const cell = node("div", "");
+        const bar = node("div", "");
+        const counts = point.months.map((n, m) => fmt.months[m] + " " + n);
+        bar.setAttribute("role", "img");
+        bar.setAttribute("aria-label", counts.join(", "));
+        point.months.forEach((n, m) => {
+          const slot = node("span", fmt.labels[m][0]);
+          slot.title = counts[m];
+          slot.style.setProperty("--height", n / 31 * 100 + "%");
+          if (n) slot.className = "recorded";
+          bar.append(slot);
+        });
+        cell.append(node("span", fmt.metricLabels[key]), node("strong", periodValue(key, point)),
+          node("span", point.count + "/" + point.yearDays), bar);
+        row.append(cell);
+      }
+      get("annual").append(row);
+    }
+  }
+
   // A chart has one scale. Only time asleep and time in bed can share
   // it. Both markers move together as the slider steps through the dates.
   function build(lines) {
@@ -91,7 +134,7 @@ export const TrendView = ({ el, node, t, download, compare }) => {
         for (let i = 0; i < length; i++) {
           const v = values[i], before = values[i - 1];
           if (v == null) continue;
-          if (before == null || separate)
+          if (before == null || separate || unit.value === "year")
             ctx.moveTo(x(i) * width, y(v) * height);
           else ctx.lineTo(x(i) * width, y(v) * height);
         }
@@ -125,15 +168,8 @@ export const TrendView = ({ el, node, t, download, compare }) => {
         dot.style.left = cursor.style.left;
         dot.hidden = n == null;
         if (n != null) dot.style.top = (y(n) * 100) + "%";
-        let value;
-        if (p.ambiguous) value = t("Varies", "Variable");
-        else if (p.median != null) value = reading(key, p.median);
-        else if (paired.checked && unit.value !== "day")
-          value = t("No nights with both readings", "Aucune nuit commune");
-        else if (paired.checked && model.days.get(p.from)?.[key] != null)
-          value = t("Only reading, excluded", "Mesure seule, écartée");
-        else value = t("No reading", "Sans relevé");
-        result.textContent = value + (unit.value === "day" ? "" : " · " + p.count + "/" + p.dates);
+        const total = p.yearDays ?? p.dates;
+        result.textContent = periodValue(key, p) + (unit.value === "day" ? "" : " · " + p.count + "/" + total);
         return fmt.metricLabels[key] + " " + result.textContent;
       });
     }
@@ -145,9 +181,13 @@ export const TrendView = ({ el, node, t, download, compare }) => {
     if (!plots.length || !panel.open) return;
     const axis = get("axis");
     const points = plots[0].points;
-    axis.replaceChildren(node("span", first.value), node("span", last.value === first.value ? "" : last.value));
+    const yearly = unit.value === "year";
+    const stamp = day => yearly ? day.slice(0, 4) : day;
+    const start = stamp(first.value), end = stamp(last.value);
+    axis.replaceChildren(node("span", start), node("span", end === start ? "" : end));
     const width = charts.querySelector("canvas").getBoundingClientRect().width;
-    const label = Math.max(110, parseFloat(getComputedStyle(axis).fontSize) * 9);
+    const size = parseFloat(getComputedStyle(axis).fontSize);
+    const label = yearly ? Math.max(52, size * 4) : Math.max(110, size * 9);
     const slots = Math.min(points.length, Math.floor(width / label));
     const grid = [];
     for (let i = 1; i < slots - 1; i++) {
@@ -156,7 +196,7 @@ export const TrendView = ({ el, node, t, download, compare }) => {
       if (width * Math.min(at, 1 - at) < label * 1.5) continue;
       // Rounding two ticks to adjacent weeks can put their labels too close.
       if (grid.length && width * (at - grid.at(-1)) < label) continue;
-      const tick = node("span", points[j].from);
+      const tick = node("span", stamp(points[j].from));
       tick.style.left = (100 * at) + "%";
       axis.append(tick);
       grid.push(at);
@@ -203,7 +243,8 @@ export const TrendView = ({ el, node, t, download, compare }) => {
           if (row?.[primary.value] != null || row?.[second.value] != null) single++;
         }
       }
-      const prefix = unit.value === "week" ? t("This week", "Cette semaine") : t("This month", "Ce mois");
+      const prefix = unit.value === "year" ? t("This year", "Cette année")
+        : unit.value === "week" ? t("This week", "Cette semaine") : t("This month", "Ce mois");
       get("common").textContent = prefix + " · " + sharedCount(count);
       if (single) get("common").textContent += " · " + single + t(" with only one", " avec une seule");
       readings.push(get("common").textContent);
@@ -217,6 +258,8 @@ export const TrendView = ({ el, node, t, download, compare }) => {
     graphs = [];
     plots = [];
     charts.replaceChildren();
+    get("years").hidden = true;
+    get("annual").replaceChildren();
     common = null;
     get("compare").hidden = true;
     get("compare").textContent = "";
@@ -291,8 +334,11 @@ export const TrendView = ({ el, node, t, download, compare }) => {
         "Du lundi au dimanche. Les médianes portent sur les dates sélectionnées."),
       month: t("Calendar months. Each median uses only the selected dates.",
         "Mois civils. Les médianes portent sur les dates sélectionnées."),
+      year: t("Each dot is the median of the selected nights in one year. Counts are out of all 365 or 366 days, even with a filter. Check the months below.",
+        "Chaque point donne la médiane des nuits retenues sur une année. Les comptes sont sur 365 ou 366 jours, même avec un filtre. Vérifiez les mois ci-dessous."),
     }[unit.value];
-    if (unit.value !== "day") get("note").textContent += paired.checked ? t(
+    if (unit.value === "year") annualCoverage(points);
+    else if (unit.value !== "day") get("note").textContent += paired.checked ? t(
       " Counts show nights with both readings out of selected dates.",
       " Les comptes indiquent les nuits avec les deux mesures sur les dates retenues.",
     ) : t(
@@ -388,7 +434,7 @@ export const TrendView = ({ el, node, t, download, compare }) => {
     render();
   }
 
-  // The correlation uses individual nights even when the plots show weekly or monthly medians.
+  // The correlation uses individual nights even when the plots show medians.
   get("compare").onclick = () => {
     if (!common?.days.size) return;
     compare({ x: primary.value, y: second.value, from: first.value, to: last.value, days: days.value });
@@ -401,6 +447,10 @@ export const TrendView = ({ el, node, t, download, compare }) => {
     if (get("view").hidden) first.focus();
     else if (slider.disabled) paired.focus();
     else slider.focus();
+  };
+  get("report").onclick = () => {
+    el("year").focus({ preventScroll: true });
+    el("year").scrollIntoView({ block: "center" });
   };
   const observer = new ResizeObserver(draw);
   observer.observe(charts);
@@ -437,11 +487,13 @@ export const TrendView = ({ el, node, t, download, compare }) => {
       const name = NightRelations.column(key).replace(/hh_mm$/, "hh_mm_ss");
       return [(unit.value === "day" ? "" : "median_") + name, name.replace(/_(seconds|ms|bpm|hh_mm_ss)$/, "") + "_count"];
     });
-    const filtered = days.value !== "all" || paired.checked;
+    const yearly = unit.value === "year";
+    const filtered = days.value !== "all" || paired.checked || yearly;
     if (filtered) columns.push("report_days", "selected_dates");
+    if (yearly) columns.push("calendar_days_in_year");
     if (paired.checked) columns.push("both_readings_only");
     const lines = [["from", "to", ...columns].join(",")];
-    plots[0].points.forEach(({ from, to, dates }, i) => {
+    plots[0].points.forEach(({ from, to, dates, yearDays }, i) => {
       if (!dates) return;
       const cells = plots.flatMap(({ key, points }) => {
         const { count, median } = points[i];
@@ -452,6 +504,7 @@ export const TrendView = ({ el, node, t, download, compare }) => {
         return [value, count];
       });
       if (filtered) cells.push(days.value, dates);
+      if (yearly) cells.push(yearDays);
       if (paired.checked) cells.push(1);
       lines.push([from, to, ...cells].join(","));
     });

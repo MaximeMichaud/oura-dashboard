@@ -120,7 +120,7 @@
     </div>
     <div id="start-trends" hidden>
      <h1><span data-fr="Vos nuits">Your sleep</span><br><em data-fr="au fil du temps.">over time.</em></h1>
-     <p class="lead" data-fr="Suivez votre sommeil et votre VFC sur les mêmes dates. Comparez les mois ou regardez seulement les samedis et dimanches. Les mesures disponibles dépendent du fichier.">Follow sleep and HRV on the same dates. Compare months or look at weekends alone. Available measures depend on your file.</p>
+     <p class="lead" data-fr="Suivez votre sommeil et votre VFC sur les mêmes dates. Comparez les mois, les années ou vos fins de semaine. Les mesures disponibles dépendent du fichier.">Follow sleep and HRV on the same dates. Compare months, years or just weekends. Available measures depend on your file.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-correlations" hidden>
@@ -513,6 +513,7 @@
       <option value="day" data-fr="Chaque nuit">Each night</option>
       <option value="week" data-fr="Par semaine">By week</option>
       <option value="month" data-fr="Par mois">By month</option>
+      <option value="year" data-fr="Par année">By year</option>
      </select>
     </label>
     <label><span data-fr="Jours du bilan">Report days</span>
@@ -553,6 +554,15 @@
      <button id="trend-compare" class="secondary" aria-controls="relations" hidden></button>
      <button id="trend-csv" class="secondary"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Enregistrer les tendances en CSV">Save trends CSV</span></button>
     </div>
+    <section id="trend-years" hidden>
+     <h3 data-fr="Quels mois comptent dans chaque médiane ?">Which months contribute to each median?</h3>
+     <p class="hint" data-fr="De janvier à décembre, chaque barre représente le nombre de nuits retenues dans le mois. Vérifiez les saisons avant de comparer deux années.">From January to December, each bar shows how many nights count that month. Check which seasons you’re comparing.</p>
+     <div id="trend-match" hidden>
+      <p class="hint" data-fr="Pour comparer les mêmes dates, choisissez une mesure et deux années dans le bilan, puis cochez « Garder les dates mesurées les deux années ».">To compare the same dates, choose a measure and two years in the report, then check “Only dates measured in both years”.</p>
+      <button id="trend-report" class="learn" data-fr="Choisir l’année du bilan">Choose report year</button>
+     </div>
+     <ol id="trend-annual"></ol>
+    </section>
    </div>
   </details>
   <details id="relations" hidden>

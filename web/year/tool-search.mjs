@@ -22,7 +22,7 @@ export const ToolSearch = (() => {
     dates: "dates weeks two comparer semaines avant après before after vacation holiday vacances",
     marks: "tags tag.csv enhancedtag.csv labels étiquettes marquer plusieurs",
     tags: "often counts use tag.csv enhancedtag.csv customtagtype.csv étiquette étiquettes retrouver fois",
-    trends: "sleep charts graphs graph plots trend hrv vfc avghr timeinbed steps pas bedtime wake coucher lever sommeil graphiques courbes évolution évolue active calories actives kcal weekend weekends weekdays week-end semaine samedi dimanche saturday sunday",
+    trends: "sleep charts graphs graph plots trend yearly years années ans pluriannuel pluriannuelle hrv vfc avghr timeinbed steps pas bedtime wake coucher lever sommeil graphiques courbes évolution évolue active calories actives kcal weekend weekends weekdays week-end semaine samedi dimanche saturday sunday",
     measures: "correlation correlations pearson spearman hrv vfc steps pas active calories actives kcal activity burn sleep sommeil vs metrics two comparer",
     source: "apple watch garmin connect compare comparer montre ring bague connectée smartwatch di_connect folder sleepdata json",
     sheet: "nights nuits spreadsheet libreoffice calc xlsx tableur hrv vfc sleepmodel.csv sleep.csv",

@@ -66,7 +66,7 @@ test("clock values straddling midnight stay close and ambiguous midpoints leave 
 });
 
 test("invalid measures or dates do not fall back to another range", () => {
-  for (const args of [["year"], ["day", "note"], ["week", "sleep", "2026-02-29"], ["day", "sleep", "2027-01-15"]])
+  for (const args of [["quarter"], ["day", "note"], ["week", "sleep", "2026-02-29"], ["day", "sleep", "2027-01-15"]])
     assert.deepEqual(series(...args), []);
 });
 
@@ -721,5 +721,80 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.inputValue("#relation-days"), "sat_sun");
     assert.deepEqual((await download("#relation-download")).bytes, next.bytes);
     assert.deepEqual(errors, []);
+  });
+}
+
+test("yearly trends keep missing years and compute the median from nights, not monthly medians", () => {
+  const input = [
+    ["2023-12-31", 24000, 40], ["2024-01-01", 22000, 20], ["2024-01-02", 24000, 20],
+    ["2024-01-03", 22000, 60], ["2024-02-29", 24400, 60], ["2024-11-30", 24500, null],
+    ["2026-01-01", 24500, null],
+  ];
+  const all = OuraYear.collection({ nights: input.map(([day, sleep, hrv]) => ({ day, sleep, hrv })) });
+  const points = (key, filter) =>
+    OuraYear.trend(all, key, "2023-12-31", "2026-01-01", "year", filter);
+  assert.deepEqual(points("sleep").map(p => [p.count, p.median, p.dates, p.yearDays]), [
+    [1, 24000, 1, 365], [5, 24000, 366, 366], [0, null, 365, 365], [1, 24500, 1, 365],
+  ]);
+  assert.deepEqual(points("hrv")[1].months, [3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(points("hrv")[1].median, 40);
+  assert.deepEqual(points("sleep", "sat_sun").map(p => [p.count, p.dates]), [[1, 1], [1, 104], [0, 104], [0, 0]]);
+  assert.equal(points("sleep")[2].from, "2025-01-01");
+  assert.equal(points("sleep")[2].to, "2025-12-31");
+  const single = OuraYear.trend(all, "sleep", "2024-02-29", "2024-02-29", "year");
+  assert.deepEqual(single.map(p => [p.count, p.dates, p.yearDays]), [[1, 1, 366]]);
+});
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " separates yearly medians and shows the missing months, calendar and selected dates", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 680 } });
+    page.setDefaultTimeout(6000);
+    await page.goto(viewer.href + "?lang=en#sleep-trends");
+    const nights = ["day;type;total_sleep_duration;average_hrv",
+      "2023-12-31;long_sleep;21600;80", "2024-01-01;long_sleep;25200;",
+      "2024-02-29;long_sleep;28800;40", "2024-11-30;long_sleep;21600;50",
+      "2026-01-01;long_sleep;28800;30"];
+    await page.setInputFiles("#picker", {
+      name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(nights.join("\n")),
+    });
+    await page.waitForSelector("#trend-unit");
+    assert.equal(await page.inputValue("#trend-unit"), "month");
+    assert.ok(await page.isHidden("#trend-years"));
+    await page.selectOption("#trend-unit", "year");
+    const list = page.locator("#trend-annual li");
+    assert.equal(await list.count(), 4);
+    assert.match(await list.nth(0).innerText(), /1\/365 dates selected/);
+    assert.equal(await page.locator("#trend-axis span").first().innerText(), "2023");
+    await page.locator("#trend-report").press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "year");
+    assert.equal(await page.inputValue("#trend-unit"), "year");
+    assert.match(await list.nth(1).innerText(), /7:00:00/);
+    assert.match(await list.nth(2).innerText(), /No reading/);
+    assert.equal(await list.nth(2).locator(".recorded").count(), 0);
+    assert.match(await list.nth(1).locator('[role="img"]').nth(1).getAttribute("aria-label"), /January 0, February 1/);
+    await page.check("#trend-paired");
+    assert.match(await list.nth(1).innerText(), /2\/366/);
+    assert.match(await list.nth(1).innerText(), /7:00:00/);
+    await page.locator("#trend-position").press("Home");
+    await page.locator("#trend-position").press("ArrowRight");
+    assert.match(await page.innerText("#trend-common"), /This year.*2 nights.*1 with only one/);
+    assert.match(await page.getAttribute("#trend-position", "aria-valuetext"), /2024.*2\/366/);
+    const [csv] = await Promise.all([page.waitForEvent("download"), page.click("#trend-csv")]);
+    const text = await readFile(await csv.path(), "utf8");
+    assert.match(text, /report_days,selected_dates,calendar_days_in_year,both_readings_only/);
+    assert.match(text, /2024-01-01,2024-12-31,25200,2,45,2,all,366,366,1/);
+    assert.match(text, /2025-01-01,2025-12-31,,0,,0,all,365,365,1/);
+    assert.match(text, /2026-01-01,2026-01-01,28800,1,30,1,all,1,365,1/);
+    await page.selectOption("#trend-days", "sat_sun");
+    assert.match(await list.nth(1).innerText(), /104\/366 dates selected/);
+    assert.match(await list.nth(3).innerText(), /Outside the filter/);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    await page.selectOption("#trend-unit", "week");
+    assert.equal(await list.count(), 0);
+    await page.selectOption("#trend-unit", "year");
+    await page.click("#clear");
+    assert.equal(await list.count(), 0);
   });
 }

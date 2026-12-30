@@ -264,7 +264,7 @@ export const OuraYear = (() => {
   // days with no main sleep, so the two charts never slide past one another.
   function trend(model, key, from, to, unit, filter = "all") {
     if (!metrics.includes(key) || !validDay(from) || !validDay(to) || from > to ||
-        !["day", "week", "month"].includes(unit) || !["all", "mon_fri", "sat_sun"].includes(filter)) return [];
+        !["day", "week", "month", "year"].includes(unit) || !["all", "mon_fri", "sat_sun"].includes(filter)) return [];
     const end = Date.parse(to);
     const series = [];
     let rows = [], first = from, dates = 0;
@@ -277,8 +277,17 @@ export const OuraYear = (() => {
       }
       if (stamp < end && unit === "week" && new Date(stamp).getUTCDay() !== 0) continue;
       if (stamp < end && unit === "month" && new Date(stamp + DAY).getUTCDate() !== 1) continue;
+      if (stamp < end && unit === "year" && !day.endsWith("-12-31")) continue;
       const point = group(rows, key, first, day);
       point.dates = dates;
+      if (unit === "year") {
+        const year = Number(day.slice(0, 4));
+        point.yearDays = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY;
+        point.months = Array(12).fill(0);
+        for (const row of rows) {
+          if (row[key] != null) point.months[Number(row.day.slice(5, 7)) - 1]++;
+        }
+      }
       dates = 0;
       if (point.ambiguous) point.median = null;
       else if (isClock(key) && point.count) point.median = wrap(point.median);
@@ -293,7 +302,7 @@ export const OuraYear = (() => {
   // second chart shows another measure. Changing that chart must not flip
   // the direction of the first one.
   function trendClocks(beds, wakes, nights = []) {
-    // Weekly or monthly medians can hide a shift, especially when the
+    // Period medians can hide a shift, especially when the
     // opposite clock has no typical time. Include those nights in the
     // order check, but only draw the actual points for the chosen period.
     function axis(points, key) {

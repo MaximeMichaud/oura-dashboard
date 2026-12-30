@@ -298,7 +298,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["heures dormies", "totals"],
         ["avant et après les vacances", "dates"],
         ["before vs after vacation", "dates"],
-        ["HRV over time", "trends"],
+        ["HRV over time", "trends"], ["HRV by year", "trends"], ["VFC par année", "trends"],
         ["heart rate variability", "trends"], ["average_heart_rate", "trends"],
         ["pouls moyen", "trends"], ["fréquence cardiaque moyenne", "trends"], ["average HR", "trends"],
         ["variabilité de la fréquence cardiaque", "trends"],
