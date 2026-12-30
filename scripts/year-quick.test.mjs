@@ -116,3 +116,57 @@ test("outside nights remain reachable through overlapping windows and a year bou
     day: "2027-01-02", end: "2027-01-03",
   });
 });
+
+test("spreadsheet nights follow the displayed wake dates across both weeks, in any order", () => {
+  const weeks = QuickNights.weeks("2027-01-04");
+  const parse = (text, existing = new Map(), order) => QuickNights.paste(text, weeks, existing, order);
+  const first = "2026-12-22", last = "2027-01-04";
+  const table = [[last, "06:41:00"], [first, "7 h 05"], ["2026-12-31", ""], ["2027-01-01", "24:00:00"]];
+  const expected = [[first, 25500], ["2027-01-01", 86400], [last, 24060]];
+  for (const head of ["", "Date\tTime asleep\n", "Date\tSommeil\n"]) {
+    for (const ending of ["\r\n", "\n", "\r"]) {
+      const data = head + table.map(pair => pair.join("\t")).join(ending);
+      assert.deepEqual(parse(data + ending), { nights: expected });
+      assert.deepEqual(parse(data), { nights: expected });
+      assert.deepEqual(parse(data, new Map([[first, 25500]])), { nights: expected.slice(1) });
+    }
+  }
+  assert.deepEqual(parse("day\tsleep_minutes\n" + last + "\t401\n"), { nights: [[last, 24060]] });
+  assert.deepEqual(parse("2027/1/4\t0:01"), { nights: [[last, 60]] });
+  assert.deepEqual(parse("04/01/27\t06:41\n22/12/2026\t7:05"), { error: "order" });
+  assert.deepEqual(parse("04/01/27\t06:41\n22/12/2026\t7:05", new Map(), "dmy"),
+    { nights: [expected[0], expected[2]] });
+  assert.deepEqual(parse("01/04/27\t06:41\n12/22/2026\t7:05", new Map(), "mdy"),
+    { nights: [expected[0], expected[2]] });
+});
+
+test("a paste never guesses a duration column, date order or the position of a missing night", () => {
+  const periods = QuickNights.weeks("2027-01-04");
+  const existing = new Map([["2026-12-25", 21600]]);
+  const parse = (raw, order) => QuickNights.paste(raw, periods, existing, order);
+  const day = "2027-01-01", line = day + "\t6:41";
+  for (const value of ["401", "7.05", "7,5", "0:00", "24:01", "25:00", "12:60", "6:41:01", "7:00:30",
+    "6:41:00 PM", "=-1", "6:41\t8:00", "7\n", "7 h", "7 05", "7:00:0", "-1:05", "425 min"]) {
+    assert.equal(parse(day + "\t" + value).line, 1, value);
+  }
+  for (const [bad, error] of [
+    ["2026-12-21\t8:00", "date"], ["2027-01-05\t8:00", "date"], ["2026-12-32\t8:00", "date"],
+    ["1 Jan\t8:00", "date"], ["46480\t8:00", "date"], ["\t7:00", "date"],
+    ["2026-12-25\t8:00", "conflict"], [line, "duplicate"], [day + "\t", "duplicate"],
+    ["2027-01-02\t7:60", "duration"], ["2027-01-02\t7:00\t6:22", "columns"], ["7:15", "columns"],
+  ]) {
+    assert.deepEqual(parse(line + "\n" + bad), { error, line: 2 }, bad);
+  }
+  assert.deepEqual([...existing], [["2026-12-25", 21600]]);
+  assert.equal(parse("3:15\n4:25").error, "columns");
+  assert.equal(parse("day\tsleep_minutes\n" + day + "\t401,5").error, "duration");
+  assert.equal(parse("day\tsleep_minutes\n" + day + "\t6:41").error, "duration");
+  assert.equal(parse("Date\tDeep sleep\n" + line).error, "date");
+  assert.equal(parse("2026-12-25\t6:00").error, "empty");
+  assert.equal(parse("2026-12-25\t").error, "empty");
+  assert.equal(parse("04/01/27\t7:05", "mdy").error, "date");
+  assert.equal(parse("12/22/26\t7:05\n31/12/26\t7:00", "mdy").line, 2);
+  assert.equal(parse("12/22/26\t7:05\n31/12/26\t7:00", "dmy").line, 1);
+  assert.equal(parse((line + "\n").repeat(15)).error, "limit");
+  assert.equal(parse("x".repeat(4096)).error, "limit");
+});

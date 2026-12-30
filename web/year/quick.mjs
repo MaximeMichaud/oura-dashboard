@@ -3,7 +3,8 @@ export const QuickNights = (() => {
   const iso = (stamp) => new Date(stamp).toISOString().slice(0, 10);
   const pad = (n) => String(n).padStart(2, "0");
 
-  const clock = (value) => value?.trim().match(/^(\d{1,2})\s*[:h]\s*(\d{1,2})(?:\s*m(?:in)?)?$/i);
+  const clock = (value) => value?.trim().match(/^(\d{1,2}):(\d{2}):00$/)
+    || value?.trim().match(/^(\d{1,2})\s*[:h]\s*(\d{1,2})(?:\s*m(?:in)?)?$/i);
 
   function duration(h, m) {
     h = h.trim();
@@ -18,6 +19,47 @@ export const QuickNights = (() => {
   function weeks(end) {
     const last = Date.parse(end);
     return [13, 6].map((offset) => Array.from({ length: 7 }, (_, i) => iso(last - (offset - i) * 86400000)));
+  }
+
+  // Only match dates in the two displayed weeks. A slash date with a
+  // trailing year needs one explicit order for the entire selection.
+  function paste(text, periods, readings, order) {
+    if (text.length > 2048) return { error: "limit" };
+    const rows = text.replace(/(?:\r\n?|\n)$/, "").split(/\r\n?|\n/);
+    const minutes = rows[0] === "day\tsleep_minutes";
+    const header = minutes || /^Date\t(?:Time asleep|Sommeil)$/.test(rows[0]) ? 1 : 0;
+    if (rows.length - header > 14) return { error: "limit" };
+    const dates = periods.flat();
+    const nights = [];
+    const seen = new Set();
+    for (let i = header; i < rows.length; i++) {
+      const line = i + 1;
+      const cells = rows[i].split("\t");
+      if (cells.length !== 2) return { error: "columns", line };
+      const [date, value] = cells.map(cell => cell.trim());
+      const isoDay = date.match(/^(\d{4})([-/])(\d{1,2})\2(\d{1,2})$/);
+      const local = date.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+      if (!isoDay && !local) return { error: "date", line };
+      if (local && order !== "dmy" && order !== "mdy") return { error: "order" };
+      const year = isoDay ? isoDay[1] : local[3];
+      const month = isoDay ? isoDay[3] : local[order === "dmy" ? 2 : 1];
+      const number = isoDay ? isoDay[4] : local[order === "dmy" ? 1 : 2];
+      const suffix = year + "-" + pad(month) + "-" + pad(number);
+      const day = dates.find(day => day.endsWith(suffix));
+      if (!day) return { error: "date", line };
+      if (seen.has(day)) return { error: "duplicate", line };
+      seen.add(day);
+      if (!value) continue;
+      const match = clock(value);
+      const sleep = minutes
+        ? (/^\d{1,4}$/.test(value) ? Number(value) * 60 : null)
+        : match && duration(match[1], match[2]);
+      if (!Number.isFinite(sleep) || !sleep || sleep > 86400) return { error: "duration", line };
+      if (!readings.has(day)) nights.push([day, sleep]);
+      else if (readings.get(day) !== sleep) return { error: "conflict", line };
+    }
+    if (!nights.length) return { error: "empty" };
+    return { nights: nights.sort(([a], [b]) => a.localeCompare(b)) };
   }
 
   function compare(periods, readings, median) {
@@ -150,6 +192,98 @@ export const QuickNights = (() => {
       return true;
     }
 
+    function setReading(day, value) {
+      if (Number.isFinite(value)) readings.set(day, value);
+      else readings.delete(day);
+      if (value === (original?.days.get(day)?.sleep ?? null)) edits.delete(day);
+      else edits.add(day);
+    }
+
+    function pasteError({ error, line }) {
+      const messages = {
+        limit: t("Copy at most 14 rows of dates and durations.", "Copiez au plus 14 lignes de dates et de durées."),
+        date: t("Paste one duration or use a wake date in these two weeks (YYYY-MM-DD).",
+          "Collez une seule durée ou indiquez une date de réveil de ces deux semaines (AAAA-MM-JJ)."),
+        columns: t("Paste one duration or two columns together, wake date and time asleep.",
+          "Collez une seule durée ou deux colonnes ensemble, date du réveil et durée du sommeil."),
+        duplicate: t("This wake date appears twice.", "Cette date de réveil apparaît deux fois."),
+        conflict: t("A different duration is already entered for this date.",
+          "Une autre durée est déjà saisie à cette date."),
+        duration: t("Use whole minutes from 0:01 to 24:00. Check the seconds and the units.",
+          "Utilisez des minutes entières de 0 h 01 à 24 h. Vérifiez les secondes et les unités."),
+        empty: t("No new nights in these cells.", "Ces cases ne contiennent aucune nouvelle nuit."),
+      };
+      return t("No change. ", "Aucun changement. ")
+        + (line ? t("Row ", "Ligne ") + line + " · " : "") + messages[error];
+    }
+
+    const review = el("quick-review");
+    const order = el("review-order");
+    const list = el("review-list");
+    const add = el("review-add");
+    let preview, choices;
+
+    function showPreview(result) {
+      preview = result?.nights;
+      add.disabled = !preview;
+      list.replaceChildren();
+      put("review-status", !result ? "" : preview
+        ? t("New nights · ", "Nuits à ajouter · ") + preview.length : pasteError(result));
+      for (const [day, sleep] of preview || []) {
+        const item = node("li", "");
+        item.append(node("span", weekday.format(new Date(day)) + " " + format().date(day, true)), node("b", time(sleep)));
+        list.append(item);
+      }
+    }
+    function clearPreview() {
+      choices = null;
+      for (const radio of order.elements) radio.checked = false;
+      showPreview(null);
+    }
+    review.onclose = () => { if (!review.open) clearPreview(); };
+    review.oncancel = event => {
+      event.preventDefault();
+      review.close();
+    };
+    el("review-cancel").onclick = () => review.close();
+    order.onchange = event => showPreview(choices?.[event.target.value]);
+    window.addEventListener("pagehide", event => {
+      if (event.persisted && review.open) {
+        review.close();
+        clearPreview();
+      }
+    });
+
+    function reviewPaste(raw, row) {
+      if (review.open || el("quick-values").disabled || !ready()) return;
+      const result = paste(raw, periods, readings);
+      if (result.error && result.error !== "order") {
+        row.append(el("quick-error"));
+        warn(pasteError(result));
+        row.scrollIntoView({ block: "center" });
+        return;
+      }
+      warn();
+      // Keep only the checked dates and lengths, never the clipboard text.
+      clearPreview();
+      order.hidden = !result.error;
+      if (result.error === "order") {
+        choices = { dmy: paste(raw, periods, readings, "dmy"), mdy: paste(raw, periods, readings, "mdy") };
+      } else showPreview(result);
+      review.showModal();
+      review.scrollTop = 0;
+    }
+    add.onclick = () => {
+      if (!review.open || !preview) return;
+      const nights = preview;
+      review.close();
+      clearPreview();
+      for (const [day, sleep] of nights) setReading(day, sleep);
+      setEditing(edits.size > 0);
+      paint(nights.some(([day]) => periods[selected].includes(day)) ? selected : 1 - selected);
+      tabs[selected].focus();
+    };
+
     function paint(index) {
       selected = index;
       warn();
@@ -193,24 +327,19 @@ export const QuickNights = (() => {
           }
           if (row.contains(el("quick-error"))) warn();
           const value = duration(h.value, m.value);
-          if (Number.isFinite(value)) readings.set(day, value);
-          else readings.delete(day);
-          if (value === (original?.days.get(day)?.sleep ?? null)) edits.delete(day);
-          else edits.add(day);
+          setReading(day, value);
           setEditing(edits.size > 0);
           update();
         };
         row.onpaste = (event) => {
-          const raw = event.clipboardData?.getData("text");
+          const raw = event.clipboardData?.getData("text/plain");
           if (!raw) return;
           // Accept one cell with its line ending. Never join adjacent cells
           // into a time or move readings between dates on the descending list.
           const value = raw.replace(/(?:\r\n?|\n)$/, "");
           if (/[\t\r\n]/.test(value)) {
             event.preventDefault();
-            row.append(el("quick-error"));
-            warn(t("No change. Paste one duration at a time, such as 7:05.",
-              "Aucun changement. Collez une seule durée à la fois, par exemple 7 h 05."));
+            reviewPaste(raw, row);
             return;
           }
           const match = clock(value);
@@ -355,6 +484,8 @@ export const QuickNights = (() => {
     };
 
     function empty() {
+      if (review.open) review.close();
+      clearPreview();
       setEditing(false);
       original = lastKnown = reportEnd = null;
       forgetRetry();
@@ -413,5 +544,5 @@ export const QuickNights = (() => {
     };
   }
 
-  return { duration, weeks, compare, difference, time, report, otherWindow, setup };
+  return { duration, weeks, paste, compare, difference, time, report, otherWindow, setup };
 })();

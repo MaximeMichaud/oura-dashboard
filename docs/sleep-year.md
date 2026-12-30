@@ -119,11 +119,24 @@ while you wait for the ZIP.
 1. To change the last wake-up date, edit **Through** and select **Show these weeks**.
    Each button covers seven days. **Cancel** keeps the dates you were viewing.
 2. Pick a week. Enter hours and minutes for each morning you have a reading for.
-   For exactly seven hours, enter `7` and `00`. Paste one duration at a time, such as `7:05`.
+   For exactly seven hours, enter `7` and `00`. You can also paste a duration such as `7:05`.
    Leave both boxes blank for a missing night. Use time asleep, excluding time awake in bed.
 3. Select **View my report** to keep your edits in this tab. You can start with one night.
    With at least five entries in each week, **Two weeks** compares the medians, even if
    one week starts in December and ends in January.
+
+**Already using a spreadsheet?** Copy two adjacent columns for up to 14 rows in the weeks
+shown. Put the wake date first (`2026-12-30`) and time asleep second (`7:05`, `7:05:00` or
+`7 h 05`). Paste into any hours or minutes box. The date on each row decides where it
+goes. A date with an empty duration leaves that night alone. Use whole minutes only.
+For numeric minutes such as `425`, include the two column names `day` and `sleep_minutes`
+in the selection.
+
+For dates such as `03/04/27`, choose day first or month first for the whole list. The
+year must match one of the two weeks. Check the weekdays and durations in the preview,
+especially if the sheet hides rows or seconds. Only new nights appear. Select **Add
+these nights** to confirm or **Cancel** to leave every box unchanged. A duplicate date,
+an invalid row or a different duration already entered for a date stops the entire paste.
 
 Use **Edit my nights** to add or correct a reading. Changing the dates keeps earlier
 entries. **Outside these two weeks** takes you back through the older nights and then

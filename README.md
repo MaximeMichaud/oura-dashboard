@@ -25,7 +25,8 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
   [Oura tags by month](https://maximemichaud.github.io/oura-dashboard/#tag-dates)
   or [heart rate readings](https://maximemichaud.github.io/oura-dashboard/#heart-rate-csv) in your ZIP (both in beta).
 * **While you wait for your ZIP**, use the sleep durations shown in your app, if available.
-  Choose **Compare with my goal** after one night or enter five nights in each week to compare two weeks.
+  [Paste wake dates and sleep durations from a spreadsheet](docs/sleep-year.md#enter-nights-without-a-file)
+  or type them in. Check your goal after one night or compare two weeks with five nights in each.
 * **For one session**, [start Streamlit](#connect-for-one-session) with Docker.
   Choose local CSVs or connect to Oura with OAuth.
 * **For automatic sync**, [set up Streamlit, Grafana and PostgreSQL](#keep-your-history-on-your-server).

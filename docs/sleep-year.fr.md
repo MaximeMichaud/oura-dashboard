@@ -121,11 +121,25 @@ en attendant le ZIP.
    Chaque bouton couvre sept jours. **Annuler** garde les dates affichées.
 2. Choisissez une semaine. Pour chaque matin mesuré, indiquez les heures et les minutes
    de sommeil, sans le temps passé au lit à l’état éveillé. Pour sept heures pile, saisissez
-   `7` et `00`. Collez une seule durée à la fois, par exemple `7 h 05`. Si la durée est inconnue,
+   `7` et `00`. Vous pouvez aussi coller une durée comme `7 h 05`. Si la durée est inconnue,
    laissez les deux cases vides.
 3. Choisissez **Voir mon bilan** pour garder vos saisies dans cet onglet. Une nuit suffit.
    Dès cinq nuits par semaine, **Deux semaines** compare les médianes, même si une semaine
    commence en décembre et se termine en janvier.
+
+**Vous utilisez un tableur ?** Copiez deux colonnes voisines, sur 14 lignes au plus dans les
+semaines affichées. Mettez la date du réveil en premier (`2026-12-30`), puis la durée du
+sommeil (`7:05`, `7:05:00` ou `7 h 05`). Collez dans une case d’heures ou de minutes.
+La date de chaque ligne détermine sa place. Une durée vide laisse la nuit intacte.
+Utilisez des minutes entières. Pour des nombres de minutes comme `425`, copiez aussi
+les deux en-têtes `day` et `sleep_minutes`.
+
+Pour des dates comme `03/04/27`, indiquez si le jour ou le mois vient en premier pour
+toute la liste. L’année doit correspondre aux semaines affichées. Vérifiez les jours de
+la semaine et les durées dans l’aperçu, surtout si le tableur masque des lignes ou des
+secondes. Seules les nouvelles nuits apparaissent. Choisissez **Ajouter ces nuits** pour
+confirmer ou **Annuler** pour garder la saisie intacte. Une date en double, une ligne
+invalide ou une durée différente déjà saisie à la même date bloque tout le collage.
 
 Choisissez **Modifier mes nuits** pour ajouter ou corriger une durée. Changer les dates conserve
 les autres nuits. **Hors de ces deux semaines** permet de remonter vers les nuits plus anciennes,

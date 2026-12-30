@@ -439,6 +439,54 @@ footer svg {
   padding: 20px clamp(14px, 4vw, 25px);
   font-variant-numeric: tabular-nums;
 }
+#quick-review {
+  width: 490px;
+  padding: 20px clamp(14px, 4vw, 25px);
+}
+#review-title {
+  font-size: 1.3rem;
+  margin-right: 42px;
+  padding-right: 0;
+}
+#review-order {
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+#review-order label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-block: 4px;
+}
+#review-order input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--mint);
+}
+#review-status {
+  color: var(--ink);
+  font-weight: 600;
+}
+#review-list {
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+#review-list li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+#review-list b {
+  color: var(--mint);
+}
 #quick-title {
   margin-right: 45px;
   padding-right: 0;

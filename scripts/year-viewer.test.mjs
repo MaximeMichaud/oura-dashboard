@@ -665,6 +665,81 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("pasting two weeks previews wake dates and never replaces an entry", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(5000);
+      try {
+        await tab.setViewportSize({ width: 320, height: 568 });
+        await tab.clock.setFixedTime(new Date("2027-01-07T12:00:00Z"));
+        await tab.goto(viewer.href + "?lang=fr#enter-nights");
+        const fields = tab.locator("#quick-rows input");
+        const review = tab.locator("#quick-review");
+        const contents = () => fields.evaluateAll(boxes => boxes.map(box => box.value));
+        const paste = async (text) => {
+          await fields.first().focus();
+          const accepted = await fields.first().evaluate((field, raw) => {
+            const event = new Event("paste", { bubbles: true, cancelable: true });
+            Object.defineProperty(event, "clipboardData", { value: {
+              getData: type => type === "text/plain" ? raw : "private note",
+            } });
+            return !field.dispatchEvent(event);
+          }, text);
+          assert.ok(accepted);
+        };
+        await paste("07/01/27\t7:31\r\n");
+        assert.ok(await review.isVisible());
+        assert.ok(await tab.isDisabled("#review-add"));
+        await tab.check('#review-order [value="mdy"]');
+        assert.match(await tab.innerText("#review-status"), /Ligne 1/);
+        assert.ok(await tab.isDisabled("#review-add"));
+        await tab.check('#review-order [value="dmy"]');
+        assert.match(await tab.innerText("#review-list"), /jeudi.*7 h 31/s);
+        await tab.keyboard.press("Escape");
+        assert.ok(await review.isHidden());
+        assert.ok(await tab.isVisible("#quick-dialog"));
+        assert.deepEqual(await contents(), Array(14).fill(""));
+        await paste("7:31:00\n");
+        const before = await contents();
+        assert.deepEqual(before.slice(0, 2), ["7", "31"]);
+        await paste("2027-01-01\t7:31\n2027-01-07\t6:40");
+        assert.match(await tab.innerText("#quick-error"), /Ligne 2/);
+        assert.deepEqual(await contents(), before);
+        const dates = Array.from({ length: 14 }, (_, i) =>
+          new Date(Date.UTC(2026, 11, 25 + i)).toISOString().slice(0, 10));
+        const text = "Date\tSommeil\n" + dates.map((day, i) =>
+          day + "\t" + (i < 7 ? "6:55:00" : "7:31:00")).reverse().join("\n") + "\n";
+        await paste(text);
+        assert.equal(await tab.locator("#review-list li").count(), 13);
+        await tab.click("#review-cancel");
+        assert.deepEqual(await contents(), before);
+        await paste(text);
+        await tab.click("#review-add");
+        assert.match(await tab.innerText("#quick-change"), /36 min de plus/);
+        assert.deepEqual(await contents(), Array(7).fill(["7", "31"]).flat());
+        await tab.click("#quick-earlier");
+        assert.deepEqual(await contents(), Array(7).fill(["6", "55"]).flat());
+        await tab.click("#quick-view");
+        assert.match(await tab.innerText("#change"), /36 min de plus/);
+        assert.equal(await tab.textContent("#review-list"), "");
+        assert.ok(await tab.isVisible("#manual-unsaved"));
+        await tab.click("#quick-save");
+        const saved = await getDownload(tab, "#save-report", root);
+        const data = saved.bytes.toString();
+        const decoded = Buffer.from(data.match(privateTemplate)[1], "base64").toString();
+        assert.doesNotMatch(decoded, /private note|07\/01\/27/);
+        assert.equal(JSON.parse(decoded).nights.length, 14);
+        await tab.goto(pathToFileURL(saved.path).href);
+        await tab.waitForSelector("#results");
+        assert.match(await tab.innerText("#change"), /36 min de plus/);
+        await tab.click("#quick-edit");
+        await paste("2027-01-04\t7:31");
+        assert.match(await tab.innerText("#quick-error"), /aucune nouvelle nuit/);
+        assert.deepEqual(await contents(), Array(7).fill(["7", "31"]).flat());
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("typing a date cannot move the cursor into a duration or silently accept a future day", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(4000);

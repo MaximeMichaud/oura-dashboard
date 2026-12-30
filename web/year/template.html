@@ -832,6 +832,7 @@
  </div>
  <p id="quick-change" role="status"></p>
  <h3 id="quick-prompt" data-fr="Durées de la semaine choisie">Time asleep in the selected week</h3>
+ <p class="hint" data-fr="Tableur ? Collez deux colonnes dans une case pour les vérifier. Date du réveil (AAAA-MM-JJ), puis durée du sommeil (7:05).">Using a spreadsheet? Paste two columns into any box to review them. Wake date (YYYY-MM-DD), then time asleep (7:05).</p>
  <div id="quick-rows"></div>
  <p id="quick-error" role="alert" hidden></p>
  <button id="quick-retry-date" class="learn" hidden></button>
@@ -845,6 +846,22 @@
   <span id="quick-count" role="status"></span>
  </div>
  </fieldset>
+</dialog>
+<dialog id="quick-review" aria-labelledby="review-title">
+ <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <h2 id="review-title" tabindex="-1" autofocus data-fr="Vérifiez les réveils">Check the wake dates</h2>
+ <p data-fr="Vérifiez la date de réveil et la durée du sommeil de chaque ligne. Le tableur peut copier des lignes masquées.">Check each wake date and time asleep. Your spreadsheet may include hidden rows.</p>
+ <fieldset id="review-order" hidden>
+  <legend data-fr="Ordre des dates pour toute la liste">Date order for the whole list</legend>
+  <label><input type="radio" name="review-format" value="dmy" autocomplete="off"><span data-fr="Jour / mois / année">Day / month / year</span></label>
+  <label><input type="radio" name="review-format" value="mdy" autocomplete="off"><span data-fr="Mois / jour / année">Month / day / year</span></label>
+ </fieldset>
+ <p id="review-status" role="status"></p>
+ <ul id="review-list"></ul>
+ <div class="quick-actions">
+  <button class="primary" id="review-add" disabled data-fr="Ajouter ces nuits">Add these nights</button>
+  <button class="learn" id="review-cancel" data-fr="Annuler">Cancel</button>
+ </div>
 </dialog>
 <dialog id="help-dialog" aria-labelledby="help-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
