@@ -15,8 +15,8 @@ et le nombre de nuits sous chaque médiane. Il faut cinq dates communes pour aff
 vous voyez les années sans écart chiffré. La recherche par VFC ou heure du coucher trouve l’outil.
 Sélectionnez la mesure dans le bilan.
 
-Ouvrez [**Outils**](https://maximemichaud.github.io/oura-dashboard/?lang=fr#find-tool) et posez une question comme `combien de pas cette année`
-ou `combien de siestes`. Vous pouvez aussi saisir `Garmin`, `VFC`, `Apple Excel`,
+Ouvrez [**Outils**](https://maximemichaud.github.io/oura-dashboard/?lang=fr#find-tool) et posez une question comme `combien de pas cette année`,
+`ma nuit la plus longue` ou `combien de siestes`. Vous pouvez aussi saisir `Garmin`, `VFC`, `Apple Excel`,
 `tags`, `hors ligne`, `Docker` ou un nom de fichier comme `dailyactivity.csv`.
 Vous pouvez garder les deux dates du nom, par exemple `dailyreadiness_2026-01-01_2026-12-31.csv`.
 Si vous incluez le nom dans une question, choisissez l’outil parmi les suggestions.
@@ -878,6 +878,14 @@ l’outil vide. **Copier le lien de l’outil vide** permet aussi d’envoyer le
 [Combien d’heures ai-je dormi cette année ?](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-totals)
 Ouvrez votre export, un bilan HTML privé ou vos propres saisies. Si le bilan est déjà ouvert,
 dépliez **Détail par mois** sous le graphique. Pour changer d’année, utilisez **Année du bilan**.
+
+Sous les mois, retrouvez la dernière nuit mesurée, la plus longue et la plus courte
+**de cette année**. Sur petit écran, le lien avant le tableau y mène directement.
+Vérifiez les dates. Votre fichier peut s’arrêter bien avant la nuit dernière et un
+enregistrement incomplet peut sembler très court. En cas d’égalité à la seconde près,
+le lecteur indique le nombre de nuits ex æquo et la date la plus récente. Choisissez
+une date pour retrouver la nuit sur le cercle. Le CSV mensuel et la carte annuelle
+n’affichent aucune date de nuit individuelle.
 
 Choisissez **Moyennes mensuelles** pour lire tous les mois, du plus récent au plus ancien.
 La mention 2/31 signifie que la moyenne porte sur deux nuits sur les 31 jours du mois,

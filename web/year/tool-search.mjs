@@ -389,6 +389,19 @@ export const ToolSearch = (() => {
   }
 
   // Explain the measurement we can plot. The raw pulse CSV is a separate tool.
+  const nightTerms = new Set(words(
+    "date sleep asleep slept night nights s time hours long latest last most least recent longest shortest recorded duration total year " +
+    "nuit nuits sommeil dors dormir dormi heures durée temps dernière plus moins longtemps longue longues courte courtes petite enregistrée mesurée récente année quand"
+  ));
+  function recordedNight(text) {
+    // In French, "montre" is also the watch someone wants to compare.
+    const rest = words(text.replace(/^montre moi /, ""));
+    if (rest.some(word => !filler.has(word) && !nightTerms.has(word))) return false;
+    if (/\b(?:last year|l an dernier|annee derniere)\b/.test(text)) return false;
+    return /\b(?:(?:last|latest|most recent) (?:recorded )?(?:night|sleep|time asleep)|(?:longest|shortest)(?: recorded)? (?:sleep|nights?)|sleep the (?:least|most)|the (?:least|most) sleep)\b/.test(text) ||
+      /\b(?:derniere nuit|nuit (?:derniere|la plus recente)|dormi cette nuit|plus (?:courtes?|longues?|petite) nuits?|nuits? (?:la|les) plus (?:courtes?|longues?)|dormi le (?:plus|moins)|le (?:plus|moins) dormi)\b/.test(text);
+  }
+
   function minimumTrend(text) {
     const measure = /\b(?:(?:lowest|resting) (?:heart rate|hr|pulse)|rhr|pouls (?:minimum|au repos)|frequence cardiaque (?:minimale|au repos))\b/;
     const period = /\b(?:trends?|graphs?|charts?|plot|history|over time|tendances?|courbes?|graphiques?|evolution|historique|sur la duree)\b/;
@@ -494,11 +507,12 @@ export const ToolSearch = (() => {
       /\b(?:tag|tagged|etiquette)\b/.test(text);
     const trained = !activity && !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && afterWorkout(text, tokens);
     const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
+    const picks = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && recordedNight(text);
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || minimum || dated || weekday) hint = true;
+    if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || minimum || picks || dated || weekday) hint = true;
     let ranked = omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
-      : mean ? rank("partial", "totals") : years ? rank("partial", "years")
+      : mean || picks ? rank("partial", "totals") : years ? rank("partial", "years")
       : minimum ? rank("partial", "trends")
       : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv || tagDays ? rank("partial", "tags")
       : weekday ? rank("partial", "weekday") : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
@@ -543,7 +557,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, minimum, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, picks, minimum, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

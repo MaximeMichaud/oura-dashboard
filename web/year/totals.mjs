@@ -124,7 +124,57 @@ export const SleepTotals = (() => {
     dialog.scrollTop = el("months-scroll").scrollTop = 0;
   }
 
-  function render(model, year, fmt, { el, put, node, selectYear, download }) {
+  function highlights(nights) {
+    const sorted = [...nights].sort((a, b) => a.day < b.day ? 1 : a.day > b.day ? -1 : 0);
+    const { day, sleep } = sorted[0];
+    const times = sorted.map(r => r.sleep);
+    const longest = Math.max(...times), shortest = Math.min(...times);
+    const latest = { day, sleep, recent: true, kind: "", count: 1 };
+    if (shortest === longest && times.length > 1) {
+      return [{ ...latest, kind: "same", count: times.length }];
+    }
+    const result = [latest];
+    if (times.length > 1) {
+      for (const [kind, seconds] of [["long", longest], ["short", shortest]]) {
+        const matches = sorted.filter(r => r.sleep === seconds);
+        const hit = { day: matches[0].day, sleep: seconds, recent: sleep === seconds, kind, count: matches.length };
+        if (hit.recent) result[0] = hit;
+        else result.push(hit);
+      }
+    }
+    return result;
+  }
+
+  const highlightsLabel = t => t("Latest, longest and shortest nights", "Dernière nuit, plus longue et plus courte");
+
+  function showHighlights(model, year, fmt, { el, node, seeNight }) {
+    const { t } = fmt;
+    const names = {
+      long: t("Longest", "La plus longue"),
+      short: t("Shortest", "La plus courte"),
+      same: t("All nights equal", "Durées identiques"),
+    };
+    el("night-picks-title").textContent = t("Nights in ", "Nuits de ") + year;
+    el("totals-picks").textContent = model.byYear.get(year).length === 1
+      ? t("Check the recorded night", "Vérifier la nuit mesurée")
+      : highlightsLabel(t);
+    el("night-picks").replaceChildren(...highlights(model.byYear.get(year)).map(hit => {
+      const button = node("button", "");
+      const label = [hit.recent && t("Latest recorded night", "Dernière nuit mesurée"), names[hit.kind]].filter(Boolean);
+      button.append(node("span", label.join(" · ")), node("strong", clock(hit.sleep)),
+        node("span", fmt.date(hit.day, true)));
+      if (hit.count > 1) button.append(node("small", fmt.nights(hit.count) +
+        t(" tied · latest shown", " ex æquo · date la plus récente")));
+      const end = model.otherEndDates?.get(hit.day);
+      if (end) button.append(node("small", fmt.endDate(end)));
+      button.onclick = () => seeNight(hit.day);
+      return button;
+    }));
+  }
+
+  function render(model, year, fmt, helpers) {
+    const { el, put, node, selectYear, download } = helpers;
+    showHighlights(model, year, fmt, helpers);
     const totals = summarize(model, year);
     const picker = el("totals-year");
     picker.replaceChildren(...model.years.map((y) => new Option(String(y), String(y))));
@@ -163,5 +213,5 @@ export const SleepTotals = (() => {
       (model.demo ? "oura-demo-" : "oura-") + "sleep-months-" + year + ".csv",
     );
   }
-  return { clock, duration, readings, summarize, selection, csv, render, history, showHistory, clearHistory };
+  return { clock, duration, readings, summarize, selection, csv, highlights, highlightsLabel, render, history, showHistory, clearHistory };
 })();

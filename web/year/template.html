@@ -105,7 +105,7 @@
     </div>
     <div id="start-totals" hidden>
      <h1><span data-fr="Mon année">My year</span><br><em data-fr="en heures.">in hours.</em></h1>
-     <p class="lead" data-fr="Combien d’heures avez-vous dormi cette année ? Retrouvez le total et la moyenne par nuit, mois par mois. Seules les nuits mesurées comptent.">How many hours did you sleep this year? See your total and average per night, month by month. Only recorded nights count.</p>
+     <p class="lead" data-fr="Combien d’heures avez-vous dormi cette année ? Retrouvez le total et la moyenne par mois, puis la nuit la plus longue et la plus courte.">How many hours did you sleep this year? See monthly totals and averages, then find your longest and shortest nights.</p>
      <a href="#welcome" data-fr="Voir d’abord mon année de sommeil">Show my sleep year first</a>
     </div>
     <div id="start-calendar" hidden>
@@ -405,6 +405,7 @@
      </div>
      <p class="hint" data-fr="La carte indique seulement l’année, le nombre de nuits, le total et la moyenne. Vérifiez l’aperçu avant de la partager.">The card shows only the year, night count, total and average. Check the preview before sharing.</p>
      <button class="learn" id="totals-combined" hidden aria-haspopup="dialog" aria-controls="days-dialog" data-fr="Carte avec sommeil, pas et triples couronnes">Card with sleep, steps and triple crowns</button>
+     <button id="totals-picks" class="learn" aria-controls="night-picks"></button>
     </div>
     <div class="totals-months">
      <table>
@@ -418,6 +419,11 @@
       <tbody id="totals-rows"></tbody>
      </table>
      <p class="hint" data-fr="Durées en h:mm:ss. La barre situe la moyenne sur 24 h. Un tiret indique un mois sans mesure.">Times are in h:mm:ss. Bars show the average out of 24 hours. A dash means the month has no recorded sleep.</p>
+    </div>
+    <div class="night-highlights">
+     <h3 id="night-picks-title"></h3>
+     <div id="night-picks" role="group" aria-labelledby="night-picks-title"></div>
+     <p class="hint" data-fr="Sommeil en h:mm:ss. Une nuit incomplète peut sembler très courte. Choisissez une date pour la voir sur le cercle, à la minute près.">Time asleep in h:mm:ss. A partial recording can look very short. Choose a date to see it on the circle, rounded to the minute.</p>
     </div>
    </div>
   </details>

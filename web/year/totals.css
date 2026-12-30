@@ -47,6 +47,31 @@
 #totals .actions { justify-content: flex-start; flex-wrap: wrap; }
 #totals .actions button { height: auto; min-height: 44px; max-width: 100%; white-space: normal; }
 .totals-months { container-type: inline-size; }
+#totals-picks { display: none; }
+.night-highlights { grid-column: 1 / -1; }
+#night-picks-title { margin: 8px 0 12px; font-size: 1.05rem; }
+#night-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 10px;
+}
+#night-picks button {
+  display: grid;
+  align-content: start;
+  text-align: left;
+  color: var(--sub);
+  background: var(--bg);
+  border: 1px solid #598191;
+  border-radius: 12px;
+  gap: 4px;
+  padding: 14px;
+  line-height: 1.4;
+  white-space: normal;
+  height: auto;
+}
+#night-picks strong { color: var(--ink); font-size: 1.25rem; }
+#night-picks button > span:nth-child(3) { color: var(--mint); text-decoration: underline; text-underline-offset: 3px; }
+#night-picks button:hover { border-color: var(--mint); }
 #totals :is(td, th) {
   position: relative;
   padding: 10px 6px;
@@ -64,6 +89,12 @@
    A larger root font can exhaust the space even on a wide viewport. */
 @container (max-width: calc(42rem + 70px)) {
   .totals-layout { grid-template-columns: minmax(0, 1fr); }
+  #totals-picks {
+    display: flex;
+    min-height: 44px;
+    color: var(--mint);
+    text-align: start;
+  }
 }
 @container (max-width: 23rem) {
   #totals table { font-size: .85rem; }

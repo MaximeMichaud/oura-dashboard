@@ -8,6 +8,57 @@ const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 const results = page => page.locator("#tools-list [data-tool]:visible").evaluateAll(list => list.map(el => el.dataset.tool));
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " finds recorded nights without assuming the export includes last night", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 655 } });
+    page.setDefaultTimeout(7000);
+    await page.goto(viewer.href + "?lang=en#find-tool");
+    const search = page.locator("#tool-filter");
+    const choose = page.locator("#tools-list [data-tool=totals]");
+    const questions = [
+      "How did I sleep last night?", "the shortest night", "When did I sleep the most?",
+      "Montre-moi ma dernière nuit mesurée", "La nuit où j’ai le moins dormi", "Quelle est ma nuit la plus longue ?",
+    ];
+    for (const opened of [false, true]) {
+      for (const q of questions) {
+        await search.fill(q);
+        await search.press("Enter");
+        assert.ok(await search.evaluate(el => document.activeElement === el));
+        assert.deepEqual(await results(page), ["totals"]);
+        assert.match(await page.innerText("#tool-count"), opened ? /vérifiez la date/i : /check the date/i);
+      }
+      for (const q of ["Longest nap", "last night’s heart rate", "Nuit la plus longue de mon chat",
+        "ma dernière nuit avec ma montre", "ma dernière nuit de sommeil profond", "shortest workout", "my last 7 nights"]) {
+        await search.fill(q);
+        assert.notEqual((await results(page))[0], "totals");
+      }
+      await search.fill(questions[0]);
+      await choose.press("Enter");
+      if (opened) break;
+      await page.waitForSelector("#start-totals");
+      assert.equal(new URL(page.url()).hash, "#sleep-totals");
+      await page.click("#language");
+      await page.setInputFiles("#picker", {
+        name: "sleepmodel.csv", mimeType: "text/csv",
+        buffer: Buffer.from("day,type,total_sleep_duration\n2024-02-29,long_sleep,21600\n2024-02-26,long_sleep,30600"),
+      });
+      await page.waitForSelector("#totals[open]");
+      await page.click("#totals summary");
+      await page.locator("#tools").press("Enter");
+    }
+    const hit = page.locator("#night-picks button").first();
+    await hit.waitFor();
+    assert.ok(await hit.evaluate(el => el === document.activeElement));
+    assert.match(await hit.innerText(), /2024/);
+    await hit.press("Enter");
+    assert.equal(await page.inputValue("#date"), "2024-02-29");
+    // A subsequent visit without this search opens the usual panel.
+    await page.locator("#tools").press("Enter");
+    await choose.press("Enter");
+    assert.ok(await page.locator("#totals summary").evaluate(el => el === document.activeElement));
+  });
+
   test(engine + " compares weekdays on the annual report, including after an import notice", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

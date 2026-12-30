@@ -668,6 +668,17 @@ function linkEndDates(payload) {
   }
   return links;
 }
+function seeNight(day) {
+  const index = data.days.findIndex(d => d.day === day);
+  if (index < 0) return;
+  if (data.key !== "sleep") {
+    data = OuraYear.describe(model, data.year, "sleep");
+    render();
+  }
+  selectDay(index);
+  el("date").focus({ preventScroll: true });
+  el("date").scrollIntoView({ block: "center" });
+}
 function showMainSleeps(day) {
   const links = el("sleep-links");
   links.replaceChildren();
@@ -1023,7 +1034,7 @@ function render({ focusMetric = false, savedRelation = null, keepDate = false } 
   renderInsights();
   DailyReadings.render(model, data.year, { el, node, t, put });
   renderTable();
-  SleepTotals.render(model, year, fmt, { el, put, node, selectYear, download });
+  SleepTotals.render(model, year, fmt, { el, put, node, selectYear, download, seeNight });
   el("totals-combined").hidden = !!(model.manual || model.apple || model.demo);
   calendarView.update(model, data, fmt);
   el("calendar-jump").hidden = startMode !== "calendar";
@@ -1140,6 +1151,12 @@ action("trend-jump", () => openPanel("trends"));
 action("weekday-jump", () => openPanel("week-profile"));
 action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
+function jumpToNights() {
+  el("totals").open = true;
+  el("night-picks").firstElementChild.focus({ preventScroll: true });
+  el("night-picks-title").scrollIntoView({ block: "start" });
+}
+action("totals-picks", jumpToNights);
 action("totals-history", () => SleepTotals.showHistory(model, fmt, { el, node, download }));
 action("timing-jump", () => openPanel("timing"));
 action("calendar-jump", () => openPanel("calendar"));
@@ -1303,6 +1320,9 @@ function clearReport() {
     "totals-sum",
     "totals-mean",
     "totals-rows",
+    "night-picks",
+    "night-picks-title",
+    "totals-picks",
     "center-label",
     "center-value",
     "center-caption",
@@ -2239,11 +2259,20 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, picks, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const totals = list.querySelector("[data-tool=totals]");
+  if (totals && totals.hasAttribute("data-picks") !== picks) {
+    totals.toggleAttribute("data-picks", picks);
+    totals.textContent = picks ? SleepTotals.highlightsLabel(t)
+      : el("link-to").querySelector("[value=totals]").textContent;
+  }
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : omit
     ? t("Suggestion · Mark nights to see your average without them or leave them out of a spreadsheet. Your report stays intact.",
         "Suggestion · Marquez les nuits à écarter de la moyenne ou du tableur. Votre bilan reste intact.")
+    : picks
+    ? t("Suggestion · Check the date below the months. Your data may end before last night.",
+        "Suggestion · Vérifiez la date sous les mois. Vos données peuvent s’arrêter avant la nuit dernière.")
     : minimum
     ? model && !metrics.includes("low")
       ? t("This report has no nightly minimum heart rate. Trends lists the available measures.",
@@ -2418,7 +2447,8 @@ function chooseTool(event) {
         dialog.close();
         if (typeof go === "function") {
           if (destinations.has(key)) previewAddress(key);
-          go();
+          if (model && item.hasAttribute("data-picks")) jumpToNights();
+          else go();
         } else repeatLink(event, go);
       };
       box.append(item);

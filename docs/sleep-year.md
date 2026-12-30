@@ -15,8 +15,8 @@ read it first, then scroll down to the comparison. With fewer than five matching
 you’ll still see the years, without a difference. Searching for HRV or bedtime finds the tool.
 Select the measure on the report itself.
 
-Open [**Tools**](https://maximemichaud.github.io/oura-dashboard/#find-tool) and type a question such as `how many steps this year` or
-`how many naps`. You can also search for `Garmin`, `Apple Excel`, `tags`,
+Open [**Tools**](https://maximemichaud.github.io/oura-dashboard/#find-tool) and type a question such as `how many steps this year`,
+`my longest night` or `how many naps`. You can also search for `Garmin`, `Apple Excel`, `tags`,
 `offline`, `Docker` or a file name such as `dailyactivity.csv`. Keep the dates if present,
 for example `dailyreadiness_2026-01-01_2026-12-31.csv`. If you include the file name
 in a question, choose a tool from the suggestions. The search runs on your device
@@ -817,6 +817,13 @@ Use **Copy link to the empty tool** to send just its public address.
 [How many hours did I sleep this year?](https://maximemichaud.github.io/oura-dashboard/#sleep-totals)
 Open your export, a private HTML report or your own entries. In an open report,
 expand **Monthly totals** below the chart. Pick **Report year** for a different year.
+
+Look below the months for the latest, longest and shortest nights **in that year**.
+On a narrow screen, the link above the table takes you there. Check the dates.
+An older file may end well before last night, and a partial recording can look
+unusually short. Ties use the exact time asleep in seconds. The viewer shows the
+most recent date and the number tied. Pick a date to check it on the chart.
+Individual dates stay off the monthly CSV and the annual card.
 
 Choose **Monthly averages** to read every month across years, most recent first.
 A row with 2/31 means the average uses two nights out of 31 possible dates, even

@@ -14,6 +14,35 @@ const nights = [
   { day: "2024-03-01", sleep: 86400 },
 ];
 
+test("rank recorded nights by seconds within the report year and show the most recent tie", () => {
+  const ties = [
+    ...nights,
+    { day: "2026-01-15", sleep: 21600 },
+    { day: "2026-08-04", sleep: 28803 },
+  ];
+  for (const input of [ties, ties.slice().reverse()]) {
+    const model = OuraYear.collection({ nights: input });
+    const result = year => SleepTotals.highlights(model.byYear.get(year))
+      .map(({ day, sleep, recent, kind, count }) => [day, sleep, recent, kind, count]);
+    assert.deepEqual(result(2026), [
+      ["2026-12-31", 28803, true, "long", 2],
+      ["2026-01-15", 21600, false, "short", 2],
+    ]);
+    assert.deepEqual(result(2024), [
+      ["2024-03-01", 86400, true, "long", 1],
+      ["2024-02-29", 1, false, "short", 1],
+    ]);
+    assert.deepEqual(result(2027), [["2027-01-01", 25200, true, "", 1]]);
+  }
+  const equal = ["2026-01-01", "2026-03-01"].map(day => ({ day, sleep: 19200 }));
+  assert.deepEqual(SleepTotals.highlights(equal), [
+    { day: "2026-03-01", sleep: 19200, recent: true, kind: "same", count: 2 },
+  ]);
+  assert.deepEqual(SleepTotals.highlights([...equal, { day: "2026-04-30", sleep: 19199 },
+    { day: "2026-05-01", sleep: 19201 }, { day: "2026-05-04", sleep: 19200 }])
+    .map(hit => hit.day), ["2026-05-04", "2026-05-01", "2026-04-30"]);
+});
+
 test("sum all recorded time asleep in one year, weight by night and keep empty months blank", () => {
   const model = OuraYear.collection({ nights });
   const totals = SleepTotals.summarize(model, 2026);
@@ -131,8 +160,14 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     };
     await upload(nights);
     assert.equal(await page.inputValue("#totals-year"), "2027");
+    const readings = page.locator("#night-picks button");
+    assert.equal(await readings.count(), 1);
+    assert.match(await readings.first().innerText(), /7:00:00/);
     await page.selectOption("#totals-year", "2026");
     assert.equal(await page.inputValue("#year"), "2026");
+    assert.equal(await readings.count(), 2);
+    assert.match(await readings.first().innerText(), /8:00:03/);
+    assert.match(await readings.last().innerText(), /6:00:00/);
     assert.equal(await page.innerText("#totals-sum"), "20 h 4 s");
     assert.equal(await page.innerText("#totals-mean"), "6 h 40 min 1 s");
     await page.locator("#totals-history").press("Enter");
@@ -186,6 +221,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.innerText("#totals-sum"), "20 h 4 s");
     await page.click("#language");
     assert.match(await page.innerText("#totals"), /janvier/i);
+    await readings.first().press("Enter");
+    assert.equal(await page.inputValue("#date"), "2026-12-31");
+    assert.equal(await page.inputValue("#scope"), "11");
+    assert.match(await page.innerText("#selected"), /Sommeil/);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "date");
+    await readings.last().click();
+    assert.equal(await page.inputValue("#date"), "2026-01-01");
     const [name, bytes] = await download("#totals-csv");
     assert.equal(name, "oura-sleep-months-2026.csv");
     assert.equal(bytes.toString(), SleepTotals.csv(SleepTotals.summarize(OuraYear.collection({ nights }), 2026)));
@@ -223,6 +265,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.setViewportSize({ width: 320, height: 640 });
     await page.click("#clear");
     assert.equal(await page.innerText("#totals-rows"), "");
+    assert.equal(await readings.count(), 0);
     assert.doesNotMatch(await page.textContent("#totals"), /20\s*h|2026|6\s*h 40/);
     await upload([{ day: "2026-07-01", sleep: 20001 }, { day: "2026-07-02", sleep: 20000 },
       { day: "2026-07-08", sleep: 32003 }]);
