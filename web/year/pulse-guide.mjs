@@ -84,10 +84,20 @@ ${sharing}
     'L’outil montre les relevés du fichier. Leur espacement peut varier. <a href="' + help + '4410656562579">Oura explique certaines interruptions</a>. Si le nom du CSV comporte un numéro, ouvrez le ZIP pour retrouver les autres parties. Les fichiers et les colonnes peuvent varier selon l’export.',
    )}</p>
   </details>
+  <details id="monthly"><summary>${t("How can I compare my average heart rate and HRV by month?", "Comment comparer mon pouls moyen et ma VFC par mois ?")}</summary>
+   <p>${t(
+    'Open <a href="' + viewer + '#sleep-trends">Sleep trends</a> with your Oura ZIP or <code>sleepmodel.csv</code>. Choose <b>Average heart rate (file)</b> and <b>HRV</b>, then <b>By month</b>. Each point is the median of that month’s nightly values.',
+    'Ouvrez les <a href="' + viewer + '#sleep-trends">tendances du sommeil</a> avec votre ZIP Oura ou <code>sleepmodel.csv</code>. Choisissez <b>Pouls moyen (fichier)</b> et <b>VFC</b>, puis <b>Par mois</b>. Chaque point indique la médiane des valeurs nocturnes du mois.',
+   )}</p>
+   <p>${t(
+    'Check <b>Use the same nights for both charts</b> to keep only nights with both readings. The nightly average comes from <code>average_heart_rate</code>. It can differ from the app, which averages five-minute blocks.',
+    'Cochez <b>Utiliser les mêmes nuits pour les deux courbes</b> pour garder les nuits où les deux mesures sont présentes. Le pouls moyen de chaque nuit vient de <code>average_heart_rate</code>. Il peut différer de celui de l’application, qui fait la moyenne de blocs de cinq minutes.',
+   )}</p>
+  </details>
   <details><summary>${t("Can I see HRV and sleep stages?", "Puis-je aussi voir la VFC et les phases du sommeil ?")}</summary>
    <p>${t(
-    'For heart rate variability or sleep stages, <a href="' + viewer + '#overnight">open one night</a> from your ZIP or <code>sleepmodel.csv</code>. Each series has its own CSV when present.',
-    'Pour la variabilité de la fréquence cardiaque ou les phases du sommeil, <a href="' + viewer + '#overnight">ouvrez une nuit</a> depuis le ZIP ou <code>sleepmodel.csv</code>. Chaque série disponible a son propre CSV.',
+    'For heart rate variability or sleep stages, <a href="' + viewer + '#overnight">open one night</a> from your ZIP or <code>sleepmodel.csv</code>. Choose <b>Highest</b> for the largest reading recorded during that night. Check for gaps before interpreting it. You can export each available series as CSV.',
+    'Pour la variabilité de la fréquence cardiaque ou les phases du sommeil, <a href="' + viewer + '#overnight">ouvrez une nuit</a> depuis le ZIP ou <code>sleepmodel.csv</code>. Choisissez <b>Maximum</b> pour retrouver la plus haute valeur mesurée cette nuit-là. Vérifiez les lacunes dans les relevés. Chaque série disponible a son propre CSV.',
    )}</p>
   </details>
  </div>

@@ -226,6 +226,23 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.goBack();
       await field.waitFor();
       assert.equal(await field.inputValue(), "");
+      await page.click("#monthly summary");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await page.click("#monthly a");
+      assert.equal(page.url(), viewer.href + "?lang=" + lang + "#sleep-trends");
+      const sleep = [
+        "day,type,total_sleep_duration,average_heart_rate,average_hrv",
+        "2026-12-29,long_sleep,24000,68,",
+        "2026-12-30,long_sleep,21900,,86",
+        "2026-12-31,long_sleep,26400,58,42",
+      ].join("\n");
+      await page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(sleep) });
+      await page.waitForSelector("#trends[open] canvas");
+      await page.selectOption("#trend-primary", "avgHr");
+      await page.selectOption("#trend-second", "hrv");
+      await page.selectOption("#trend-unit", "month");
+      await page.check("#trend-paired");
+      assert.deepEqual(await page.locator(".trend-reading strong").allTextContents(), ["58 bpm · 1/3", "42 ms · 1/3"]);
     }
     assert.deepEqual(errors, []);
   });
