@@ -1941,14 +1941,17 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, suggested, homeTool, duration } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, suggested, homeTool, duration, missingHrv } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   el("tool-count").classList.toggle("sr", !!matches.length && !suggested);
   put("tool-count", !query ? "" : !matches.length
     ? model && homeTool
       ? t("That tool is on the home screen. You can keep your report open here.",
           "Cet outil se trouve sur l’accueil. Vous pouvez garder votre bilan ouvert ici.")
       : duration ? t("No readings for this stage in this report.", "Aucun relevé pour cette phase dans ce bilan.")
-      : t("No match. Try one or two keywords.", "Aucun résultat. Essayez un ou deux mots-clés.")
+      : t("No match. Try naps, print or Excel.", "Aucun résultat. Essayez siestes, imprimer ou Excel.")
+    : missingHrv
+      ? t("No HRV readings in this report. Trends shows the measures you have.",
+          "Ce bilan ne contient aucun relevé de VFC. Tendances affiche les mesures disponibles.")
     : duration && matches[0].dataset.tool === "trends"
       ? t("Suggestions. Choose the stage in Trends to see its duration.", "Suggestions. Dans Tendances, choisissez la phase pour voir sa durée.")
     : suggested ? t("Suggestions. Choose a tool below.", "Suggestions. Choisissez un outil ci-dessous.")

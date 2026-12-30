@@ -55,7 +55,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.reload();
       await input.waitFor();
       for (const q of ["What time should my son fall asleep?", "Combien d’heures doit dormir un enfant ?",
-        "Que veut dire la variabilité cardiaque ?", "Le café empêche-t-il de dormir ?", "What is heart rate variability?"]) {
+        "Que veut dire la variabilité cardiaque ?", "Le café empêche-t-il de dormir ?", "What is heart rate variability?",
+        "send flowers to my sister", "effacer une tache de vin", "Best brunch on Sundays?",
+        "Il manque du lait dans le frigo", "missing cat poster"]) {
         await input.fill(q);
         assert.deepEqual(await results(page), [], q);
         assert.ok(await link.isHidden());
@@ -64,6 +66,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await query("Combien d’heures de sommeil profond ai-je eues mardi dernier ?", "trends");
       assert.ok((await results(page)).includes("stages"));
       await query("what can I print for my sleep appointment?", "log");
+      await query("Si je ferme cet onglet, mes données restent-elles ?", "privacy");
+      await query("Can I do this from my iPhone?", "apple");
+      await query("Je dors-tu mieux la fin de semaine ?", "trends");
+      await query("Nuits manquantes", "coverage");
+      await query("Why is my ZIP unreadable?", "coverage");
+      await query("How can my sister try this?", "share");
+      await query("This month vs last", "dates");
       await page.keyboard.press("Escape");
       await page.keyboard.press("Escape");
       await page.setInputFiles("#picker", {
@@ -77,6 +86,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await page.inputValue("#date"), "2026-12-31");
       for (const [q, key] of [
         ["Faire une sauvegarde de mon bilan avant de fermer", "save"],
+        ["If I close this tab will it all be gone?", "save"],
+        ["Effacer tout", "privacy"], ["Wipe my info", "privacy"],
+        ["Is this uploaded anywhere?", "privacy"],
+        ["Tell a friend", "share"], ["Envoyer à une amie", "share"],
+        ["Am I sleeping more on Saturdays?", "trends"],
         ["I need to back up my sleep report before leaving", "save"],
         ["I want to download my heart rate data for a workout", "pulse"],
         ["Télécharger mes données de sommeil pour mon tableur", "sheet"],
@@ -88,6 +102,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Combien d’heures de sommeil profond ai-je eues mardi dernier ?", "trends"],
       ]) await query(q, key);
       assert.deepEqual(await results(page), ["trends"]);
+      for (const term of ["vfc basse", "HRV dropped", "VFC"]) {
+        await input.fill(term);
+        assert.match(await notice.innerText(), /No HRV|aucun relevé de VFC/);
+        await input.press("Enter");
+        assert.ok(await input.evaluate(f => f === document.activeElement));
+      }
       await input.fill("How many hours of REM did I get last month?");
       assert.deepEqual(await results(page), []);
       assert.match(await notice.innerText(), /No readings|Aucun relevé/);
@@ -95,6 +115,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Je viens de recevoir mon ZIP, par où commencer ?", "coverage"],
         ["Je n’ai pas de fichier, j’ai tout sur papier", "enter"],
         ["I want to load a backup file", "reopen"],
+        ["Mes nuits manquantes", "coverage"],
         ["Where do I get my ZIP?", "export"],
       ]) {
         await input.fill(q);

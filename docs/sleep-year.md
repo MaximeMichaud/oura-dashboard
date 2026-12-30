@@ -36,6 +36,10 @@ To keep a copy, search for `save my report` and choose **Private HTML report**.
 If you ask how to get your ZIP, follow the link to open the tool in a new tab.
 Your report stays in the first tab. **Show all tools** clears only the search.
 
+Try `missing nights` to check your ZIP, or `tell a friend` to copy the public link to
+an empty tool. Searching for `wipe my info` opens no files and deletes nothing.
+Choose **Privacy** to read how to clear the screen and what happens to downloads.
+
 **Want to open your ZIP just once?** Before you open it, check **Keep my ZIP in this tab**.
 Then go to **Tools** → **Other tools for your files** and pick a tool for steps, crowns,
 naps, heart rate, tag dates or a daily spreadsheet. Choose **Use report ZIP** to read

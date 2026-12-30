@@ -38,6 +38,10 @@ Pour en garder une copie, cherchez `sauvegarder mon bilan` et choisissez **Bilan
 Si vous demandez comment obtenir un ZIP, un lien permet d’ouvrir l’outil dans un nouvel onglet.
 Votre bilan reste dans le premier. **Voir tous les outils** efface seulement la recherche.
 
+Essayez `nuits manquantes` pour vérifier votre ZIP, ou `envoyer à une amie` pour copier
+l’adresse publique d’un outil vide. La recherche `effacer tout` ne supprime rien.
+Choisissez **Confidentialité** pour savoir comment vider l’écran et ce qui reste dans vos téléchargements.
+
 **Vous voulez ouvrir le ZIP une seule fois ?** Avant de l’ouvrir, cochez **Garder mon ZIP
 dans cet onglet**. Dans **Outils** → **Autres outils pour vos fichiers**, choisissez les
 pas, les couronnes, les siestes, le pouls, les dates des tags ou le tableau quotidien.

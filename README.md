@@ -29,7 +29,7 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
   [sync automatically](#keep-your-history-on-your-server) every 30 minutes.
   [Live access](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API) requires a membership on Gen3 and newer rings.
 
-[Find a tool](https://maximemichaud.github.io/oura-dashboard/#find-tool) · [Sleep trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) · [Excel/CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet)
+[Find a tool](https://maximemichaud.github.io/oura-dashboard/#find-tool) · [Sleep trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) · [Export a month to Excel or CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet)
 
 If the viewer helps, **star this repository** to find it again when your next export arrives.
 

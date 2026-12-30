@@ -107,7 +107,7 @@ export const ToolSearch = (() => {
     "readiness préparation streak calendrier calendar étiquette étiquettes tag tags " +
     "correlation correlations pearson spearman graphique graphiques courbe courbes trends tendances " +
     "excel xlsx spreadsheet tableur pdf garmin docker grafana oauth streamlit " +
-    "attends attendant waiting vacances vacation holiday incomplet missing workout entraînement " +
+    "attends attendant waiting vacances vacation holiday incomplet workout entraînement " +
     "archive serveur server libreoffice papier paper iphone récapitulatif"
   ));
 
@@ -149,8 +149,19 @@ export const ToolSearch = (() => {
 
   // Phrases help only after the regular search fails. They suggest an
   // available menu action, never a file operation or a prefilled search.
-  function intent(text) {
+  function intent(text, opened) {
     const has = re => re.test(text);
+    if (has(/\b(close|shut|leave|ferme|fermer|quitte|quitter)\b/) && has(/\b(browser|tab|onglet|navigateur)\b/))
+      return opened ? "save" : "privacy";
+    if (has(/\b(erase|wipe|delete|remove|efface|effacer|supprime|supprimer)\b/) &&
+        has(/\b(everything|my data|my info|mes donnees|mes informations|tout|ce bilan)\b/)) return "privacy";
+    if (has(/\b(uploaded anywhere|sent anywhere|quelqu un d autre peut (?:les )?voir|qui d autre peut voir)\b/))
+      return "privacy";
+    if (has(/^(?:tell|send|envoyer|recommander|faire connaitre)(?: (?:it|to|a|an|my|mon|ma|un|une))* (?:friends?|amie?s?|colleagues?|collegues?|coworkers?|sister|soeur|brother|frere|mother|mere|father|pere)$/) ||
+        (has(/\b(friends?|amie?s?|colleagues?|collegues?|sister|soeur|brother|frere|mother|mere|father|pere)\b/) &&
+          has(/\b(try it|try this|try the tool|l essayer|essaie|essayer cet outil)\b/))) return "share";
+    if (has(/\b(nuits?|nights?|days?|jours?|zip|csv|archive)\b/) &&
+        has(/\b(missing|gaps?|manque|manquent|manquantes?|manquants?|absentes?|trous?|illisible|unreadable)\b/)) return "coverage";
     if (has(/\b(tool|outil|lien|link)\b/) && has(/\b(send|share|show|montrer|partager|envoyer)\b/)) return "share";
     if (has(/\b(data|donnees|files?|fichiers?|informations?|nuits?|nights?|bilan|rapport|report)\b/) &&
         has(/\b(who (?:else )?can|can anyone|qui peut|internet|uploaded|transmises|envoyees|confidentialite|privacy|gardez|do you store|reste sur|stay on)\b/))
@@ -175,7 +186,7 @@ export const ToolSearch = (() => {
     if (has(/\b(no|without|sans|pas de|pas encore de)\s+(?:a |un )?(?:file|fichier|zip)\b/) ||
         has(/\b(by hand|a la main|manuellement|manually)\b/)) return "enter";
     if (has(/\b(data|donnees|export|file|fichier|zip)\b/) &&
-        has(/\b(download|request|telecharger?|demander?|get my data out|get my (?:file|zip)|trouver|obtenir)\b/)) return "export";
+        has(/\b(download|request|telecharger?|demander?|get my data out|get my (?:file|zip)|trouver|obtenir|recuperer)\b/)) return "export";
     if (has(/\b(zip|archive|export)\b/) && has(/\b(received|got|recu|recevoir|commence|commencer|start|maintenant|now)\b/))
       return "coverage";
 
@@ -188,11 +199,12 @@ export const ToolSearch = (() => {
       if (has(/\b(tag|tagged|note|etiquette)\b/) && has(/\b(which|what|quels|quelles)\b/)) return "tags";
       return "marks";
     }
+    if (night && has(/\b(weekends?|week end|fins? de semaine|samedis?|dimanches?|saturdays?|sundays?)\b/)) return "trends";
     if (has(/\b(calories (brulees|burned|burnt)|burned calories)\b/)) return "trends";
     if (has(/\b(weekdays?|weekends?|week end|semaine|fin de semaine)\b/) &&
         has(/\b(bedtimes?|wake up|coucher|lever|reveil)\b/)) return "trends";
     if (has(/\b(contre|against|vs|versus|compared|compare|comparer|next to|than last|que l an dernier)\b/) &&
-        has(/\b(years?|an|annees?|ete|hiver|winter|summer|autumn|spring|printemps|automne)\b/)) return "dates";
+        has(/\b(years?|an|annees?|mois|months?|ete|hiver|winter|summer|autumn|spring|printemps|automne)\b/)) return "dates";
     if (has(/\b(couche tard|leve tot|night owl|early bird)\b/) ||
         (has(/\b(heure|time|when|quand)\b/) && has(/\b(fall asleep|fell asleep|nod off|endors|endormir)\b/))) return "timing";
     if (night && has(/\b(i|my|je|j|mes|mon|dors|dormi|slept)\b/) &&
@@ -243,6 +255,7 @@ export const ToolSearch = (() => {
       }
     }
     const text = words(query).join(" ");
+    if (tokens.length === 1 && tokens[0] === "iphone" && text !== "iphone") hint = true;
     const definition = /\b(?:what is (?:heart rate variability|hrv)|que (?:veut dire|signifie) (?:la )?(?:variabilite cardiaque|vfc))\b/.test(text);
     if (definition) tokens = [];
     const rank = (mode, tool, alternate) => original.map(({ section, items }) => {
@@ -265,7 +278,7 @@ export const ToolSearch = (() => {
       const general = /\b(should|doit|devrait|veut dire|signifie|definition)\b/.test(text);
       if (ranked[0]?.best < 0 && text.includes(" ") && !general) {
         duration = stageDuration(text);
-        const preferred = intent(text);
+        const preferred = intent(text, Boolean(available));
         if (duration) {
           // A file can have daily totals, the timeline, both or neither.
           ranked = !available || available.includes(duration)
@@ -293,7 +306,9 @@ export const ToolSearch = (() => {
       }
       list.append(section);
     }
-    return { matches, homeTool, duration, suggested: (hint || suggested) && matches.length > 0 };
+    const missingHrv = available && !available.includes("hrv") && matches[0]?.dataset.tool === "trends" &&
+      tokens.some(token => token === "hrv" || token === "vfc");
+    return { matches, homeTool, duration, missingHrv, suggested: (missingHrv || hint || suggested) && matches.length > 0 };
   }
 
   return { add, groups, search };
