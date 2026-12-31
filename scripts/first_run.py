@@ -32,7 +32,11 @@ COMPOSE_KEYS = {
     "COMPOSE_DISABLE_ENV_FILE",
 }
 LOCALTIME, TIMEZONE_FILE = Path("/etc/localtime"), Path("/etc/timezone")
-ENV_EXISTS = ".env already exists and was left unchanged. For an interrupted setup, see docs/setup.md#guided-setup."
+ENV_EXISTS = (
+    ".env already exists and was left unchanged. If a new setup stopped during Oura authorization, "
+    "run 'make oauth-setup', then 'make up-full' once authorized. "
+    "For other interruptions, see docs/setup.md#guided-setup."
+)
 
 
 class SetupError(Exception):

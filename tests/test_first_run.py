@@ -211,7 +211,8 @@ def test_existing_settings_are_never_replaced(computer, tmp_path, kind):
         target.write_text("KEEP=me\n")
     if kind != "file":
         computer.env.symlink_to(target)
-    computer.refuses("already exists")
+    message = computer.refuses("already exists")
+    assert "make oauth-setup" in message and "make up-full" in message
     assert target.exists() == (kind != "broken link")
     assert not target.exists() or target.read_text() == "KEEP=me\n"
     assert not (computer.stub / "calls").exists()

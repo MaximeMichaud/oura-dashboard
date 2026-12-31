@@ -197,6 +197,12 @@ An importer run uses [its own exit codes](operations.md#cli-flags).
 
 ## Read the import status
 
+On a first run, `./oura status` reports how many collections still have no completed
+attempt. You may see last night's sleep while other collections are still loading.
+If the number stops falling, run `make status` and check the ingestion service.
+If the sensor imports finished without readings, open the Oura app to sync the ring
+and check again after the next import.
+
 Run `./oura status --json` to use these fields in a script. Add `--strict` to get exit code 4
 for a partial result, including `waiting` during the first 48 hours without a sensor reading.
 

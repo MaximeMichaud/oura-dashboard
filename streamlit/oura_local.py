@@ -13,7 +13,7 @@ import psycopg2
 from data import DEFAULT_TIMEZONE
 from data.daily_export import MEASURES, checked_columns
 from data.periods import DAY_COLUMNS, compare, gaps, read_dates
-from data.sync_health import status
+from data.sync_health import ENDPOINTS, status
 
 MAX_DAYS = 366
 
@@ -384,10 +384,17 @@ def display(args, result, today: date):
         elif first_run:
             print("No successful import recorded yet. Run 'make status' and check that ingestion is running.")
             print("A first import can take several minutes.")
+        elif result["late_collections"]:
+            print("Some imports last succeeded over two hours ago. Run 'make status' to check ingestion.")
+        elif result["no_log"] and not result["future_collections"]:
+            print(f"No completed attempt yet for {len(result['no_log'])} of {len(ENDPOINTS)} collections.")
+            print("A first import can take several minutes. If this count stops falling, run 'make status'.")
+        elif result["ring"] == "waiting":
+            print("No heart rate or battery readings yet. Open the Oura app to sync and check after the next import.")
+        elif result["ring"] == "unknown" and not result["future_collections"]:
+            print("Check the heart rate and battery imports before drawing conclusions about the ring.")
         if result["ring"] == "silent":
             print("Open the Oura app and let the ring sync. The importer can only read what reaches Oura.")
-        if result["ring"] == "unknown" and not first_run and not result["failed_last_attempt"]:
-            print("Check the heart rate and battery imports before drawing conclusions about the ring.")
         return
     rows = result["rows"]
     if args.format == "csv":

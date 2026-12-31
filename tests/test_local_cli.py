@@ -435,6 +435,33 @@ def test_first_status_only_suggests_waiting_when_no_failure_is_known(db, capsys,
     assert data["failed_last_attempt"] == (["sleep"] if failed else [])
 
 
+@pytest.mark.parametrize("completed", [1, 3, 13, len(ENDPOINTS) - 1, len(ENDPOINTS)])
+def test_status_during_first_import_distinguishes_unfinished_from_no_ring_samples(db, capsys, completed):
+    db.fetchone.return_value = (NOW, None, NOW, TODAY, False)
+    db.__iter__.return_value = [(name, NOW, 0) for name in ENDPOINTS[:completed]]
+    assert cli.main(["status"]) == 0
+    text = capsys.readouterr().out
+    assert "Check the heart rate" not in text
+    if completed < len(ENDPOINTS):
+        assert f"No completed attempt yet for {len(ENDPOINTS) - completed} of {len(ENDPOINTS)} collections" in text
+        assert "make status" in text and "first import can take" in text
+        assert "Open the Oura app" not in text
+    else:
+        assert "No heart rate or battery readings yet" in text and "Open the Oura app" in text
+        assert "make status" not in text
+    assert cli.main(["status", "--strict", "--json"]) == 4
+    data = json.loads(capsys.readouterr().out)
+    assert data["status"] == "partial" and data["no_log"] == sorted(ENDPOINTS[completed:])
+
+
+def test_status_with_late_imports_and_no_log_skips_first_start_advice(db, capsys):
+    db.fetchone.return_value = (NOW, None, None, TODAY, False)
+    db.__iter__.return_value = [("sleep", NOW - timedelta(hours=5), 0)]
+    assert cli.main(["status"]) == 4
+    text = capsys.readouterr().out
+    assert "make status" in text and "first import can take" not in text
+
+
 def test_partial_imports_explicitly_name_unsynced_or_missing_collections(db, capsys):
     db.fetchone.return_value = (NOW, NOW, None, None, False)
     db.__iter__.return_value = [(n, NOW, 0) for n in ENDPOINTS if n not in ("sleep", "workout")] + [
