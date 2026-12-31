@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Script } from "node:vm";
-import { inlineModule, inlineStyle } from "./year-source.mjs";
+import { inlineModule, inlineStyle, inlineTemplate } from "./year-source.mjs";
 
 function compare(lines) {
   const source = lines.join("\n");
@@ -67,7 +67,7 @@ test("inline styles keep CSS values, selector boundaries, comments and line numb
   ];
   const result = inlineStyle(source.join("\n")).split("\n");
   assert.deepEqual(result, [
-    ".entry :is(a, button):hover{padding:1em 2em;width:calc(100% - 3em);}",
+    ".entry :is(a,button):hover{padding:1em 2em;width:calc(100% - 3em)}",
     source[1].trimStart(), source[2].trimStart(), ...source.slice(3, 6),
     "color:var(--accent, #00b);",
   ]);
@@ -76,6 +76,20 @@ test("inline styles keep CSS values, selector boundaries, comments and line numb
     "  --palette: red,\n    blue;",
     "  background: url(data:x,y);",
   ]) assert.equal(inlineStyle(css), css);
+});
+
+test("only the final separator before a closing brace can go", () => {
+  const input = [
+    ".tags {", "  margin: 0; padding: 1rem;", "}",
+    ".code { content: ';}'; }", ".note { --test: 1; }",
+    "/* .raw { color: red; } */",
+    ".lines { color: red;", "  display: grid; }",
+  ];
+  assert.deepEqual(inlineStyle(input.join("\n")).split("\n"), [
+    ".tags{", "margin:0;padding:1rem", "}",
+    ...input.slice(3, 6),
+    ".lines{color:red;", "display:grid}",
+  ]);
 });
 
 test("compact around quotes and division without rewriting strings, comments or regexes", () => {
@@ -96,4 +110,36 @@ test("compact around quotes and division without rewriting strings, comments or 
   assert.equal(compact[2], "const ratio=(8+2)/4;");
   assert.equal(compact[3], 'const text=label+" = "+ratio;');
   assert.deepEqual(compact.slice(4, 8), lines.slice(4, 8).map(s => s.trim()));
+});
+
+test("compact selector lists without changing a descendant or the spaces in a value", () => {
+  const lines = [
+    ".view, .report > .tool :is(a, button) { margin: 0 1em; }",
+    "span { color: var(--text, rgb(30, 70, 90)); }",
+    '  .copy::after { content: "a, b > c"; }',
+    "  --spacing: 1px, 0;",
+    "/* a, b > c */",
+  ];
+  assert.deepEqual(inlineStyle(lines.join("\n")).split("\n"), [
+    ".view,.report>.tool :is(a,button){margin:0 1em}",
+    "span{color:var(--text, rgb(30, 70, 90))}",
+    lines[2].trimStart(), lines[3].trimStart(), lines[4],
+  ]);
+});
+
+test("the offline template keeps labels, examples and spaces inside attributes intact", () => {
+  const untouched = [
+    '<button class="round close">A</button>',
+    '<p title=\'<b class="note">\' class="note"></p>',
+    '<pre><b class="note">  Keep spaces</b></pre>',
+    '<textarea>\n    <b class="note">A</b></textarea>',
+    '<!-- <button class="go"> -->',
+    '<script>const html = \'<p class="text">\'</script>',
+    '<path class="edge"/>',
+    '<div class="a&amp;b">',
+    '<span class="">',
+  ];
+  for (const item of untouched) assert.equal(inlineTemplate(item), item);
+  assert.equal(inlineTemplate('<p class="hint" lang="en">A</p>\n   <svg aria-hidden="true"></svg>'),
+    '<p class=hint lang="en">A</p>\n<svg aria-hidden=true></svg>');
 });

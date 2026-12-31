@@ -31,16 +31,34 @@ export function inlineModule(source) {
 export function inlineStyle(css) {
   if (/\\|\burl\(|--[\w-]+ *:[^;}\n]*\n/i.test(css)) return css;
   let comment = false;
-  return css.split("\n").map(line => {
+  return css.split("\n").map((line, i, lines) => {
     if (line.includes("/*") || line.includes("*/")) {
       comment = line.lastIndexOf("/*") > line.lastIndexOf("*/");
       return line;
     }
     if (comment) return line;
     const part = line.trimStart();
-    if (/["']|--[\w-]+ *:/.test(part)) return part;
+    if (/["'@]|--[\w-]+ *:/.test(part)) return part;
     // Keep descendant selectors and spaces between tokens, including calc().
-    return part.replace(/ *\{ *| *\}|; +/g, space => space.trim())
-      .replace(/((?:^|[;{])-?[a-z][a-z-]*:) +/g, "$1");
+    return part.replace(/^[^{};]+(?=\{)/, selector => selector.replace(/, +| +> +/g, space => space.trim()))
+      .replace(/ *\{ *| *\}|; +/g, space => space.trim())
+      .replace(/((?:^|[;{])-?[a-z][a-z-]*:) +/g, "$1")
+      // The closing brace ends the declaration, even on the next line.
+      .replace(/;(?=})/g, "")
+      .replace(/;$/, /^ *}/.test(lines[i + 1]) ? "" : ";");
   }).join("\n");
+}
+
+// Compact the static template before inserting the script and styles.
+// Keep raw text, examples, comments and quoted values inside tags intact.
+// A single CSS class or aria-hidden flag needs no quotes in HTML.
+export function inlineTemplate(source) {
+  return source.replace(
+    /<!--[\s\S]*?-->|<(pre|code|textarea|script|style|title|listing|xmp)\b[^>]*>[\s\S]*?<\/\1\s*>|(?<=>)\n +(?=<)|<[a-z][\w-]*(?:[^'"<>]|"[^"]*"|'[^']*')*>/gi,
+    (part, raw) => {
+      if (raw) return part;
+      if (part.startsWith("\n")) return "\n";
+      return part.replace(/^(<[a-z][\w-]* (?:class|aria-hidden)=)"([\w-]+)"(?=[ >])/i, "$1$2");
+    },
+  );
 }

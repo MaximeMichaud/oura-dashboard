@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { Script } from "node:vm";
-import { inlineModule, inlineStyle } from "./year-source.mjs";
+import { inlineModule, inlineStyle, inlineTemplate } from "./year-source.mjs";
 import { buildGuide, publicViewer } from "../web/year/guide-shell.mjs";
 import { destinations, publicSite } from "../web/year/public-targets.mjs";
 import { publicCodes } from "../web/year/public-codes.mjs";
@@ -92,12 +92,7 @@ new Script(script, { filename: "year.js" });
 if (/<\/script/i.test(script)) throw new Error("A script contains an HTML closing tag.");
 const digest = createHash("sha256").update(script).digest("base64");
 const inlineStyles = (await Promise.all(["style.css", "tools.css", "sleep-log.css", "trace.css", "stage-map.css", "periods.css", "calendar.css", "sleep-clock.css", "totals.css", "day-sheet.css", "step-totals.css", "crowns.css", "pulse.css", "coverage.css", "trends.css"].map(source))).map(inlineStyle).join("\n");
-// A newline still separates adjacent tags. Leave examples, raw text and
-// whitespace-sensitive controls alone, including their nested markup.
-const template = (await source("template.html")).replace(
-  /<(pre|code|textarea|script|style|title|listing|xmp)\b[^>]*>[\s\S]*?<\/\1\s*>|(?<=>)\n +(?=<)/gi,
-  part => part.startsWith("\n") ? "\n" : part,
-);
+const template = inlineTemplate(await source("template.html"));
 const html = withNotice(template)
   .replace("__DIGEST__", digest)
   .replace(/<style>\s*\/\*__STYLES__\*\/\s*<\/style>/, () => "<style>\n" + inlineStyles + "</style>")
