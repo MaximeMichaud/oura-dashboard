@@ -165,6 +165,7 @@ export const StageMapView = ({ el, node, t, inspect, downloadTrace }) => {
       "L’axe local passe de midi à midi. Une nuit qui traverse midi apparaît aux deux extrémités.",
     ));
     notes.push(t("A dot means no stage at this time.", "Un point indique l’absence de phase à cet instant."));
+    get("timing").textContent = stageTiming(t);
     get("note").textContent = notes.join(" ");
     for (const color of Object.values(stageColors)) {
       const badge = node("span", "");

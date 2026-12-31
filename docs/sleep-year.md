@@ -1910,7 +1910,10 @@ Both exports use these fields.
   wake-up. `assumed_start` is always 1 for movement.
 * `stage` is `deep`, `light`, `rem` or `awake`. Each row covers one recorded interval
   (30 seconds or 5 minutes), with `duration_seconds` cut short at wake-up if needed.
-  `check_stages` is 1 for the nights marked with an asterisk in the comparison.
+  Stage codes have no separate start time. The viewer places the first code at
+  bedtime and marks stage times with ≈. A missing start to the sequence could shift
+  every stage. The last column of each stage CSV, `assumed_start`, is always 1,
+  including in UTC. `check_stages` is 1 for nights marked with an asterisk in the comparison.
 * `multiple_main_sleeps` is 1 if the ring recorded several main sleeps on that date.
   Only the chosen session is included. The CSV uses commas and a decimal point.
   To reopen a chart, use your Oura export. These files are for analysis.

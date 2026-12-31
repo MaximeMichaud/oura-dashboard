@@ -3,6 +3,11 @@ const mainSleepChoice = (t) => t(
   "Plusieurs sommeils principaux à cette date. Le plus long est retenu. À égalité, le premier identifiant dans l’ordre de tri l’emporte.",
 );
 
+const stageTiming = (t) => t(
+  "Stage times are estimates. The first stage is placed at bedtime.",
+  "Les horaires des phases sont estimés. La première phase est placée au coucher.",
+);
+
 const stageColors = { 1: "#b4a6ff", 2: "#86c6fd", 3: "#91f2d8", 4: "#ffb18d" };
 const stageLabels = (t) => ({ 1: t("Deep", "Profond"), 2: t("Light", "Léger"), 3: t("REM", "Paradoxal"), 4: t("Awake", "Éveil") });
 
@@ -67,7 +72,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
         return;
       }
       if (series.values) for (const n of series.values) if (n == null) blanks++;
-      if (series.assumed) assumed++;
+      if (key === "phases" || series.assumed) assumed++;
       rows.push({ day, trace, hiddenClocks: !StageMap.local(days.get(day), trace), check: StageMap.checkStages(trace) });
     }
     const dates = (to.valueAsNumber - from.valueAsNumber) / 86400000 + 1;
@@ -180,6 +185,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
       focusSelection();
     };
     if (stage) {
+      el("near-point").append(node("small", stageTiming(t)));
       const index = NightTrace.locate(runs, at);
       const b = node("button", t("Show this stage", "Voir cette phase"));
       b.className = "learn";
@@ -376,8 +382,8 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     if (trace.phases) {
       const step = trace.phases.step === 30 ? "30 s" : "5 min";
       notes.push(t("Stages recorded every " + step + ".", "Phases enregistrées toutes les " + step + "."));
-      if (series) notes.push(t("The stage is the one at the timestamp. It can change between readings.",
-        "La phase est celle de l’instant indiqué. Elle peut changer entre deux relevés."));
+      notes.push(stageTiming(t));
+      if (series) notes.push(t("Stages can change between readings.", "La phase peut changer entre deux relevés."));
       if (trace.phases.trimmed)
         notes.push(t("Stages starting after wake-up were left out.", "Les phases après le lever ont été écartées."));
       if (trace.phases.excess)
@@ -398,10 +404,9 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     pick(found >= 0 ? found : old > rows.at(-1).at ? rows.length - 1 : 0, old);
   }
 
-  // Mark only the series that lacks its own timestamp. Bedtime, the stage
-  // boundaries and any other series can still have known times.
+  // A stage is timed from bedtime. Samples can have a separate timestamp.
   function slotTime(at) {
-    return (state.series?.assumed ? "≈ " : "") + state.clock(at);
+    return (!state.series || state.series.assumed ? "≈ " : "") + state.clock(at);
   }
 
   function pick(index, anchor) {
@@ -430,7 +435,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     put("trace-phase", phase);
     put("trace-index", index + 1 + " / " + rows.length);
     canvas.setAttribute("aria-valuenow", index + 1);
-    const spoken = series?.assumed ? t("Estimated time ", "Heure estimée ") + clock(at) : when;
+    const spoken = when.replace(/^≈ /, t("Estimated time ", "Heure estimée "));
     canvas.setAttribute("aria-valuetext", [spoken, what, phase, shift].filter(Boolean).join(" · "));
     const buttons = [el("trace-prev"), el("trace-next")];
     buttons[0].disabled = index === 0;
@@ -502,7 +507,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
       };
       tr.insertCell().append(button);
       const reading = tr.insertCell();
-      reading.textContent = series ? value(row.value) : clock(row.end);
+      reading.textContent = series ? value(row.value) : slotTime(row.end);
       const phase = labels[row.stage] ?? t("Unknown", "Inconnue");
       if (motion) {
         if (state.trace.phases) reading.append(" · " + phase);
@@ -662,7 +667,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     if (row === state.preview) return;
     state.preview = row;
     const text = !row ? t("No data here", "Aucun relevé ici")
-      : stages ? clock(row.at) + " – " + clock(row.end) + " · " + labels[row.stage]
+      : stages ? "≈ " + clock(row.at) + " – " + clock(row.end) + " · " + labels[row.stage]
       : slotTime(row.at) + " · " + value(row.value);
     put("trace-hover", t("Preview · ", "Survol · ") + text);
     draw();

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Iq7Fcf03JtFhbmtt26DrS9S/qeDNaLUnHWaKsyMuOf0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n/3cRN9pRiGncxOFC0toE0L7loZS1/Cpcmv4j6SgASg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -7588,11 +7588,12 @@ SOFTWARE.
 <div id="map-summary" aria-live="polite" aria-atomic="true">
 <div><strong id="map-instant"></strong> <span id="map-coverage"></span></div>
 <div id="map-counts"></div>
+<small id="map-timing"></small>
 </div>
 <div class="map-grid" id="map-controls">
 <button id="map-back" class="round"><svg aria-hidden="true"><use href="#forward"/></svg></button>
 <div>
-<input id="map-slider" type="range" step="30" aria-describedby="map-help" autocomplete="off">
+<input id="map-slider" type="range" step="30" aria-describedby="map-help map-timing" autocomplete="off">
 <div id="map-axis"></div>
 </div>
 <button id="map-forward" class="round"><svg aria-hidden="true"><use href="#forward"/></svg></button>
@@ -9911,7 +9912,7 @@ const field=key=== "pulse" ? "heart_rate_bpm":"hrv_ms";
 const columns=stages? "stage,duration_seconds,check_stages":
 key=== "movement" ? "movement_code,duration_seconds,assumed_start":field+ ",interval_seconds,assumed_start";
 const lines=["day,elapsed_seconds,local_time," +columns+ ",multiple_main_sleeps" +(stages? "":",time_in_bed_seconds")+
-(utc? ",time_utc,utc_offset_minutes":"")];
+(utc? ",time_utc,utc_offset_minutes":"")+(stages? ",assumed_start":"")];
 for(const{day,trace,hiddenClocks,check}of rows){
 const series=trace?.[key];
 if(!series)continue;
@@ -9927,6 +9928,9 @@ const row = [day, elapsed / 1e6, clock, value, duration,
 Number(Boolean(stages?check:series.assumed)),Number(Boolean(trace.multiple))];
 if(!stages)row.push(trace.length);
 if(utc)row.push(utc(trace.startUs+elapsed)+ "Z",local?trace.startOffset:"");
+
+
+if(stages)row.push(1);
 lines.push(row.join(","));
 }
 }
@@ -10002,6 +10006,11 @@ const mainSleepChoice=(t)=>t(
 "Plusieurs sommeils principaux à cette date. Le plus long est retenu. À égalité, le premier identifiant dans l’ordre de tri l’emporte.",
 );
 
+const stageTiming=(t)=>t(
+"Stage times are estimates. The first stage is placed at bedtime.",
+"Les horaires des phases sont estimés. La première phase est placée au coucher.",
+);
+
 const stageColors={1:"#b4a6ff",2:"#86c6fd",3:"#91f2d8",4:"#ffb18d"};
 const stageLabels=(t)=>({1:t("Deep","Profond"),2:t("Light","Léger"),3:t("REM","Paradoxal"),4:t("Awake","Éveil")});
 
@@ -10066,7 +10075,7 @@ put("trace-count",t("Over 150,000 rows. Shorten the range.","Plus de 150 000 lig
 return;
 }
 if(series.values)for(const n of series.values)if(n==null)blanks++;
-if(series.assumed)assumed++;
+if(key=== "phases" ||series.assumed)assumed++;
 rows.push({day,trace,hiddenClocks:!StageMap.local(days.get(day),trace),check:StageMap.checkStages(trace)});
 }
 const dates = (to.valueAsNumber - from.valueAsNumber) / 86400000 + 1;
@@ -10179,6 +10188,7 @@ pick(index,anchor);
 focusSelection();
 };
 if(stage){
+el("near-point").append(node("small",stageTiming(t)));
 const index=NightTrace.locate(runs,at);
 const b=node("button",t("Show this stage","Voir cette phase"));
 b.className= "learn";
@@ -10375,8 +10385,8 @@ if(key=== "pulse")notes.push(t("The lowest point here can differ from Oura’s n
 if(trace.phases){
 const step=trace.phases.step===30? "30 s":"5 min";
 notes.push(t("Stages recorded every " +step+ ".","Phases enregistrées toutes les " +step+ "."));
-if(series)notes.push(t("The stage is the one at the timestamp. It can change between readings.",
-"La phase est celle de l’instant indiqué. Elle peut changer entre deux relevés."));
+notes.push(stageTiming(t));
+if(series)notes.push(t("Stages can change between readings.","La phase peut changer entre deux relevés."));
 if(trace.phases.trimmed)
 notes.push(t("Stages starting after wake-up were left out.","Les phases après le lever ont été écartées."));
 if(trace.phases.excess)
@@ -10398,9 +10408,8 @@ pick(found>=0?found:old>rows.at(-1).at?rows.length-1:0,old);
 }
 
 
-
 function slotTime(at){
-return(state.series?.assumed? "≈ ":"")+state.clock(at);
+return(!state.series||state.series.assumed? "≈ ":"")+state.clock(at);
 }
 
 function pick(index,anchor){
@@ -10429,7 +10438,7 @@ put("trace-value",what);
 put("trace-phase",phase);
 put("trace-index", index + 1 + " / " + rows.length);
 canvas.setAttribute("aria-valuenow",index+1);
-const spoken=series?.assumed?t("Estimated time ","Heure estimée ")+clock(at):when;
+const spoken = when.replace(/^≈ /, t("Estimated time ", "Heure estimée "));
 canvas.setAttribute("aria-valuetext",[spoken,what,phase,shift].filter(Boolean).join(" · "));
 const buttons=[el("trace-prev"),el("trace-next")];
 buttons[0].disabled=index===0;
@@ -10501,7 +10510,7 @@ focusSelection();
 };
 tr.insertCell().append(button);
 const reading=tr.insertCell();
-reading.textContent=series?value(row.value):clock(row.end);
+reading.textContent=series?value(row.value):slotTime(row.end);
 const phase=labels[row.stage]??t("Unknown","Inconnue");
 if(motion){
 if(state.trace.phases)reading.append(" · " +phase);
@@ -10661,7 +10670,7 @@ const row=data[NightTrace.locate(data,at)]??null;
 if(row===state.preview)return;
 state.preview=row;
 const text= !row?t("No data here","Aucun relevé ici")
-:stages?clock(row.at)+ " – " +clock(row.end)+ " · " +labels[row.stage]
+:stages? "≈ " +clock(row.at)+ " – " +clock(row.end)+ " · " +labels[row.stage]
 :slotTime(row.at)+ " · " +value(row.value);
 put("trace-hover",t("Preview · ","Survol · ")+text);
 draw();
@@ -10997,6 +11006,7 @@ if(clock&&min===0&&max===86400)notes.push(t(
 "L’axe local passe de midi à midi. Une nuit qui traverse midi apparaît aux deux extrémités.",
 ));
 notes.push(t("A dot means no stage at this time.","Un point indique l’absence de phase à cet instant."));
+get("timing").textContent=stageTiming(t);
 get("note").textContent=notes.join(" ");
 for(const color of Object.values(stageColors)){
 const badge=node("span","");

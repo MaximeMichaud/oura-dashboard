@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Stage times are estimated from bedtime. Look for ≈ in the chart and table. Stage CSV files now end with `assumed_start`, set to 1, including in UTC.
+
 * [Export daily stress and recovery time or average overnight SpO₂](docs/sleep-year.md#daily-spreadsheet-columns) to Excel or CSV. Choose the measurements before opening your ZIP. You can also compare average time in each stress and recovery zone on weekdays and weekends.
 
 * On totals and device comparison cards, the printed address now opens the same empty tool as the QR code.

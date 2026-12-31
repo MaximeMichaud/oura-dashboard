@@ -776,7 +776,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await lookup.press("Enter");
       await page.fill("#near-time", time);
       await page.press("#near-time", "Enter");
-      assert.equal(await page.textContent("#near-point"), "02:25:00 · " + (lang === "en" ? "Awake" : "Éveil"));
+      const point = page.locator("#near-point");
+      assert.equal(await point.evaluate(p => p.firstChild.textContent), "02:25:00 · " + (lang === "en" ? "Awake" : "Éveil"));
+      assert.match(await point.locator("small").textContent(), lang === "en" ? /Stage times are estimates/ : /phases sont estimés/);
       assert.deepEqual(await page.locator(".near-exact b").allTextContents(), ["82 bpm", "52 ms"]);
       assert.equal(page.url(), new URL("index.html?lang=" + lang + "#overnight", dir).href);
       await page.goBack();

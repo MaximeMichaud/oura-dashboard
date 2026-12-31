@@ -309,13 +309,13 @@ test("a stage CSV follows the displayed dates and original intervals, keeping th
     { day: "2027-01-03", trace: last, check: true },
   ], "phases").trim().split("\r\n");
   assert.equal(data.length, 17);
-  assert.equal(data[0], "day,elapsed_seconds,local_time,stage,duration_seconds,check_stages,multiple_main_sleeps");
-  assert.equal(data[1], "2027-01-01,0,23:30:00,awake,300,0,0");
-  assert.equal(data[7], "2027-01-01,1800,00:00:00,light,300,0,0");
-  assert.equal(data[9], "2027-01-01,2400,00:10:00,rem,300,0,0");
+  assert.equal(data[0], "day,elapsed_seconds,local_time,stage,duration_seconds,check_stages,multiple_main_sleeps,assumed_start");
+  assert.equal(data[1], "2027-01-01,0,23:30:00,awake,300,0,0,1");
+  assert.equal(data[7], "2027-01-01,1800,00:00:00,light,300,0,0,1");
+  assert.equal(data[9], "2027-01-01,2400,00:10:00,rem,300,0,0,1");
   assert.deepEqual(data.slice(-4), [
-    "2027-01-03,0,,deep,30,1,1", "2027-01-03,30,,deep,30,1,1",
-    "2027-01-03,60,,light,30,1,1", "2027-01-03,90,,awake,5.12345,1,1",
+    "2027-01-03,0,,deep,30,1,1,1", "2027-01-03,30,,deep,30,1,1,1",
+    "2027-01-03,60,,light,30,1,1,1", "2027-01-03,90,,awake,5.12345,1,1,1",
   ]);
 });
 
@@ -369,7 +369,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const query = page.locator("#near-time");
     await query.fill("2355");
     await query.press("Enter");
-    assert.equal(await page.textContent("#near-point"), "23:55:00 · Light");
+    const chosen = page.locator("#near-point");
+    assert.equal(await chosen.evaluate(p => p.firstChild.textContent), "23:55:00 · Light");
+    assert.match(await chosen.locator("small").textContent(), /stage times.*bedtime/i);
     assert.deepEqual(await page.locator(".near-exact b").allTextContents(), ["Missing", "55 ms"]);
     await page.locator(".near-exact").last().press("Enter");
     assert.equal(await page.textContent("#trace-value"), "55 ms");
@@ -446,7 +448,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await chart.hover({ position: positionAt(25, 10) });
     assert.match(await hover.innerText(), /23:55:00.*Missing/);
     await chart.hover({ position: positionAt(59, plot.height - 12) });
-    assert.match(await hover.innerText(), /00:25:00.*00:30:00.*Awake/);
+    assert.match(await hover.innerText(), /≈ 00:25:00.*00:30:00.*Awake/);
     assert.equal(await chart.getAttribute("aria-valuetext"), ariaBefore);
     assert.equal(await page.textContent("#trace-time"), "23:50:00");
     await page.locator("#trace-heading").hover();
@@ -477,25 +479,27 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.locator("#trace-rows tbody tr").count(), 2);
     await page.click("button[data-trace=variability]");
     await page.click("button[data-trace=phases]");
-    assert.equal(await page.textContent("#trace-time"), "23:45:00 – 00:05:00");
+    assert.equal(await page.textContent("#trace-time"), "≈ 23:45:00 – 00:05:00");
+    assert.match(await chart.getAttribute("aria-valuetext"), /Estimated time 23:45:00.*00:05:00/);
+    assert.match(await page.textContent("#trace-note"), /stage times.*bedtime/i);
     assert.equal(await page.textContent("#trace-value"), "Light");
     await page.click("#trace-rows summary");
     await page.waitForSelector("#trace-stage-filter", { timeout: 3000 });
     await page.selectOption("#trace-stage-filter", "4");
     const stageRows = page.locator("#trace-rows tbody");
     assert.deepEqual(await stageRows.locator("td").allTextContents(),
-      ["23:30:00", "23:35:00", "00:05:00", "00:25:00", "00:30:00", "00:05:00"]);
+      ["≈ 23:30:00", "≈ 23:35:00", "00:05:00", "≈ 00:25:00", "≈ 00:30:00", "00:05:00"]);
     assert.match(await page.textContent("#trace-total"), /Awake.*2 stretches.*00:10:00/);
     assert.equal(await stageRows.locator("[aria-current]").count(), 0);
     await stageRows.locator("button").last().press("Enter");
-    assert.equal(await page.textContent("#trace-time"), "00:25:00 – 00:30:00");
-    assert.equal(await stageRows.locator("[aria-current] button").textContent(), "00:25:00");
+    assert.equal(await page.textContent("#trace-time"), "≈ 00:25:00 – 00:30:00");
+    assert.equal(await stageRows.locator("[aria-current] button").textContent(), "≈ 00:25:00");
     const allPhases = await exportSeries("#trace-csv", "oura-stages-2027-01-01.csv");
     assert.equal(allPhases.length, 13);
     assert.match(await page.textContent("#trace-csv"), /All stages/);
     await page.selectOption("#trace-stage-filter", "1");
     assert.equal(await stageRows.locator("tr").count(), 1);
-    assert.deepEqual(await stageRows.locator("td").allTextContents(), ["23:35:00", "23:45:00", "00:10:00"]);
+    assert.deepEqual(await stageRows.locator("td").allTextContents(), ["≈ 23:35:00", "≈ 23:45:00", "00:10:00"]);
     assert.match(await page.textContent("#trace-total"), /Deep.*1 stretch.*00:10:00/);
     await page.click("button[data-trace=variability]");
     assert.equal(await page.textContent("#trace-value"), "40 ms");
@@ -874,9 +878,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const phases = await page.locator("#map-list .map-grid > span:last-child").allTextContents();
       assert.equal(phases[3], "No night");
       assert.equal(phases[7], "No stages");
+      assert.match(await page.textContent("#map-summary"), /stage times.*bedtime/i);
       const stages = await exportSeries("#map-csv", "oura-stages-2026-12-23_2027-01-05.csv");
       const groups = new Map();
+      assert.ok(stages[0].endsWith(",assumed_start"));
       for (const row of stages.slice(1)) {
+        assert.ok(row.endsWith(",1"));
         const [day, elapsed, clock, stage, seconds] = row.split(",");
         const codes = groups.get(day) ?? "";
         assert.equal(Number(elapsed), codes.length * 300);
@@ -895,7 +902,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await lastNight.press("Enter");
       assert.equal(await page.textContent("#trace-heading"), "Jan 5, 2027");
       assert.equal(await page.textContent("#trace-value"), "REM");
-      assert.equal(await page.textContent("#trace-time"), "02:20:00 – 02:40:00");
+      assert.equal(await page.textContent("#trace-time"), "≈ 02:20:00 – 02:40:00");
       const single = await exportSeries("#trace-csv", "oura-stages-2027-01-05.csv");
       assert.deepEqual(single.slice(1), stages.filter((row) => row.startsWith("2027-01-05,")));
       assert.equal(await page.textContent("#trace-shift"), "");
@@ -1210,7 +1217,7 @@ test("a UTC range preserves the exact instant and keeps assumptions separate fro
   const hrv = NightTrace.csv([{ ...rows[0], hiddenClocks: true }], "variability", PulseTime.clock);
   assert.match(hrv, /2027-01-01,0,,0,120,1,0,3599\.987655,2026-12-31T17:45:00\.012345Z,\r\n/);
   const phases = NightTrace.csv(rows, "phases", PulseTime.clock);
-  assert.match(phases, /,2026-12-31T17:45:00\.012345Z,345\r\n/);
+  assert.match(phases, /,2026-12-31T17:45:00\.012345Z,345,1\r\n/);
 });
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
@@ -1270,7 +1277,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const [stages, output] = await csv();
     assert.equal(stages, "oura-stages-utc-2026-12-31_2027-01-01.csv");
     assert.equal(output.length, 25);
-    assert.match(output[0], /stage,duration_seconds,check_stages,multiple_main_sleeps,time_utc,utc_offset_minutes/);
+    assert.match(output[0], /stage,duration_seconds,check_stages,multiple_main_sleeps,time_utc,utc_offset_minutes,assumed_start$/);
+    assert.ok(output.slice(1).every(row => row.endsWith(",1")));
+    assert.match(await page.textContent("#trace-count"), /2 assumed starts/);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.getElementById("trace-from").value);
     for (const id of ["trace-from", "trace-to"]) {

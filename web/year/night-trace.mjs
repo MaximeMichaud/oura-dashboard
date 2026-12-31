@@ -180,7 +180,7 @@ export const NightTrace = (() => {
     const columns = stages ? "stage,duration_seconds,check_stages" :
       key === "movement" ? "movement_code,duration_seconds,assumed_start" : field + ",interval_seconds,assumed_start";
     const lines = ["day,elapsed_seconds,local_time," + columns + ",multiple_main_sleeps" + (stages ? "" : ",time_in_bed_seconds") +
-      (utc ? ",time_utc,utc_offset_minutes" : "")];
+      (utc ? ",time_utc,utc_offset_minutes" : "") + (stages ? ",assumed_start" : "")];
     for (const { day, trace, hiddenClocks, check } of rows) {
       const series = trace?.[key];
       if (!series) continue;
@@ -196,6 +196,9 @@ export const NightTrace = (() => {
           Number(Boolean(stages ? check : series.assumed)), Number(Boolean(trace.multiple))];
         if (!stages) row.push(trace.length);
         if (utc) row.push(utc(trace.startUs + elapsed) + "Z", local ? trace.startOffset : "");
+        // Stage strings have no start of their own. Append the flag to keep
+        // the existing column positions in single-night and UTC downloads.
+        if (stages) row.push(1);
         lines.push(row.join(","));
       }
     }

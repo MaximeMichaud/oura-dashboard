@@ -2064,7 +2064,11 @@ Les deux exports utilisent les champs suivants.
 * `stage` indique la phase de sommeil profond (`deep`), léger (`light`), paradoxal
   (`rem`) ou l’éveil (`awake`). Chaque ligne couvre un intervalle enregistré de 30 secondes
   ou 5 minutes. Le dernier s’arrête au lever. `duration_seconds` en donne la durée.
-  `check_stages` vaut 1 pour les nuits marquées d’un astérisque dans le comparatif.
+  Les codes des phases n’ont pas d’heure de début propre. Le lecteur place le premier
+  au coucher et marque les horaires estimés du signe ≈. Si le début de la série
+  manque, toutes les phases peuvent être décalées. La dernière colonne de chaque CSV
+  des phases, `assumed_start`, vaut toujours 1, y compris en UTC. `check_stages` vaut 1
+  pour les nuits marquées d’un astérisque dans le comparatif.
 * `multiple_main_sleeps` vaut 1 si la bague indique plusieurs sommeils principaux à cette
   date. Seul celui retenu figure dans le CSV. La virgule sépare les colonnes et le point
   marque les décimales. Ce fichier sert à l’analyse. Pour rouvrir le graphique, reprenez

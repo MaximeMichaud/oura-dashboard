@@ -128,8 +128,8 @@ ${sharing}
   <details id="one-time">
    <summary>${t("What did Oura record at 2:25 am?", "Que dit ma bague à 2 h 25 du matin ?")}</summary>
    <p>${t(
-    'On the chart, choose <b>Look up a time</b> and enter <b>0225</b>. You’ll see the stage at that time and any nearby readings, up to one interval before and after, within 15 minutes. If the chart shows time since bedtime, 0225 means 2 hours and 25 minutes after bed.',
-    'Sous le graphique, choisissez <b>Chercher une heure précise</b> et tapez <b>0225</b>. Vous verrez la phase à cette heure et les relevés proches, jusqu’à un intervalle avant et après, dans la limite de 15 minutes. Si le graphique indique une durée depuis le coucher, 0225 signifie 2 h 25 après le coucher.',
+    'On the chart, choose <b>Look up a time</b> and enter <b>0225</b>. Stage times are estimated from bedtime. You’ll see the stage and any nearby readings, up to one interval before and after, within 15 minutes. If the chart shows time since bedtime, 0225 means 2 hours and 25 minutes after bed.',
+    'Sous le graphique, choisissez <b>Chercher une heure précise</b> et tapez <b>0225</b>. Les horaires des phases sont estimés depuis le coucher. Vous verrez la phase et les relevés proches, jusqu’à un intervalle avant et après, dans la limite de 15 minutes. Si le graphique indique une durée depuis le coucher, 0225 signifie 2 h 25 après le coucher.',
    )}</p>
   </details>
   <details>
