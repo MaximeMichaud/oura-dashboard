@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fEB+8Nx8ddmEMd0NF0xCs401zmEz25IqovFnBU7sjGw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZkAa8sSBUPovmliqcMc5AYTuzW4c0O849ZJUb1hO7IE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6745,6 +6745,7 @@ SOFTWARE.
 <p id="trend-problem" class="hint" role="alert" hidden></p>
 <div id="trend-view" hidden>
 <p id="trend-mean" hidden></p>
+<div id="trend-stages"></div>
 <p class="hint" id="trend-note"></p>
 <div id="trend-move">
 <button class="secondary" id="trend-prev" aria-label="Previous period"><svg aria-hidden="true"><use href="#forward"/></svg></button>
@@ -16297,6 +16298,30 @@ return { count, average: count ? Number((total + hundredth / 2n) / hundredth) / 
 }
 
 
+function stageMismatch({light,core,deep,rem,sleep}){
+const parts=[light??core,deep,rem];
+const total=parts.reduce((sum,value)=>sum+(value??0),0);
+return total>sleep||(total<sleep&&parts.every(value=>value!=null));
+}
+
+
+
+function stageSummary(nights,key){
+let count=0,seconds=0,asleep=0;
+for(const night of nights){
+if(night[key]==null)continue;
+count++;
+seconds+=night[key];
+asleep+=night.sleep;
+}
+return{
+count,
+average: count ? Math.round(seconds / count) : null,
+percent: count ? Math.round(10000 * seconds / asleep) / 100 : null,
+};
+}
+
+
 
 function trendOverlap(model,a,b,from,to,filter){
 const days=new Map();
@@ -16595,6 +16620,8 @@ collection,
 trend,
 trendDay,
 meanHrv,
+stageSummary,
+stageMismatch,
 trendOverlap,
 trendClocks,
 clockStart,
@@ -20228,6 +20255,7 @@ plots=[];
 charts.replaceChildren();
 get("mean").hidden=true;
 get("mean").textContent= "";
+get("stages").replaceChildren();
 get("samples").textContent= "";
 get("samples").hidden=true;
 peakLink();
@@ -20276,7 +20304,8 @@ if(paired.checked)source=common;
 const trend=key=>OuraYear.trend(source,key,first.value,last.value,unit.value,days.value);
 const times=selected.some(OuraYear.isClock)?{bed:trend("bed"),wake:trend("wake")}:{};
 const hrv=selected.includes("hrv");
-const nights=hrv||(times.bed&&unit.value!== "day")
+const stages=selected.filter(key=>["deep","light","core","rem"].includes(key));
+const nights=hrv||stages.length||(times.bed&&unit.value!== "day")
 ?[...source.days.values()].filter(row=>row.day>=first.value&&row.day<=last.value&&
 OuraYear.trendDay(Date.parse(row.day),days.value))
 :[];
@@ -20292,16 +20321,37 @@ get("problem").textContent=t(
 get("problem").hidden=false;
 return;
 }
+const dates=points.reduce((sum,point)=>sum+point.dates,0);
+const coverage = count => " · " + count + "/" + dates + (dates === 1 ? " date" : " dates");
 if(hrv){
 const{count,average}=OuraYear.meanHrv(nights);
-const dates=points.reduce((sum,point)=>sum+point.dates,0);
 const value=count?String(average).replace(".",t(".",","))+ " ms":t("No reading","Aucune mesure");
 get("mean").replaceChildren(
 t("Average HRV for selected nights","VFC moyenne des nuits retenues")+ " · ",
-node("strong", value), " · " + count + "/" + dates + (dates === 1 ? " date" : " dates"),
+node("strong",value),coverage(count),
 );
 get("mean").hidden=false;
 }
+for(const key of stages){
+const{count,average,percent}=OuraYear.stageSummary(nights,key);
+const row=node("p",label(key)+ " · ");
+if(count){
+const share=String(percent).replace(".",t(".",","));
+row.append(node("strong",SleepTotals.clock(average)),t(" per night on average"," par nuit en moyenne"),
+" · ",node("strong",share+t("%"," %")),t(" of time asleep"," du sommeil"));
+}else row.append(t("No reading","Aucune mesure"));
+row.append(coverage(count));
+get("stages").append(row);
+}
+if(stages.length===2&& !paired.checked&&common.single)get("stages").append(node("div",t(
+"The two stages cover different nights. Select the same nights to compare them.",
+"Les deux phases portent sur des nuits différentes. Sélectionnez les mêmes nuits pour les comparer.",
+)));
+if(stages.length&&nights.some(night=>stages.some(key=>night[key]!=null)&&OuraYear.stageMismatch(night)))
+get("stages").append(node("div",t(
+"Some stage totals disagree with time asleep. These figures use the recorded durations.",
+"Certains totaux de phases diffèrent du temps de sommeil. Les calculs utilisent les durées enregistrées.",
+)));
 plots=selected.map((key,i)=>({
 key,points:series[i],values:axes[key]?.values??series[i].map(p=>p.median),
 separate:axes[key]?.separate??false,
@@ -23484,11 +23534,29 @@ if (has(/\b(sleep (long )?enough|enough sleep|dors assez|assez dormi)\b/)) retur
 }
 
 
-function stageDuration(text){
-if (!/\b(heures?|hours?|minutes?|duree|duration|long|much|averages?|moyennes?)\b/.test(text)) return;
-if (/\b(sommeil profond|deep sleep)\b/.test(text)) return "deep";
+function stageMetric(text){
+if (/\b(sommeil (?:lent )?profond|deep sleep)\b/.test(text)) return "deep";
 if (/\b(sommeil paradoxal|rem)\b/.test(text)) return "rem";
 if (/\b(sommeil leger|light sleep)\b/.test(text)) return "light";
+if (/\b(sommeil lent|core sleep)\b/.test(text)) return "core";
+}
+
+const stageWords=new Set(words(
+"percent percentage proportion share average averages sleep deep light core rem time asleep over last past " +
+"day days night nights week weeks weekly month months monthly year years " +
+"pourcentage part moyenne moyennes sommeil profond léger lent paradoxal temps jour jours nuit nuits semaine " +
+"semaines mois année années dernier derniers dernière dernières"
+));
+
+function stageStatistic(query,text,tokens){
+if (!query.includes("%") && !/\b(percent(?:age)?|pourcentage|proportion|part|averages?|moyennes?|share of)\b/.test(text) &&
+!text.endsWith(" share"))return;
+if(!tokens.every(w=>stageWords.has(w)))return;
+return stageMetric(text.replace(/\bsleep (?:is|was) (deep|light|core)\b/, "$1 sleep"));
+}
+
+function stageDuration(text){
+if (/\b(heures?|hours?|minutes?|duree|duration|long|much|temps|averages?|moyennes?)\b/.test(text)) return stageMetric(text);
 }
 
 const knownFiles = new Set(Object.values(terms).join(" ").match(/\w+\.csv/g));
@@ -23940,12 +24008,14 @@ const highs=table&&highScores(text,tokens);
 const month=table&&monthFile(query,text,tokens);
 const dated=table&&datedSheet(text,tokens);
 const needed=dated=== "sheet" ? "steps":activity;
+const stage=table&&stageStatistic(query,text,tokens);
+const missingStage=stage&&available&& !available.includes(stage);
 const missingActivity=needed&&available&& !available.includes(needed);
 const rank=(mode,tool,alternate)=>original.map(({section,items})=>{
 const rows=items.map(item=>{
 
 
-if(missingActivity||(!tool&&mode=== "partial" &&week&& !weekly&&item.dataset.tool=== "steps"))return{item,points:-1};
+if(missingStage||missingActivity||(!tool&&mode=== "partial" &&week&& !weekly&&item.dataset.tool=== "steps"))return{item,points:-1};
 
 if(!tool&&mode=== "partial" &&["annual","viewer","latest"].includes(item.dataset.tool))return{item,points:-1};
 if(tool){
@@ -23996,8 +24066,9 @@ const picks=oneNight=== "totals";
 const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
 const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
 const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-if(temperature||review||highs||month||weekly||stepChecks||regularity||hrvSpan||timed||omit||range||mean||watchEntry||years||monthPair||tagCsv||tagDays||activity||trained||workouts||peak||minimum||oneNight||combined||dated||weekday)hint=true;
-let ranked=temperature?rank("partial","days")
+if(stage||temperature||review||highs||month||weekly||stepChecks||regularity||hrvSpan||timed||omit||range||mean||watchEntry||years||monthPair||tagCsv||tagDays||activity||trained||workouts||peak||minimum||oneNight||combined||dated||weekday)hint=true;
+let ranked=stage?rank("partial","trends")
+:temperature?rank("partial","days")
 :review?rank("partial","annual"):highs?rank("partial","crowns"):month?rank("partial",month):weekly||stepChecks?rank("partial","steps"):omit||trained?rank("partial","marks"):watchEntry?rank("partial","source"):timed?rank("all",...timed):range?rank("partial","sheet")
 :combined?rank("partial","naps")
 :oneNight?rank("partial",oneNight)
@@ -24005,9 +24076,9 @@ let ranked=temperature?rank("partial","days")
 :minimum||peak||regularity||hrvSpan?rank("partial","trends")
 :workouts?rank("partial","workouts"):monthPair?rank("partial","dates"):tagCsv||tagDays?rank("partial","tags")
 :weekday?rank("partial","weekday"):dated?rank("partial",dated):activity?rank("partial","measures","trends"):rank("all");
-const suggested=ranked[0]?.best<0&&tokens.length>0&&
+const suggested= !stage&&ranked[0]?.best<0&&tokens.length>0&&
 !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
-let homeTool,duration;
+let homeTool,duration=stage;
 if(review&&available)homeTool= "annual";
 else if(missingActivity)homeTool=dated|| "measures";
 else if((chart||stageTime||samples)&&ranked[0]?.best<0)homeTool=chart|| "night";
@@ -24689,7 +24760,8 @@ strip.className= "stage-strip";
 strip.setAttribute("aria-hidden","true");
 const series=node("dl","");
 const complete=values.every((n)=>n!=null);
-const addsUp=complete&&values.reduce((a,b)=>a+b)===night.sleep;
+const mismatch=OuraYear.stageMismatch(night);
+const addsUp=complete&& !mismatch;
 const two=(part)=>String(part).padStart(2,"0");
 const time = (n) => Math.floor(n / 3600) + ":" + two(Math.floor(n / 60) % 60) + ":" + two(n % 60);
 for(const[i,seconds]of values.entries()){
@@ -24706,7 +24778,7 @@ series.append(item);
 if(addsUp)box.append(strip);
 box.append(series);
 box.append(node("p",t("Time asleep","Temps de sommeil")+ " · " +time(night.sleep)+ " (h:mm:ss)"));
-if(complete&& !addsUp)
+if(mismatch)
 box.append(node("p",t("These stages don’t add up to time asleep.","Le total des phases diffère de la durée du sommeil.")));
 }
 function downloadTrace(rows,key,utc=false){
@@ -26585,11 +26657,11 @@ put("tool-count",!query? "":omit
 ?t("No HRV readings in this report. Trends shows the measures you have.",
 "Ce bilan ne contient aucun relevé de VFC. Tendances affiche les mesures disponibles.")
 :hrvSpan
-?t("Suggestion · Set From and To in Trends. Choose Each night for nightly HRV or By month for medians.",
-"Suggestion · Réglez Du et Au dans Tendances. Choisissez Chaque nuit pour la VFC nocturne ou Par mois pour les médianes.")
+?t("Suggestion · Set From and To in Trends. Read the average for those nights above the chart or choose By month for medians.",
+"Suggestion · Réglez Du et Au dans Tendances. Lisez la VFC moyenne au-dessus du graphique ou choisissez Par mois pour les médianes.")
 :duration&&matches[0].dataset.tool=== "trends"
-?t("Suggestions. Choose a stage in Trends for nightly durations or group medians.",
-"Suggestions. Choisissez une phase dans Tendances pour voir les durées par nuit ou les médianes.")
+?t("Suggestions. Choose a stage in Trends for its nightly average and share of time asleep.",
+"Suggestions. Choisissez une phase dans Tendances pour voir sa durée moyenne par nuit et sa part du sommeil.")
 :suggested?t("Suggestions. Choose a tool below.","Suggestions. Choisissez un outil ci-dessous.")
 :matches.length===1?t("1 result","1 résultat"):matches.length+t(" results"," résultats"));
 const home=el("tool-home");

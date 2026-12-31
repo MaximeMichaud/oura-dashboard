@@ -308,10 +308,15 @@ SOFTWARE.
   </details>
   <details id="stage-share">
    <summary>What percentage of my sleep was deep or REM this month?</summary>
-   <p>Choose the month in the <a href="../index.html?lang=en#spreadsheet">spreadsheet tool</a>. Keep <b>Time asleep</b>, <b>Deep sleep</b> and <b>REM sleep</b>. In the XLSX, add up deep sleep, then divide by total time asleep on just the nights with a deep sleep reading. Keep measured zeros. Do the same for REM sleep using its own nights.</p>
+   <p>Open <a href="../index.html?lang=en#sleep-trends">Trends</a> with your Oura ZIP. Set <b>From</b> and <b>To</b> to the start and end of the month. Choose <b>Deep sleep</b> or <b>REM sleep</b>. Above the chart you’ll see the average duration per night, the percentage of time asleep and the number of nights with a reading.</p>
+   <p>To check the result, choose the month in the <a href="../index.html?lang=en#spreadsheet">spreadsheet tool</a>. Keep <b>Time asleep</b>, <b>Deep sleep</b> and <b>REM sleep</b>. In the XLSX, add up deep sleep, then divide by total time asleep on just the nights with a deep sleep reading. Keep measured zeros. Do the same for REM sleep using its own nights.</p>
    <p>For rows 2 through 8 with time asleep in B and deep sleep in C, format this result as a percentage.</p>
    <p><code>=SUM(C2:C8)/SUMIF(C2:C8,"&lt;&gt;",B2:B8)</code></p>
    <p>Change all three 8s to the last row. For REM in D, use D instead of C both times. If there are no readings for a stage, its share is unknown.</p>
+  </details>
+  <details id="movement">
+   <summary>Can I see when the ring detected movement?</summary>
+   <p>Choose <b>Movement</b> in <a href="../index.html?lang=en#overnight">one night</a> if your file has a complete <code>movement_30_sec</code> series. Then look up a time to see the movement code alongside the stage. The first interval is assumed to start at bedtime, so movement times are estimates. A movement code cannot tell you whether you were awake.</p>
   </details>
   <details id="one-time">
    <summary>What did Oura record at 2:25 am?</summary>
