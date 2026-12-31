@@ -166,6 +166,21 @@ test("awake means give each measured day one vote and use the display zone at Ne
   assert.equal(pulse.csv(all(data).rows, utc), raw);
 });
 
+test("within a day extra readings at the same rate can move the mean", async () => {
+  const data = await load(zip({
+    "heartrate.csv": header + [
+      "2026-12-30T08:00Z;60;awake",
+      "2026-12-30T17:00Z;90;awake",
+      "2026-12-31T08:00Z;60;awake",
+      "2026-12-31T17:00Z;90;awake",
+      "2026-12-31T17:05Z;90;awake",
+    ].join("\n"),
+  }));
+  const group = unit => pulse.trend(data, utc, "2026-12-30", "2026-12-31", data.first, data.last + 1, unit);
+  assert.deepEqual(group("day").rows.map(row => [row.readings, row.bpm]), [[2, 75], [3, 80]]);
+  assert.equal(group("month").rows[0].bpm, 77.5);
+});
+
 test("awake summaries keep repeated clock hours, missing days and the exact time limits in the CSV", async () => {
   const data = await load(csv(header + a + [
     "2026-11-01T06:30Z;81;awake",

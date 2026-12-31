@@ -49,6 +49,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await control("picker").setInputFiles(ouraZip({ "heartrate_1.csv": next, "heartrate_0.csv": first }));
     await control("result").waitFor();
     await control("view").selectOption("day");
+    assert.match(await text("method"), /hours with more readings carry more weight/i);
     assert.match(await text("count"), /No usable.*awake/);
     assert.equal(await control("csv").isVisible(), false);
     await control("month").click();
@@ -69,6 +70,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await control("view").selectOption("week");
     assert.match(await text("reading"), /70 bpm.*2026-12-28.*2027-01-03/);
     assert.match(await text("stats"), /2\/7 days/);
+    assert.match(await text("method"), /hours with more readings carry more weight.*days with readings count equally/i);
     assert.equal(await control("point").isVisible(), true);
     const weekly = await download("csv", "-awake-week");
     assert.match(weekly, /2026-12-28,2027-01-03,2,7,3,1,70,70,50,80,65,65,75,75,/);
@@ -81,6 +83,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await control("dialog").evaluate(d => d.scrollWidth <= d.clientWidth), true);
     await control("view").selectOption("raw");
     assert.equal(await control("raw-help").isVisible(), true);
+    assert.equal(await text("method"), "");
     const raw = await download("csv", "");
     assert.match(raw, /UTC\+00:00,170,workout,0/);
     assert.equal(raw.trimEnd().split("\r\n").length, 9);

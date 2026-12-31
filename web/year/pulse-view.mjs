@@ -148,8 +148,8 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
     set("csv", raw ? t("Save CSV", "Enregistrer le CSV") : t("CSV · decimal point", "CSV · point décimal"));
     set("semi", raw ? t("Semicolon CSV", "CSV avec point-virgule") : t("CSV · decimal comma", "CSV · virgule décimale"));
     set("method", raw ? "" : t(
-      "Only readings labeled “awake”. They don’t cover every waking hour. ",
-      "Seuls les relevés « awake » comptent. Ils ne couvrent pas toutes les heures d’éveil. ",
+      "Only “awake” readings count. Some hours may be missing. Within a day, hours with more readings carry more weight. ",
+      "Seuls les relevés « awake » comptent. Des heures peuvent manquer. Dans la journée, les heures avec plus de relevés pèsent davantage. ",
     ) + (daily ? t(
       "Each dot is one day’s mean. A gap means no usable reading.",
       "Chaque point donne la moyenne d’un jour. Les jours sans relevé utilisable restent vides.",

@@ -90,8 +90,8 @@ ${sharing}
     'Ouvrez votre ZIP dans <a href="' + viewer + '#heart-rate-csv">l’outil de fréquence cardiaque</a>. Vérifiez le fuseau, puis choisissez <b>30 jours</b> et <b>Moyenne par jour · awake</b>. Parcourez les points pour lire la médiane, le minimum, le maximum et le nombre de relevés du jour.',
    )}</p>
    <p>${t(
-    'Only readings Oura labels <code>awake</code> count. Gaps can remain even when you wore the ring. For a longer view, choose weekly or monthly means. Each measured day counts equally. The CSV includes the number of days measured.',
-    'Seuls les relevés qu’Oura classe dans <code>awake</code> comptent. Il peut rester des trous même si vous portiez la bague. Par semaine ou par mois, chaque jour mesuré a le même poids. Le CSV indique le nombre de jours mesurés.',
+    'Only readings Oura labels <code>awake</code> count. Gaps can remain even when you wore the ring. Hours with more readings weigh more in the daily mean. For a longer view, choose weekly or monthly means. Each measured day counts equally. The CSV includes the number of days measured.',
+    'Seuls les relevés qu’Oura classe dans <code>awake</code> comptent. Il peut rester des trous même si vous portiez la bague. Les heures avec plus de relevés pèsent davantage dans la moyenne du jour. Par semaine ou par mois, chaque jour mesuré a le même poids. Le CSV indique le nombre de jours mesurés.',
    )}</p>
   </details>
   <details id="monthly"><summary>${t("How can I compare my average heart rate and HRV by month?", "Comment comparer mon pouls moyen et ma VFC par mois ?")}</summary>

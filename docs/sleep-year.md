@@ -1654,6 +1654,11 @@ to read a day's mean, median, lowest and highest heart rate and sample count. Th
 includes only readings Oura labels `awake`. There can be long gaps during waking hours.
 For a workout or a night, switch back to **All readings**.
 
+Within one day, each reading counts equally. For example, a morning reading at 60 bpm
+and one at 90 bpm at 17:00 give 75 bpm. A second reading at 90 bpm at 17:05 brings
+the mean to 80 bpm. A change in sampling alone can move the average. To check which
+hours were measured, switch to **All readings** and look at the times for `awake`.
+
 **Weekly mean · awake** and **Monthly mean · awake** give each measured day equal weight.
 For example, a day with one reading at 60 bpm and a day with nine at 80 bpm average
 70 bpm together. The median is also taken over the daily means. The low and high are

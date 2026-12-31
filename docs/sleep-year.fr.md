@@ -1783,6 +1783,12 @@ relevés du jour. Seuls les relevés qu’Oura classe dans `awake` comptent. De 
 périodes d’éveil peuvent rester sans mesure. Pour une séance ou une nuit, revenez à
 **Tous les relevés**.
 
+Dans la journée, chaque relevé a le même poids. Par exemple, un relevé à 60 bpm le
+matin et un autre à 90 bpm à 17 h donnent une moyenne de 75 bpm. Un deuxième relevé
+à 90 bpm à 17 h 05 la porte à 80 bpm. La fréquence des mesures peut donc à elle seule
+modifier la moyenne. Pour vérifier les heures couvertes, choisissez **Tous les relevés**
+et regardez les horaires des lignes `awake`.
+
 **Par semaine · awake** et **Par mois · awake** donnent le même poids à chaque jour
 mesuré. Une journée avec un relevé à 60 bpm et une autre avec neuf relevés à 80 bpm
 donnent ensemble une moyenne de 70 bpm. La médiane porte aussi sur les moyennes
