@@ -27,7 +27,7 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 * **Saved files** · [Open a sleep CSV](https://maximemichaud.github.io/oura-dashboard/) or
   [reopen a private HTML report](https://maximemichaud.github.io/oura-dashboard/#reopen).
 * **Docker** · [Start Streamlit](#connect-for-one-session) or
-  [sync automatically](#keep-your-history-on-your-server) every 30 minutes.
+  [sync automatically](#keep-your-history-on-your-server) every 30 minutes, then [use the CLI](docs/cli.md).
   [Live access](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API) requires a membership on Gen3 and newer rings.
 
 [Find a tool](https://maximemichaud.github.io/oura-dashboard/#find-tool) · [Sleep trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) · [Sleep totals by date range, Excel and CSV](https://maximemichaud.github.io/oura-dashboard/#spreadsheet)

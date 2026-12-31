@@ -5,17 +5,27 @@
 Only have an Oura ZIP? [Choose dates and columns in your browser](https://maximemichaud.github.io/oura-dashboard/#daily-csv)
 to get a daily CSV or Excel file without Docker. The ZIP stays on your device.
 
-Run `./oura` in the repository after your [Compose stack](../README.md#keep-your-history-on-your-server)
-has synced. It runs inside the existing Streamlit container, using the dashboard's read-only
-PostgreSQL login. Your computer needs Docker Compose and a shell. You can read the stored history
-while Oura is offline. The command cannot import new readings or read a standalone browser session.
+**Before setup**, you can list the commands with Docker alone. Docker downloads the public
+image if needed. The container runs without network access, an Oura account or a database.
+
+```bash
+docker run --rm --network none ghcr.io/maximemichaud/oura-dashboard/streamlit:latest python -m oura_local --help
+```
+
+**After your [Compose stack](../README.md#keep-your-history-on-your-server) has synced**, run
+`./oura` from the repository. The wrapper needs Docker Compose, a shell and the running Streamlit
+container, even for `./oura --help`. It reads PostgreSQL with the dashboard’s read-only login.
+You can query stored history while Oura is offline. The CLI cannot import readings or open a ZIP.
 
 ```bash
 ./oura status
 ./oura today
 ./oura week
 ./oura gaps --days 30
+./oura export daily --last 7 --columns sleep_seconds,hrv_ms,steps
 ```
+
+The last command prints one CSV row per completed day, including dates without readings.
 
 If your shell cannot run `./oura`, replace it with `docker compose exec -T streamlit python -m oura_local`.
 For example, `docker compose exec -T streamlit python -m oura_local week` works in PowerShell too.
