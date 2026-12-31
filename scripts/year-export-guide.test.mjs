@@ -76,6 +76,12 @@ for (const [lang, folder] of Object.entries(links)) {
       assert.equal(await field.inputValue(), "25230");
       await page.click("#alternate");
       assert.equal(await field.inputValue(), "25230");
+      const cli = page.locator("#zip-cli");
+      await cli.locator("summary").press("Enter");
+      assert.ok(await cli.getByText("./oura zip export.zip --columns sleep_seconds,hrv_ms,steps", { exact: true }).isVisible());
+      assert.equal(await cli.getByRole("link").getAttribute("href"),
+        "https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/cli.md#read-an-oura-zip-offline");
+      assert.equal(await field.inputValue(), "25230");
       for (const width of [280, 320, 390, 768, 1200]) {
         await page.setViewportSize({ width, height: 760 });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

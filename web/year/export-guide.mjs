@@ -1,6 +1,6 @@
 export const guidePaths = { en: "oura-export/", fr: "fr/export-oura/" };
 
-export function exportGuide({ t, viewer, arrow, sharing }) {
+export function exportGuide({ t, viewer, arrow, sharing, github }) {
   const support = "https://support.ouraring.com/hc/" + t("en-us", "fr") + "/articles/360025441594";
   const excel = "https://support.microsoft.com/" + t("en-gb", "fr-fr") + "/excel/review-guidelines-for-customizing-a-number-format";
   const title = t("Convert your Oura Ring export to Excel or CSV", "Convertir un export Oura Ring en Excel ou CSV");
@@ -116,6 +116,17 @@ export function exportGuide({ t, viewer, arrow, sharing }) {
       "This experimental download uses the main sleep only. It does not sync. Back up your existing readings before any manual import, which can replace values.",
       "Ce téléchargement expérimental porte sur le sommeil principal. Aucun envoi automatique. Sauvegardez vos relevés avant tout import manuel, qui peut remplacer des valeurs.",
     )}</p></details>
+   <details id="zip-cli"><summary>${t("How do I convert an Oura ZIP to CSV in the terminal?", "Comment convertir mon ZIP Oura en CSV dans le terminal ?")}</summary>
+    <p>${t(
+      'From the current <code>main</code> branch of Oura Dashboard, use Node.js 22.17 or later. Replace <code>export.zip</code> with the path to your ZIP.',
+      'Dans le dossier d’Oura Dashboard, sur la branche <code>main</code> à jour, utilisez Node.js 22.17 ou une version ultérieure. Remplacez <code>export.zip</code> par le chemin du ZIP.',
+    )}</p>
+    <p><code>./oura zip export.zip --columns sleep_seconds,hrv_ms,steps</code></p>
+    <p>${t(
+      "Each date gets one row with sleep in seconds, average nightly HRV in ms and steps. Missing readings stay blank.",
+      "Chaque ligne donne le sommeil en secondes, la VFC moyenne de la nuit en ms et les pas de la journée. Les mesures absentes restent vides.",
+    )} <a href="${github}/blob/main/docs/cli.md#read-an-oura-zip-offline" target="_blank" rel="noreferrer">${t("Choose dates and columns or get JSON", "Choisir les dates, les colonnes ou le format JSON (en anglais)")}</a>.</p>
+   </details>
    <details><summary>${t("Can I open an extracted file offline?", "Puis-je ouvrir un fichier décompressé hors ligne ?")}</summary>
     <p>${t(
       'In the viewer choose <b>Save offline HTML</b>. Disconnect, open that copy and pick <b>Convert my export to Excel or CSV</b>. Choose <code>App Data/sleepmodel.csv</code> for sleep alone. Keep the original ZIP for scores and steps.',

@@ -69,7 +69,7 @@ export function buildGuide(lang, guidePaths, content, css, js, digest) {
  <a id="star-guide" href="${github}" target="_blank" rel="noreferrer"><span aria-hidden="true">☆</span><span>${t("Star the project on GitHub", "Ajouter une étoile sur GitHub")}</span></a>
  <span id="guide-status" role="status"></span>
 </div>`;
-  const { title, description, main, imageAlt } = content({ fr, t, viewer, arrow, sharing });
+  const { title, description, main, imageAlt } = content({ fr, t, viewer, arrow, sharing, github });
   return `<!doctype html>
 <html lang="${lang}">
 <head>

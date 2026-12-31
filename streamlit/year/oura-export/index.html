@@ -288,6 +288,11 @@ SOFTWARE.
    <details><summary>Missing Oura HRV in Intervals.icu?</summary>
     <p>Open the <a href="../index.html?lang=en#daily-csv">daily table</a>. Check <b>Add nights</b> before opening your ZIP. Pick one missing date, expand <b>Fill a gap in Intervals.icu</b> and select HRV. The local Wellness CSV contains just the Oura date and your average HRV in ms.</p>
     <p>This experimental download uses the main sleep only. It does not sync. Back up your existing readings before any manual import, which can replace values.</p></details>
+   <details id="zip-cli"><summary>How do I convert an Oura ZIP to CSV in the terminal?</summary>
+    <p>From the current <code>main</code> branch of Oura Dashboard, use Node.js 22.17 or later. Replace <code>export.zip</code> with the path to your ZIP.</p>
+    <p><code>./oura zip export.zip --columns sleep_seconds,hrv_ms,steps</code></p>
+    <p>Each date gets one row with sleep in seconds, average nightly HRV in ms and steps. Missing readings stay blank. <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/cli.md#read-an-oura-zip-offline" target="_blank" rel="noreferrer">Choose dates and columns or get JSON</a>.</p>
+   </details>
    <details><summary>Can I open an extracted file offline?</summary>
     <p>In the viewer choose <b>Save offline HTML</b>. Disconnect, open that copy and pick <b>Convert my export to Excel or CSV</b>. Choose <code>App Data/sleepmodel.csv</code> for sleep alone. Keep the original ZIP for scores and steps.</p></details>
   </div>

@@ -2,7 +2,7 @@
 // putting a file name supplied by a visitor or their search text in a URL.
 export const filePaths = { en: "oura-export-files/", fr: "fr/fichiers-export-oura/" };
 
-export function fileGuide({ t, viewer, arrow, sharing }) {
+export function fileGuide({ t, viewer, arrow, sharing, github }) {
   const title = t("Oura Ring ZIP files and CSV columns explained", "Fichiers du ZIP Oura Ring et colonnes des CSV");
   const description = t(
     "Find the CSV, column and unit for sleep, HRV, heart rate, workouts, steps, scores or tags in an Oura Ring export. See which date to use and open the right tool offline.",
@@ -321,6 +321,11 @@ ${directory}
     `<a href="${viewer}#oura-export">Request your export</a> in Membership Hub. Keep the original ZIP. If you extract it, choose the original filenames from a single export. Some sleep and daily filenames end with two dates.`,
     `<a href="${viewer}#oura-export">Demandez votre export</a> dans l’espace membres. Gardez le ZIP d’origine. Après extraction, choisissez les fichiers d’un seul export sans les renommer. Certains noms de fichiers de sommeil et de données quotidiennes se terminent par deux dates.`,
   )}</p>
+  <h3>${t("Can I join several CSVs by date?", "Puis-je réunir plusieurs CSV par date ?")}</h3>
+  <p>${t(
+    'Open the <a href="' + viewer + '#daily-csv">daily table</a>, check <b>Add nights</b> and select your ZIP. For repeat exports, use the',
+    'Ouvrez le <a href="' + viewer + '#daily-csv">tableau quotidien</a>, cochez <b>Ajouter les nuits</b> et choisissez votre ZIP. Pour répéter l’export, utilisez la',
+  )} <a href="${github}/blob/main/docs/cli.md#read-an-oura-zip-offline" target="_blank" rel="noreferrer">${t("offline ZIP command", "commande hors ligne (en anglais)")}</a>.</p>
   <h3>${t("Why do the dates differ?", "Pourquoi les dates diffèrent-elles ?")}</h3>
   <p>${t(
     `<a href="${days}">Oura groups sleep from 6 pm to 6 pm and activity from 4 am to 4 am</a>. Keep <code>day</code> as written. For example, the night labelled January 1 is paired with December 31 steps in a sleep report. The daily spreadsheet keeps those steps on December 31.`,

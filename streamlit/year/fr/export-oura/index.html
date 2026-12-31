@@ -288,6 +288,11 @@ SOFTWARE.
    <details><summary>Il manque des jours de VFC Oura dans Intervals.icu ?</summary>
     <p>Ouvrez le <a href="../../index.html?lang=fr#daily-csv">tableau quotidien</a>. Cochez <b>Ajouter les nuits</b> avant d’ouvrir le ZIP. Choisissez une date manquante, ouvrez <b>Compléter mon historique Intervals.icu</b> et choisissez la VFC. Le CSV Wellness local contient seulement la date Oura et votre VFC moyenne en ms.</p>
     <p>Ce téléchargement expérimental porte sur le sommeil principal. Aucun envoi automatique. Sauvegardez vos relevés avant tout import manuel, qui peut remplacer des valeurs.</p></details>
+   <details id="zip-cli"><summary>Comment convertir mon ZIP Oura en CSV dans le terminal ?</summary>
+    <p>Dans le dossier d’Oura Dashboard, sur la branche <code>main</code> à jour, utilisez Node.js 22.17 ou une version ultérieure. Remplacez <code>export.zip</code> par le chemin du ZIP.</p>
+    <p><code>./oura zip export.zip --columns sleep_seconds,hrv_ms,steps</code></p>
+    <p>Chaque ligne donne le sommeil en secondes, la VFC moyenne de la nuit en ms et les pas de la journée. Les mesures absentes restent vides. <a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/cli.md#read-an-oura-zip-offline" target="_blank" rel="noreferrer">Choisir les dates, les colonnes ou le format JSON (en anglais)</a>.</p>
+   </details>
    <details><summary>Puis-je ouvrir un fichier décompressé hors ligne ?</summary>
     <p>Dans le lecteur, choisissez <b>Enregistrer l’outil HTML</b>. Déconnectez-vous, ouvrez cette copie et choisissez <b>Convertir mon export en Excel ou CSV</b>. Ouvrez <code>App Data/sleepmodel.csv</code> pour le sommeil seul. Gardez le ZIP pour les scores et les pas.</p></details>
   </div>
