@@ -941,10 +941,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       "private,2026-12-31,long_sleep,25201,2026-12-30T22:30:00-05:00,2026-12-31T06:30:00-05:00",
       "second,2026-12-31,late_nap,900,2026-12-31T15:00:00-05:00,2026-12-31T15:18:00-05:00",
     ].join("\n");
-    async function checkSquare(name) {
+    async function checkSquare(name, hash = "") {
       const ink = await page.evaluate(() => window.ink.splice(0));
       assert.ok(ink.some(g => g.text === "OURA DASHBOARD"));
-      const credit = ink.find(g => g.text === "maximemichaud.github.io/oura-dashboard");
+      const url = site.slice("https://".length) + hash;
+      const credit = ink.find(g => g.text === url.replace(/\/$/, ""));
       assert.ok(credit && credit.size >= 24, name + " has a readable viewer address");
       for (const { text, points } of ink) {
         assert.doesNotMatch(String(text), /private|sleepmodel|dailyactivity/i);
@@ -955,17 +956,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const viewer = new URL("index.html?lang=fr&source=private", dir);
     for (const [tool, hash] of [
       ["totals", "#sleep-totals"], ["calendar", "#sleep-calendar"], ["timing", "#sleep-clock"],
-      ["naps", "#naps"], ["steps", "#step-totals"],
+      ["naps", "#naps"], ["steps", "#step-totals"], ["crowns", "#crowns"],
     ]) {
       // A distinct query starts each card with a fresh document and clipboard.
       // A hash change alone would leave the previous file and its dialogs open.
       viewer.searchParams.set("source", "private-" + tool);
       await page.goto(viewer.href + hash);
-      const other = tool === "naps" || tool === "steps";
+      const other = ["naps", "steps", "crowns"].includes(tool);
+      const [name, data] = tool === "steps" ? ["dailyactivity.csv", "day,steps\n2026-12-31,6789"]
+        : tool === "crowns" ? ["dailysleep.csv", "day,score\n2026-12-31,90"]
+        : ["sleepmodel.csv", csv];
       await page.setInputFiles(other ? "#" + tool + "-picker" : "#picker", {
-        name: tool === "steps" ? "dailyactivity.csv" : "sleepmodel.csv",
-        mimeType: "text/csv",
-        buffer: Buffer.from(tool === "steps" ? "day,steps\n2026-12-31,6789" : csv),
+        name, mimeType: "text/csv", buffer: Buffer.from(data),
       });
       const panel = other ? "#" + tool + "-dialog[open]" : "#" + tool + "[open]";
       const open = page.locator(panel + " #" + tool + "-poster");
@@ -977,7 +979,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const copy = page.locator("#poster-copy");
       const status = page.locator("#poster-link-status");
       await copy.waitFor();
-      await checkSquare(tool);
+      await checkSquare(tool, hash);
       await copy.press("Enter");
       assert.deepEqual(await page.evaluate(() => window.copied), [site + hash]);
       assert.match(await status.innerText(), /Lien de l’outil vide copié/);

@@ -192,7 +192,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.deepEqual(printed, [
         "OURA DASHBOARD", "My median sleep",
         labels[0], "6 h 40", coverage[0], labels[1], "7 h 40", coverage[1],
-        labels[2], "1 h 00 longer", "One full circle is 24 hours", "maximemichaud.github.io/oura-dashboard",
+        labels[2], "1 h 00 longer", "One full circle is 24 hours", "maximemichaud.github.io/oura-dashboard/" + hash,
       ]);
       await page.locator("#poster-copy").press("Enter");
       await page.waitForFunction(() => window.lastURL);

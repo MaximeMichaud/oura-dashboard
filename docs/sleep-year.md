@@ -2003,6 +2003,8 @@ These detailed series aren’t saved in reports.
   To let someone make their own, use **Copy link to the empty tool** in the preview.
   The link opens the tool for that card, or the main viewer for a poster. It contains
   no file, dates, settings or readings. Paste it next to your image or share just the link.
+  If you receive just the image, enter the full address at the bottom, including the part
+  after `#` (for example, `#step-totals`), or scan the QR code if the card has one.
   **Share PNG** opens the device’s share menu with only the preview image. Choose a destination
   or cancel. The destination can keep a copy. If the browser does not support sharing files,
   **Save PNG** lets you keep the image or attach it yourself. Keep the HTML report private.

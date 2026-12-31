@@ -1859,7 +1859,10 @@ action("save-report", () => {
   }
 });
 
-const posterAddress = publicSite.replace(/^https:\/\//, "").replace(/\/$/, "");
+// Print the same clean destination as Copy link, even when the image travels alone.
+function posterAddress(tool = "viewer") {
+  return addressFor(tool).replace(/^https:\/\//, "").replace(/\/$/, "");
+}
 function posterSource() {
   if (model.demo) return t("SYNTHETIC TEST DATA", "DONNÉES FICTIVES DE TEST");
   if (model.apple) return t("APPLE HEALTH · ESTIMATE", "APPLE SANTÉ · ESTIMATION");
@@ -1908,7 +1911,7 @@ function drawPoster() {
         "Each stroke is a night, arranged by value.",
         "Chaque trait représente une nuit, classée par valeur.",
       ),
-      credit: posterAddress,
+      credit: posterAddress(),
     },
     detailed,
   );
@@ -1978,7 +1981,7 @@ function drawStepCard() {
   YearArt.stepsPoster(el("print"), {
     ...item,
     title: t("My steps · ", "Mes pas · ") + item.label,
-    link: posterAddress,
+    link: posterAddress("steps"),
   });
   put("poster-warning", [item.label, item.total, item.count, item.average].join(" · ") + t(
     ". The arc shows the share of days recorded. Check the card before sharing. With one day, the total is that day’s count.",
@@ -2031,7 +2034,7 @@ function showPoster(kind, options) {
       put("poster-status", "");
       YearArt.dailyPoster(el("print"), {
         title: t("My Oura totals", "Mon bilan Oura"), dates, rows,
-        link: posterAddress + (code.checked ? "" : "/#daily-csv"),
+        link: code.checked ? posterAddress() : posterAddress(kind),
         invite: t("Make your own", "Créez votre carte"),
         code: code.checked ? ctx => drawCode(ctx, addressFor("days"), 5) : null,
       });
@@ -2047,7 +2050,7 @@ function showPoster(kind, options) {
       put("poster-status", "");
       YearArt.gapPoster(el("print"), {
         ...comparison,
-        link: posterAddress + (code.checked ? "" : "/#compare-devices"),
+        link: code.checked ? posterAddress() : posterAddress(kind),
         invite: t("Compare your nights", "Comparez vos nuits"),
         // The card uses a 2× context, so every module is 11 whole pixels.
         code: code.checked ? ctx => drawCode(ctx, addressFor("source"), 5.5) : null,
@@ -2061,7 +2064,7 @@ function showPoster(kind, options) {
       " Vérifiez les chiffres avant de partager. La carte omet les dates, les noms des sources et le détail des nuits.",
     ));
   } else if (kind === "dates" || kind === "marks") {
-    YearArt.comparisonPoster(el("print"), { ...comparison, source: posterSource(), link: posterAddress });
+    YearArt.comparisonPoster(el("print"), { ...comparison, source: posterSource(), link: posterAddress(kind) });
     const groups = comparison.groups.map(g => g.label + " · " + g.value + " · " + g.count);
     put("poster-warning", sourceNote() + [comparison.title, ...groups, comparison.change, comparison.scale].join(". ") + t(
       ". Review the figures before sharing. The image leaves out dates, tags and individual nights.",
@@ -2070,7 +2073,7 @@ function showPoster(kind, options) {
   } else if (kind === "crowns") {
     const card = crowns.card();
     if (!card) return;
-    YearArt.crownPoster(el("print"), { ...card, link: posterAddress });
+    YearArt.crownPoster(el("print"), { ...card, link: posterAddress(kind) });
     const byScore = card.breakdown.map(pair => pair.join(" · "));
     put("poster-warning", [card.year, card.total + " " + card.label, card.dates, ...byScore, card.triple, card.caption].filter(Boolean).join(" · ") + t(
       ". With one date these counts describe that day. Check the image before sharing.",
@@ -2080,7 +2083,7 @@ function showPoster(kind, options) {
     const summary = naps.card();
     if (!summary) return;
     const { coverage, ...card } = summary;
-    YearArt.napPoster(el("print"), { ...card, link: posterAddress });
+    YearArt.napPoster(el("print"), { ...card, link: posterAddress(kind) });
     put("poster-warning", card.year + " · " + card.count + " " + card.label + ". " + coverage + t(
       ". Only the year and count are shown. Review the card before sharing.",
       ". La carte indique uniquement l’année et le nombre de siestes. Vérifiez-la avant de la partager.",
@@ -2096,7 +2099,7 @@ function showPoster(kind, options) {
       average: t("Average per night", "Moyenne par nuit"),
       caption: t("Total time asleep", "Sommeil cumulé"),
       total: SleepTotals.duration(totals.seconds, fmt),
-      link: posterAddress,
+      link: posterAddress(kind),
     });
     put("poster-warning", sourceNote() + t(
       "This card shows the year, recorded nights, total and average sleep. The count is out of the full year, including future dates. The arc shows the average out of 24 hours.",
@@ -2107,7 +2110,7 @@ function showPoster(kind, options) {
     YearArt.sleepClockPoster(el("print"), counts, {
       ...content,
       top: posterSource(),
-      credit: posterAddress,
+      credit: posterAddress(kind),
     });
     put("poster-warning", sourceNote() + t(
       "This image shows the year, time distribution and counts. Your routine may be recognizable even without individual dates. Review it before sharing.",
@@ -2123,7 +2126,7 @@ function showPoster(kind, options) {
       run: el("calendar-longest").textContent + (counts.runs.length > 1
         ? " (" + counts.runs.length + t(" times)", " fois)")
         : ""),
-      credit: posterAddress,
+      credit: posterAddress(kind),
     });
     put("poster-warning", sourceNote() + t(
       "This image shows which dates reached your chosen duration. Empty squares mark gaps between your first and last readings of the year. Check it before sharing.",

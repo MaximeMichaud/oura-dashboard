@@ -2159,8 +2159,10 @@ Les bilans ne contiennent pas ces séries détaillées.
   Pour que quelqu’un crée sa propre carte, choisissez **Copier le lien de l’outil vide**
   dans l’aperçu. Le lien ouvre l’outil correspondant à la carte ou le lecteur pour une affiche.
   Il ne contient ni fichier, ni date, ni réglage, ni mesure. Joignez-le à l’image ou envoyez-le seul.
-  **Partager le PNG** ouvre le menu de
-  partage de l’appareil avec cette seule image. Choisissez une destination ou annulez. Le destinataire
+  Si vous recevez seulement l’image, recopiez toute l’adresse au bas de la carte, y compris
+  la partie après `#` (par exemple `#step-totals`), ou scannez le code QR s’il y en a un.
+  **Partager le PNG** ouvre le menu de partage de l’appareil avec cette seule image.
+  Choisissez une destination ou annulez. Le destinataire
   peut en conserver une copie. Si votre navigateur ne propose pas ce menu, utilisez **Enregistrer le PNG**
   pour garder l’image ou la joindre vous-même. Gardez le bilan HTML privé.
 * Choisissez **Effacer** avant de prêter votre appareil. Le bouton **Précédent** peut rouvrir
