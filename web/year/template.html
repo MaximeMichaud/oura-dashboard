@@ -547,6 +547,7 @@
   <details id="trends">
    <summary data-fr="Suivre une ou deux mesures dans le temps">Track one or two measures over time</summary>
    <button hidden id="trend-bed-pair" class="secondary" data-fr="Comparer le sommeil au temps au lit">Compare sleep and time in bed</button>
+   <button hidden id="trend-peak-pair" class="secondary"></button>
    <div id="trend-fields" class="relation-inputs">
     <label><span data-fr="Première mesure">First measure</span><select id="trend-primary" autocomplete="off"></select></label>
     <label><span data-fr="Comparer avec">Compare with</span><select id="trend-second" autocomplete="off"></select></label>
@@ -591,6 +592,8 @@
     <div id="trend-charts"></div>
     <input id="trend-position" type="range" min="0" max="0" value="0" step="1" aria-label="Selected period" autocomplete="off">
     <div id="trend-axis" aria-hidden="true"></div>
+    <p id="trend-samples" class="hint" hidden></p>
+    <button id="trend-open-peak" class="learn" aria-haspopup="dialog" hidden data-fr="Voir le maximum de cette nuit">See this night’s highest reading</button>
     <p id="trend-instructions" class="hint"></p>
     <label class="daily-option csv-option"><input type="checkbox" id="trend-comma" autocomplete="off"><span data-fr="CSV avec virgule décimale (47,5) et colonnes séparées par un point-virgule">CSV with decimal commas (47,5) and semicolons between columns</span></label>
     <div id="trend-actions">

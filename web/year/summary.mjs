@@ -275,7 +275,7 @@ export const OuraYear = (() => {
   // Each bucket owns an inclusive range. Step through calendar days, including
   // days with no main sleep, so the two charts never slide past one another.
   function trend(model, key, from, to, unit, filter = "all") {
-    if (!metrics.includes(key) || !validDay(from) || !validDay(to) || from > to ||
+    if ((!metrics.includes(key) && key !== "peakHrv") || !validDay(from) || !validDay(to) || from > to ||
         !["day", "week", "month", "year"].includes(unit) || !["all", "mon_fri", "sat_sun"].includes(filter)) return [];
     const end = Date.parse(to);
     const series = [];
@@ -292,6 +292,17 @@ export const OuraYear = (() => {
       if (stamp < end && unit === "year" && !day.endsWith("-12-31")) continue;
       const point = group(rows, key, first, day);
       point.dates = dates;
+      if (key === "peakHrv" && point.count) {
+        const coverage = { measured: 0, slots: 0, incomplete: 0, assumed: 0 };
+        for (const { peak } of rows) {
+          if (!peak) continue;
+          coverage.measured += peak.measured;
+          coverage.slots += peak.total;
+          if (peak.measured < peak.total) coverage.incomplete++;
+          if (peak.assumed) coverage.assumed++;
+        }
+        point.coverage = coverage;
+      }
       if (unit === "year") {
         const year = Number(day.slice(0, 4));
         point.yearDays = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY;

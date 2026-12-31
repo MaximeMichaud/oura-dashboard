@@ -126,6 +126,17 @@ export const NightTrace = (() => {
     return { total, before, inside, after };
   }
 
+  // Use the recorded five-minute series. Never replace a missing maximum
+  // with the nightly mean or promote a lower sample past an invalid maximum.
+  function peakHrv(trace) {
+    const series = trace?.variability;
+    if (!series || series.interval !== 300) return null;
+    const readings = series.values.filter(n => n != null);
+    const value = Math.max(...readings);
+    if (value < 0.01 || value > 1000) return null;
+    return { value, measured: readings.length, total: coverage(trace, "variability").total, assumed: series.assumed };
+  }
+
   function readings(trace, key) {
     if (key === "phases") return runs(trace);
     const { offset, interval, values } = trace[key];
@@ -234,5 +245,5 @@ export const NightTrace = (() => {
     return day;
   }
 
-  return { columns, read, stageAt, runs, readings, coverage, locate, around, neighbours, latest, csv, timeOfDay };
+  return { columns, read, stageAt, runs, readings, coverage, peakHrv, locate, around, neighbours, latest, csv, timeOfDay };
 })();

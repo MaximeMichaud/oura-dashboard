@@ -80,7 +80,7 @@
   --series: var(--mint);
   padding: 14px 0 2px;
 }
-#trend-bed-pair {
+#trend-bed-pair, #trend-peak-pair {
   min-height: 44px;
   margin: 12px 0 0;
   padding: .65em 1em;

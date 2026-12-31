@@ -1041,7 +1041,7 @@ function render({ focusMetric = false, savedRelation = null, keepDate = false } 
   clockView.update(model, year, fmt, startMode === "timing");
   el("timing-jump").hidden = startMode !== "timing";
   sources.update(model, data.year, fmt);
-  trends.update(model, fmt);
+  trends.update(model, fmt, traces);
   el("trend-jump").hidden = startMode !== "trends";
   el("weekday-jump").hidden = startMode !== "weekday";
   relations.update(model, data.year, fmt, savedRelation);
@@ -1449,6 +1449,11 @@ const calendarView = CalendarView({
 const relations = RelationView({ el, put, node, t, download });
 const trends = TrendView({
   el, node, t, download,
+  openPeak(day) {
+    const series = traces.get(day).variability;
+    const i = series.values.indexOf(Math.max(...series.values));
+    inspectNight(day, series.offset + i * series.interval, "variability");
+  },
   compare: selection => {
     relations.fromTrends(selection);
     openPanel("relations");

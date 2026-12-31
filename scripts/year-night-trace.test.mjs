@@ -1127,3 +1127,20 @@ test("a stopped series and an earlier wake time differ in the private reading CS
     }
   }
 });
+
+// Treat the night as a half-open interval. The average reported by the ring
+// can be present without any samples and cannot tell us their maximum.
+test("nightly HRV peaks use the slots in the original sleep period and retain their coverage", async () => {
+  const peak = async input => NightTrace.peakHrv(await trace({ hrv: input }));
+  assert.deepEqual(await peak(night.hrv), { value: 60, measured: 12, total: 12, assumed: false });
+  const bounds = signal([950, null, 90, 55, null, 80, 81, 76, 92.25, 72, 30, 82, 66, 960], "2026-12-31T23:25:00+05:45");
+  assert.deepEqual(await peak(bounds), { value: 92.25, measured: 10, total: 12, assumed: false });
+  assert.deepEqual(await peak(signal([42.5, 68], null)), { value: 68, measured: 2, total: 12, assumed: true });
+  assert.deepEqual(await peak(signal([8, 86], "2026-12-31T23:50:00+05:45")), {
+    value: 86, measured: 2, total: 12, assumed: false,
+  });
+  for (const input of ["", "no", signal([0, null]), signal([17, 83, 1001]), signal([41, 66], start, 60)])
+    assert.equal(await peak(input), null);
+  assert.equal(NightTrace.peakHrv({ error: "conflict" }), null);
+  assert.equal(NightTrace.peakHrv(undefined), null);
+});

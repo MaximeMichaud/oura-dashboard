@@ -10,6 +10,7 @@ export const YearFormat = (french, apple = false) => {
     core: t("Core sleep", "Sommeil lent"),
     rem: t("REM sleep", "Sommeil paradoxal"),
     hrv: t("HRV", "VFC"),
+    peakHrv: t("Highest HRV (5 min)", "VFC maximale (5 min)"),
     low: t("Lowest heart rate", "Pouls minimum"),
     avgHr: t("Average heart rate (file)", "Pouls moyen (fichier)"),
     sleepScore: t("Sleep score", "Score de sommeil"),

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-br4tkrh0/hlq9zRrxc1D0d4PB0KCS5pi+ksbLsxjcN0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p42UMHuWZMPIS2N+IXDIKSrC7zdqKEmpgNBRcjjGzso='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5739,7 +5739,7 @@ font-size: .9rem;
 --series: var(--mint);
 padding: 14px 0 2px;
 }
-#trend-bed-pair {
+#trend-bed-pair, #trend-peak-pair {
 min-height: 44px;
 margin: 12px 0 0;
 padding: .65em 1em;
@@ -6572,6 +6572,7 @@ SOFTWARE.
 <details id="trends">
 <summary data-fr="Suivre une ou deux mesures dans le temps">Track one or two measures over time</summary>
 <button hidden id="trend-bed-pair" class="secondary" data-fr="Comparer le sommeil au temps au lit">Compare sleep and time in bed</button>
+<button hidden id="trend-peak-pair" class="secondary"></button>
 <div id="trend-fields" class="relation-inputs">
 <label><span data-fr="Première mesure">First measure</span><select id="trend-primary" autocomplete="off"></select></label>
 <label><span data-fr="Comparer avec">Compare with</span><select id="trend-second" autocomplete="off"></select></label>
@@ -6616,6 +6617,8 @@ SOFTWARE.
 <div id="trend-charts"></div>
 <input id="trend-position" type="range" min="0" max="0" value="0" step="1" aria-label="Selected period" autocomplete="off">
 <div id="trend-axis" aria-hidden="true"></div>
+<p id="trend-samples" class="hint" hidden></p>
+<button id="trend-open-peak" class="learn" aria-haspopup="dialog" hidden data-fr="Voir le maximum de cette nuit">See this night’s highest reading</button>
 <p id="trend-instructions" class="hint"></p>
 <label class="daily-option csv-option"><input type="checkbox" id="trend-comma" autocomplete="off"><span data-fr="CSV avec virgule décimale (47,5) et colonnes séparées par un point-virgule">CSV with decimal commas (47,5) and semicolons between columns</span></label>
 <div id="trend-actions">
@@ -9599,6 +9602,17 @@ const inside = total - before - after - values.filter((n) => n != null).length;
 return { total, before, inside, after };
 }
 
+
+
+function peakHrv(trace) {
+const series = trace?.variability;
+if (!series || series.interval !== 300) return null;
+const readings = series.values.filter(n => n != null);
+const value = Math.max(...readings);
+if (value < 0.01 || value > 1000) return null;
+return { value, measured: readings.length, total: coverage(trace, "variability").total, assumed: series.assumed };
+}
+
 function readings(trace, key) {
 if (key === "phases") return runs(trace);
 const { offset, interval, values } = trace[key];
@@ -9707,7 +9721,7 @@ if (!trace.error && (!day || date > day)) day = date;
 return day;
 }
 
-return { columns, read, stageAt, runs, readings, coverage, locate, around, neighbours, latest, csv, timeOfDay };
+return { columns, read, stageAt, runs, readings, coverage, peakHrv, locate, around, neighbours, latest, csv, timeOfDay };
 })();
 
 const mainSleepChoice = (t) => t(
@@ -15503,7 +15517,7 @@ return { days, single };
 
 
 function trend(model, key, from, to, unit, filter = "all") {
-if (!metrics.includes(key) || !validDay(from) || !validDay(to) || from > to ||
+if ((!metrics.includes(key) && key !== "peakHrv") || !validDay(from) || !validDay(to) || from > to ||
 !["day", "week", "month", "year"].includes(unit) || !["all", "mon_fri", "sat_sun"].includes(filter)) return [];
 const end = Date.parse(to);
 const series = [];
@@ -15520,6 +15534,17 @@ if (stamp < end && unit === "month" && new Date(stamp + DAY).getUTCDate() !== 1)
 if (stamp < end && unit === "year" && !day.endsWith("-12-31")) continue;
 const point = group(rows, key, first, day);
 point.dates = dates;
+if (key === "peakHrv" && point.count) {
+const coverage = { measured: 0, slots: 0, incomplete: 0, assumed: 0 };
+for (const { peak } of rows) {
+if (!peak) continue;
+coverage.measured += peak.measured;
+coverage.slots += peak.total;
+if (peak.measured < peak.total) coverage.incomplete++;
+if (peak.assumed) coverage.assumed++;
+}
+point.coverage = coverage;
+}
 if (unit === "year") {
 const year = Number(day.slice(0, 4));
 point.yearDays = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY;
@@ -19050,16 +19075,19 @@ showSelection();
 
 
 
-const TrendView = ({ el, node, t, download, compare }) => {
+const TrendView = ({ el, node, t, download, compare, openPeak }) => {
 const get = (id) => el("trend-" + id);
 const panel = el("trends"), charts = get("charts"), slider = get("position");
 const first = get("first"), last = get("last"), unit = get("unit");
 const primary = get("primary"), second = get("second"), days = get("days");
 const paired = get("paired"), pairing = get("pairing"), overlap = get("overlap");
-let model, fmt, keys, focusDay, common, plots = [], graphs = [];
+let model, report, fmt, keys, focusDay, common, plots = [], graphs = [];
 const two = (n) => String(n).padStart(2, "0");
 const clock = (m) => two(Math.floor(m / 60)) + ":" + two(Math.floor(m % 60)) + ":" + two(Math.round((m % 1) * 60));
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+const label = key => key === "hrv" && keys.includes("peakHrv")
+? t("Average HRV", "VFC moyenne") : fmt.metricLabels[key];
 
 function reading(key, n) {
 if (OuraYear.isDuration(key)) {
@@ -19109,7 +19137,7 @@ slot.style.setProperty("--height", n / 31 * 100 + "%");
 if (n) slot.className = "recorded";
 bar.append(slot);
 });
-cell.append(node("span", fmt.metricLabels[key]), node("strong", periodValue(key, point)),
+cell.append(node("span", label(key)), node("strong", periodValue(key, point)),
 node("span", point.count + "/" + point.yearDays));
 if (point.count) cell.append(node("span", covered(point)));
 cell.append(bar);
@@ -19118,7 +19146,6 @@ row.append(cell);
 get("annual").append(row);
 }
 }
-
 
 
 function build(lines) {
@@ -19139,7 +19166,7 @@ if (max === min) box.classList.add("level");
 const marks = lines.map(({ key, points, values }, index) => {
 const header = node("div", ""), result = node("strong", ""), dot = node("b", "");
 header.className = "trend-reading";
-header.append(node("h3", fmt.metricLabels[key]), result);
+header.append(node("h3", label(key)), result);
 if (index) header.classList.add("overlay");
 box.append(dot);
 row.append(header);
@@ -19227,7 +19254,7 @@ if (n != null) dot.style.top = (y(n) * 100) + "%";
 const total = p.yearDays ?? p.dates;
 result.textContent = periodValue(key, p) + (unit.value === "day" ? "" : " · " + p.count + "/" + total);
 if (p.firstReading) result.append(node("small", " · " + covered(p)));
-return fmt.metricLabels[key] + " " + result.textContent;
+return label(key) + " " + result.textContent;
 });
 }
 return { mark, draw };
@@ -19306,6 +19333,19 @@ get("common").textContent = prefix + " · " + sharedCount(count);
 if (single) get("common").textContent += " · " + single + t(" with only one", " avec une seule");
 readings.push(get("common").textContent);
 }
+const peak = plots.find(p => p.key === "peakHrv")?.points[i];
+const samples = get("samples");
+const info = peak?.coverage;
+samples.hidden = !info;
+get("open-peak").hidden = !info || unit.value !== "day";
+samples.textContent = "";
+if (info) {
+const { measured, slots, incomplete, assumed } = info;
+samples.textContent = t("HRV readings", "Relevés de VFC") + " · " + measured + "/" + slots +
+(incomplete ? t(" · Nights with gaps", " · Nuits avec des lacunes") + " · " + incomplete : "") +
+(assumed ? t(" · Starts assumed at bedtime", " · Départs supposés au coucher") + " · " + assumed : "");
+readings.push(samples.textContent);
+}
 const summary = [title, ...readings].join(". ");
 get("label").setAttribute("aria-label", summary);
 slider.setAttribute("aria-valuetext", summary);
@@ -19315,6 +19355,8 @@ function clear() {
 graphs = [];
 plots = [];
 charts.replaceChildren();
+get("samples").textContent = "";
+get("samples").hidden = get("open-peak").hidden = true;
 get("years").hidden = true;
 get("annual").replaceChildren();
 common = null;
@@ -19350,7 +19392,7 @@ common = OuraYear.trendOverlap(model, primary.value, second.value, first.value, 
 overlap.textContent = t("Date range · ", "Période · ") + sharedCount(common.days.size);
 if (common.single) overlap.textContent += " · " + common.single + t(" with only one", " avec une seule");
 get("common").hidden = unit.value === "day" || !common.single;
-if (common.days.size) {
+if (common.days.size && !selected.includes("peakHrv")) {
 get("compare").hidden = false;
 get("compare").textContent = t("Explore correlations", "Voir les corrélations") +
 " · " + fmt.nights(common.days.size);
@@ -19382,7 +19424,8 @@ separate: axes[key]?.separate ?? false,
 
 
 const bedPair = selected.includes("sleep") && selected.includes("inBed");
-const together = bedPair && (unit.value === "day" || paired.checked || !common.single);
+const hrvPair = selected.includes("hrv") && selected.includes("peakHrv");
+const together = (bedPair || hrvPair) && (unit.value === "day" || paired.checked || !common.single);
 graphs = together ? [build(plots)] : plots.map(line => build([line]));
 get("note").textContent = {
 day: paired.checked ? t("A point for each night with both readings.", "Un point par nuit avec les deux mesures.")
@@ -19416,10 +19459,21 @@ if (slots < points.length) get("note").textContent += t(
 " Les dates grisées sont hors filtre.",
 );
 }
-if (bedPair && !together) get("note").textContent += t(
+if (hrvPair && !common.days.size) get("note").textContent += t(
+" No night in this selection has both HRV readings. Check the dates or use a single measure.",
+" Aucune nuit de cette sélection n’a les deux mesures de VFC. Vérifiez les dates ou choisissez une seule mesure.",
+);
+else if ((bedPair || hrvPair) && !together) get("note").textContent += t(
 " The two medians use different nights. Select the same nights to see both lines on one scale.",
 " Les deux médianes portent sur des nuits différentes. Utilisez les mêmes nuits pour voir les courbes sur une seule échelle.",
 );
+if (selected.includes("peakHrv")) {
+get("note").textContent += t(
+" The nightly high is the largest 5 min HRV reading in the file. Gaps can hide a higher value.",
+" Le maximum de chaque nuit vient des relevés de VFC à 5 min d’intervalle du fichier. Il peut manquer une valeur plus haute.",
+);
+if (hrvPair) get("note").textContent += t(" The average comes from the file.", " La moyenne vient du fichier.");
+}
 if (selected.includes("avgHr")) get("note").textContent += t(
 " The file’s nightly average uses 30-second readings. Oura’s app averages five-minute blocks and can show a different value.",
 " Le pouls moyen du fichier vient de relevés de 30 secondes. L’application Oura fait la moyenne de blocs de cinq minutes et peut afficher une valeur différente.",
@@ -19430,9 +19484,9 @@ if (plots.some(p => p.separate)) get("note").textContent += t(
 );
 const ambiguous = plots.some(p => p.points.some(point => point.ambiguous));
 get("instructions").textContent = t(
-"Tap a chart or use the slider to check " + (together ? "both durations on one scale." : plots.length === 2 ? "both scales on the same dates." : "each date range.") +
+"Tap a chart or use the slider to check " + (together ? "both readings on one scale." : plots.length === 2 ? "both scales on the same dates." : "each date range.") +
 (ambiguous ? " Varies means the times are too spread out for a median." : ""),
-"Touchez le graphique ou déplacez le curseur pour lire " + (together ? "les deux durées sur la même échelle." : plots.length === 2 ? "les deux échelles aux mêmes dates." : "chaque période.") +
+"Touchez le graphique ou déplacez le curseur pour lire " + (together ? "les deux mesures sur la même échelle." : plots.length === 2 ? "les deux échelles aux mêmes dates." : "chaque période.") +
 (ambiguous ? " « Variable » indique des heures trop dispersées pour une médiane." : ""),
 ) + (paired.checked
 ? t(" A period with no nights in common has no dot.", " Une période sans nuit commune n’a pas de point.")
@@ -19446,21 +19500,23 @@ draw();
 }
 
 function options(a, b) {
-primary.replaceChildren(...keys.map(k => new Option(fmt.metricLabels[k], k)));
+primary.replaceChildren(...keys.map(k => new Option(label(k), k)));
 primary.value = a;
 second.replaceChildren(new Option(t("None", "Aucune"), ""),
-...keys.filter(k => k !== a).map(k => new Option(fmt.metricLabels[k], k)));
+...keys.filter(k => k !== a).map(k => new Option(label(k), k)));
 second.value = b || "";
 second.disabled = keys.length < 2;
 }
 
-function update(current, format) {
-const same = current === model;
-model = current;
+function update(current, format, traces) {
+const same = current === report;
+report = current;
 fmt = format;
+if (!same) model = current;
 if (!same) paired.checked = get("comma").checked = false;
 if (!current) {
-get("bed-pair").hidden = true;
+get("peak-pair").hidden = get("bed-pair").hidden = true;
+get("peak-pair").textContent = "";
 panel.open = false;
 pairing.hidden = true;
 keys = focusDay = null;
@@ -19474,6 +19530,20 @@ return clear();
 if (!same) {
 days.value = "all";
 keys = OuraYear.available(model);
+
+
+if (traces) {
+const days = new Map(current.days);
+for (const [day, row] of days) {
+const peak = NightTrace.peakHrv(traces.get(day));
+if (peak) days.set(day, { ...row, peakHrv: peak.value, peak });
+}
+if ([...days.values()].some(row => row.peak)) {
+keys.push("peakHrv");
+model = { ...current, days };
+}
+}
+get("peak-pair").hidden = !keys.includes("peakHrv");
 get("bed-pair").hidden = !keys.includes("inBed");
 const dates = [...model.days.keys()].sort();
 for (const field of [first, last]) {
@@ -19488,6 +19558,8 @@ unit.value = length <= 90 ? "day" : length <= 730 ? "week" : "month";
 const extra = ["hrv", "low", "avgHr", "deep", "rem", "readiness", "wake"].find(k => keys.includes(k));
 options("sleep", extra ?? keys[1]);
 } else options(primary.value, second.value);
+get("peak-pair").textContent = keys.includes("hrv")
+? t("Average and highest HRV", "VFC moyenne et maximale") : fmt.metricLabels.peakHrv;
 render();
 }
 
@@ -19497,14 +19569,20 @@ if (!common?.days.size) return;
 compare({ x: primary.value, y: second.value, from: first.value, to: last.value, days: days.value });
 };
 
-get("bed-pair").onclick = () => {
-options("sleep", "inBed");
-paired.checked = true;
+get("open-peak").onclick = () => openPeak(focusDay);
+get("bed-pair").onclick = () => pair("sleep", "inBed");
+get("peak-pair").onclick = () => keys.includes("hrv") ? pair("hrv", "peakHrv") : pair("peakHrv");
+function pair(a, b) {
+options(a, b);
+
+paired.checked = b === "peakHrv"
+? OuraYear.trendOverlap(model, a, b, first.value, last.value, days.value).days.size > 0
+: Boolean(b);
 render();
 if (get("view").hidden) first.focus();
-else if (slider.disabled) paired.focus();
+else if (slider.disabled) (b ? paired : primary).focus();
 else slider.focus();
-};
+}
 get("report").onclick = () => {
 el("year").focus({ preventScroll: true });
 el("year").scrollIntoView({ block: "center" });
@@ -19541,7 +19619,7 @@ render();
 get("csv").onclick = () => {
 if (!plots.length) return;
 const measures = plots.map(({ key }) => {
-const name = NightRelations.column(key).replace(/hh_mm$/, "hh_mm_ss");
+const name = key === "peakHrv" ? "peak_hrv_ms" : NightRelations.column(key).replace(/hh_mm$/, "hh_mm_ss");
 return { name, field: name.replace(/_(seconds|ms|bpm|hh_mm_ss)$/, "") };
 });
 const columns = measures.flatMap(({ name, field }) =>
@@ -19556,6 +19634,8 @@ if (yearly) for (const { field } of measures) {
 columns.push(field + "_first_date", field + "_last_date");
 for (let m = 1; m <= 12; m++) columns.push(field + "_count_" + two(m));
 }
+const peaks = plots.find(p => p.key === "peakHrv");
+if (peaks) columns.push("hrv_samples", "hrv_slots", "incomplete_hrv_nights", "assumed_hrv_start_nights");
 const line = cells => NightRelations.csvLine(cells, get("comma").checked);
 const lines = [line(["from", "to", ...columns])];
 plots[0].points.forEach(({ from, to, dates, yearDays }, i) => {
@@ -19565,7 +19645,7 @@ const { count, median } = points[i];
 
 let value = median;
 if (median != null && OuraYear.isClock(key)) value = clock(median);
-else if (median != null && (key === "hrv" || key === "low" || key === "avgHr")) value = Number(median.toPrecision(15));
+else if (median != null && (key === "hrv" || key === "peakHrv" || key === "low" || key === "avgHr")) value = Number(median.toPrecision(15));
 return [value, count];
 });
 if (filtered) cells.push(days.value, dates);
@@ -19574,6 +19654,10 @@ if (paired.checked) cells.push(1);
 if (yearly) for (const { points } of plots) {
 const { firstReading, lastReading, months } = points[i];
 cells.push(firstReading, lastReading, ...months);
+}
+if (peaks) {
+const c = peaks.points[i].coverage;
+cells.push(c?.measured, c?.slots, c?.incomplete, c?.assumed);
 }
 lines.push(line([from, to, ...cells]));
 });
@@ -21769,6 +21853,7 @@ light: t("Light sleep", "Sommeil léger"),
 core: t("Core sleep", "Sommeil lent"),
 rem: t("REM sleep", "Sommeil paradoxal"),
 hrv: t("HRV", "VFC"),
+peakHrv: t("Highest HRV (5 min)", "VFC maximale (5 min)"),
 low: t("Lowest heart rate", "Pouls minimum"),
 avgHr: t("Average heart rate (file)", "Pouls moyen (fichier)"),
 sleepScore: t("Sleep score", "Score de sommeil"),
@@ -23941,7 +24026,7 @@ el("calendar-jump").hidden = startMode !== "calendar";
 clockView.update(model, year, fmt, startMode === "timing");
 el("timing-jump").hidden = startMode !== "timing";
 sources.update(model, data.year, fmt);
-trends.update(model, fmt);
+trends.update(model, fmt, traces);
 el("trend-jump").hidden = startMode !== "trends";
 el("weekday-jump").hidden = startMode !== "weekday";
 relations.update(model, data.year, fmt, savedRelation);
@@ -24349,6 +24434,11 @@ inspectNight(day);
 const relations = RelationView({ el, put, node, t, download });
 const trends = TrendView({
 el, node, t, download,
+openPeak(day) {
+const series = traces.get(day).variability;
+const i = series.values.indexOf(Math.max(...series.values));
+inspectNight(day, series.offset + i * series.interval, "variability");
+},
 compare: selection => {
 relations.fromTrends(selection);
 openPanel("relations");

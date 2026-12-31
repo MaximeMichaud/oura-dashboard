@@ -809,3 +809,130 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await list.count(), 0);
   });
 }
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " compares daily and monthly HRV peaks only in the original file and shows the sample count", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 740 } });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    const labels = () => page.locator(".trend-reading strong").allTextContents();
+    const download = async id => {
+      const [d] = await Promise.all([page.waitForEvent("download"), page.locator(id).press("Enter")]);
+      return readFile(await d.path());
+    };
+    const data = ["day;type;bedtime_start;bedtime_end;total_sleep_duration;average_hrv;hrv"];
+    function add(day, average, items, interval = 300, assumed = false) {
+      const start = day + "T01:00:00+01:00";
+      const series = items ? JSON.stringify({ timestamp: assumed ? null : start, interval, items }) : "";
+      data.push([day, "long_sleep", start, day + "T01:20:00+01:00", 1140, average, series].join(";"));
+    }
+    add("2026-12-31", 50, [44, 55, 51, 50]);
+    add("2027-01-01", 42.5, [null, 89.5, 12, 89.5, 850]);
+    add("2027-01-02", 37, null);
+    add("2027-01-03", 40, [50, 20, 58, 40], 600);
+    add("2027-01-04", "", [120, 80, 100, 72]);
+    add("2027-01-05", 57, [60, 53, 81], 300, true);
+    await page.goto(viewer.href + "?lang=en#sleep-trends");
+    const original = { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(data.join("\n")) };
+    await page.setInputFiles("#picker", original);
+    await page.waitForSelector("#trend-unit");
+    assert.equal(await page.locator("#trend-primary option[value=peakHrv]").count(), 1);
+    assert.equal(await page.isVisible("#trend-peak-pair"), true);
+    assert.deepEqual(await labels(), ["0:19:00", "57 ms"]);
+    await page.locator("#trend-peak-pair").press("Enter");
+    assert.equal(await page.inputValue("#trend-primary"), "hrv");
+    assert.equal(await page.inputValue("#trend-second"), "peakHrv");
+    assert.equal(await page.isChecked("#trend-paired"), true);
+    assert.deepEqual(await labels(), ["57 ms", "81 ms"]);
+    assert.equal(await page.locator("#trend-charts canvas").count(), 1);
+    assert.ok(await page.isHidden("#trend-compare"));
+    assert.match(await page.textContent("#trend-samples"), /3\/4.*bedtime/i);
+    assert.match(await page.getAttribute("#trend-position", "aria-valuetext"), /3\/4/);
+    const file = (await download("#trend-csv")).toString().trim().split(/\r?\n/);
+    assert.equal(file[0], "from,to,hrv_ms,hrv_count,peak_hrv_ms,peak_hrv_count,report_days,selected_dates,both_readings_only,hrv_samples,hrv_slots,incomplete_hrv_nights,assumed_hrv_start_nights");
+    assert.equal(file[2], "2027-01-01,2027-01-01,42.5,1,89.5,1,all,1,1,3,4,1,0");
+    assert.equal(file[5], "2027-01-04,2027-01-04,,0,,0,all,1,1,,,,");
+    assert.equal(file[6], "2027-01-05,2027-01-05,57,1,81,1,all,1,1,3,4,1,1");
+    await page.locator("#trend-position").press("ArrowLeft");
+    assert.ok(await page.isHidden("#trend-open-peak"));
+    assert.equal(await page.textContent("#trend-samples"), "");
+    await page.locator("#trend-position").press("Home");
+    await page.locator("#trend-position").press("ArrowRight");
+    await page.locator("#trend-open-peak").press("Enter");
+    assert.ok(await page.isVisible("#trace-dialog"));
+    assert.equal(await page.locator("button[data-trace][aria-pressed=true]").getAttribute("data-trace"), "variability");
+    assert.equal(await page.textContent("#trace-time"), "01:05:00");
+    assert.equal(await page.textContent("#trace-value"), "89.5 ms");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "trend-open-peak");
+    await page.selectOption("#trend-unit", "month");
+    assert.ok(await page.isHidden("#trend-open-peak"));
+    assert.deepEqual(await labels(), ["49.8 ms · 2/5", "85.3 ms · 2/5"]);
+    assert.match(await page.textContent("#trend-samples"), /6\/8/);
+    const monthly = (await download("#trend-csv")).toString().trim().split(/\r?\n/);
+    assert.equal(monthly[2], "2027-01-01,2027-01-05,49.75,2,85.25,2,all,5,1,6,8,2,1");
+    await page.uncheck("#trend-paired");
+    assert.equal(await page.locator("#trend-charts canvas").count(), 2);
+    assert.match(await page.textContent("#trend-samples"), /10\/12/);
+    await page.click("#language");
+    assert.match(await page.textContent("#trend-note"), /maximum.*5 min/);
+    assert.equal(await page.inputValue("#trend-second"), "peakHrv");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.click("#export");
+    const saved = await download("#save-report");
+    await page.keyboard.press("Escape");
+    await page.click("#clear");
+    assert.equal(await page.textContent("#trend-samples"), "");
+    await page.setInputFiles("#picker", { name: "report.html", mimeType: "text/html", buffer: saved });
+    await page.waitForSelector("#results");
+    assert.equal(await page.locator("#trend-primary option[value=peakHrv]").count(), 0);
+    assert.ok(await page.isHidden("#trend-peak-pair"));
+    assert.equal(await page.inputValue("#trend-second"), "hrv");
+    assert.deepEqual(errors, []);
+  });
+}
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " keeps HRV peaks useful without averages or dates in common", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 740 } });
+    page.setDefaultTimeout(6000);
+    const upload = async mean => {
+      const rows = [
+        "day;type;bedtime_start;bedtime_end;total_sleep_duration;average_hrv;hrv",
+        "2026-01-01;long_sleep;2026-01-01T00:00:00Z;2026-01-01T07:12:00Z;25000;" + mean + ";",
+        '2026-01-02;long_sleep;2026-01-02T00:00:00Z;2026-01-02T06:01:00Z;20555;;{"interval":300,"items":[51,67,null,70]}',
+      ];
+      await page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+      await page.waitForSelector("#results");
+      if (!await page.isVisible("#trend-primary")) await page.click("#trends summary");
+    };
+    const button = page.locator("#trend-peak-pair");
+    await page.goto(viewer.href + "?lang=fr#sleep-trends");
+    await upload("");
+    assert.doesNotMatch(await button.innerText(), /moyenne/i);
+    await button.press("Enter");
+    assert.equal(await page.inputValue("#trend-primary"), "peakHrv");
+    assert.equal(await page.inputValue("#trend-second"), "");
+    assert.match(await page.textContent("#trend-samples"), /3\/73/);
+    assert.doesNotMatch(await page.textContent("#trend-note"), /moyenne/i);
+    await page.click("#clear");
+    await upload("52");
+    await page.selectOption("#trend-unit", "month");
+    await button.press("Enter");
+    assert.equal(await page.isChecked("#trend-paired"), false);
+    assert.deepEqual(await page.locator(".trend-reading strong").allTextContents(), ["52 ms · 1/2", "70 ms · 1/2"]);
+    assert.equal(await page.locator("#trend-charts canvas").count(), 2);
+    assert.match(await page.textContent("#trend-overlap"), /0 nuit/);
+    assert.match(await page.textContent("#trend-note"), /aucune nuit/i);
+    assert.equal(await page.isVisible("#trend-compare"), false);
+    await page.selectOption("#trend-second", "sleep");
+    assert.equal(await page.isVisible("#trend-compare"), true);
+    assert.equal(await page.textContent("#trend-samples"), "");
+    await page.click("#clear");
+  });
+}
