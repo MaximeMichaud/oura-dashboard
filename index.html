@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-e6lYiZA0F4+5jJf4y5d6mmnMSj1nsWjfEsndTC1GfEE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QjIuT8irxCWLxXpcdEfEEzsW7+Je/DNKwkXXIHtyVRc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -565,6 +565,16 @@ margin: 10px 0 0;
 color: var(--sub);
 font-size: 0.91rem;
 margin: 12px 0;
+}
+#quick-today {
+color: var(--mint);
+text-decoration: underline;
+text-underline-offset: 3px;
+}
+@media (max-width: 365px) {
+.quick-end:has(#quick-today:not([hidden])) label {
+flex-basis: 100%;
+}
 }
 #quick-end {
 font-size: 1rem;
@@ -7070,13 +7080,14 @@ SOFTWARE.
 <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
 <h2 id="quick-title" tabindex="-1" autofocus></h2>
 <div id="quick-report-note">
-<p data-fr="Une nuit suffit. Saisissez ou collez la durée du sommeil à la date du réveil.">One night is enough. Type or paste time asleep on the date you woke up.</p>
+<p id="quick-intro" data-fr="Une nuit suffit. Saisissez ou collez la durée du sommeil à la date du réveil.">One night is enough. Type or paste time asleep on the date you woke up.</p>
 <p class="hint" data-fr="Pas d’enregistrement automatique. Téléchargez le bilan pour garder vos nuits.">No autosave. Download your report to keep your nights.</p>
 </div>
 <p id="quick-watch-note" hidden data-fr="À la date du réveil, notez la durée hors éveil et siestes. A vient du bilan. B reste ici, hors du bilan HTML.">Enter time asleep on the wake date. Exclude naps. A is your report. B stays here, outside the HTML report.</p>
 <div class="quick-end">
 <label for="quick-end" data-fr="Jusqu’au">Through</label>
 <input type="date" id="quick-end" min="2000-01-14" autocomplete="off" required aria-describedby="quick-date-error">
+<button class="learn" id="quick-today" hidden data-fr="Aujourd’hui">Today</button>
 </div>
 <div id="quick-pending" hidden>
 <p id="quick-date-error" role="status"></p>
@@ -16637,6 +16648,7 @@ return{day,end:day<minimum?minimum:day};
 function setup({el,node,put,t,format,median,showReport,setEditing,discard}){
 const dialog=el("quick-dialog");
 const end=el("quick-end");
+const todayButton=el("quick-today");
 const tabs=[el("quick-earlier"),el("quick-later")];
 const rows=el("quick-rows");
 const readings=new Map();
@@ -16752,8 +16764,8 @@ else edits.add(day);
 function pasteError({error,line}){
 const messages={
 limit:t("Copy at most 14 rows of dates and durations.","Copiez au plus 14 lignes de dates et de durées."),
-date:t("Paste one duration or use a wake date in these two weeks (YYYY-MM-DD).",
-"Collez une seule durée ou indiquez une date de réveil de ces deux semaines (AAAA-MM-JJ)."),
+date:t("Paste one duration or use a wake date in these two weeks (YYYY-MM-DD). For other weeks, change Through first.",
+"Collez une seule durée ou indiquez une date de réveil de ces deux semaines (AAAA-MM-JJ). Pour d’autres dates, changez d’abord « Jusqu’au »."),
 columns:t("Paste one duration or two columns together, wake date and time asleep.",
 "Collez une seule durée ou deux colonnes ensemble, date du réveil et durée du sommeil."),
 duplicate:t("This wake date appears twice.","Cette date de réveil apparaît deux fois."),
@@ -16835,6 +16847,7 @@ tabs[selected].focus();
 };
 
 function paint(index){
+refreshLimit();
 selected=index;
 warn();
 rows.after(el("quick-error"));
@@ -16945,6 +16958,8 @@ const today=iso(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
 const limit=lastKnown>today?lastKnown:today;
 
 if(end.max!==limit)end.max=limit;
+todayButton.hidden= !periods|| !!comparison||end.value!==periods[1][6]||end.value>=today;
+return today;
 }
 function forgetRetry(){
 retry.hidden=true;
@@ -16991,6 +17006,7 @@ const index=periods[0].includes(day)?0:1;
 paint(index);
 tabs[index].focus({preventScroll:true});
 }
+todayButton.onclick=()=>move(refreshLimit());
 end.onfocus=refreshLimit;
 end.oninput=end.onchange=pendingDate;
 el("quick-compare").onclick=()=>{
@@ -17079,6 +17095,7 @@ edits.clear();
 rows.after(el("quick-error"));
 rows.replaceChildren();
 end.value=end.max= "";
+todayButton.hidden=true;
 end.removeAttribute("aria-invalid");
 el("quick-pending").hidden=true;
 el("quick-values").disabled=false;
@@ -17109,6 +17126,7 @@ return(model,watch=null)=>{
 empty();
 comparison=watch;
 el("quick-report-note").hidden=el("quick-change").hidden= !!watch;
+el("quick-intro").hidden= !!model;
 el("quick-watch-note").hidden= !watch;
 put("quick-title",watch?t("B · Watch nights","B · Nuits de la montre"):t("Your nights","Vos nuits"));
 put("quick-done",watch?t("Compare","Comparer"):t("View my report","Voir mon bilan"));
