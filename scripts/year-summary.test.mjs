@@ -331,3 +331,44 @@ test("conflicting clock directions keep the two years and both medians", () => {
   assert.equal(compare(1110, 4).change, null);
   assert.ok(!compare(1110, 4).uncertain);
 });
+
+test("one night uses the previous 28 calendar dates even across New Year", () => {
+  const nights = [
+    example("2026-12-05", 86400, { hrv: 140 }), // One day before the reference starts.
+    example("2026-12-06", 25175, { deep: 0, hrv: 36 }),
+    example("2026-12-12", 24600, { deep: 1800, hrv: 43 }),
+    example("2026-12-15", 25230, { deep: 1200, hrv: 44 }),
+    example("2026-12-31", 28800, { deep: 3000, hrv: 52 }),
+    example("2027-01-01", 25500, { hrv: 39 }),
+    example("2027-01-02", 19200, { hrv: 68 }),
+    example("2027-01-03", 20460, { deep: 0, hrv: 24 }),
+    example("2027-01-04", 3600),
+  ];
+  const model = load(...nights.reverse());
+  const { from, to, rows } = year.priorNights(model, "2027-01-03");
+  assert.equal(from, "2026-12-06");
+  assert.equal(to, "2027-01-02");
+  assert.deepEqual(rows, [
+    { key: "sleep", value: 20460, count: 6, median: 25202.5, change: -79 },
+    { key: "deep", value: 0, count: 4, median: null, change: null },
+    { key: "hrv", value: 24, count: 6, median: 43.5, change: -19.5 },
+  ]);
+  // A missing measure does not substitute a different night's reading.
+  const next = year.priorNights(model, "2027-01-04").rows;
+  assert.deepEqual(next.find(row => row.key === "hrv"), { key: "hrv", value: null, count: 6, median: 43.5, change: null });
+  assert.equal(year.priorNights(model, "2026-12-30"), null);
+});
+
+test("one night needs five reference readings per measure, including zero deep sleep", () => {
+  const model = load(...["02-02", "02-03", "02-05", "02-13", "02-29", "03-01"].map((day, i) =>
+    example("2024-" + day, 19830 + i * 60, { deep: [0, 0, 0, 540, 1200, 0][i] })));
+  const { from, to, rows } = year.priorNights(model, "2024-03-01");
+  assert.deepEqual([from, to], ["2024-02-02", "2024-02-29"]);
+  assert.deepEqual(rows, [
+    { key: "sleep", value: 20130, count: 5, median: 19950, change: 3 },
+    { key: "deep", value: 0, count: 5, median: 0, change: 0 },
+  ]);
+  const first = year.priorNights(model, "2024-02-02").rows;
+  assert.equal(first[0].count, 0);
+  assert.equal(first[0].change, null);
+});

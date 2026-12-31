@@ -1485,6 +1485,33 @@ select option {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+#prior {
+  margin-top: 14px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+#prior summary { padding: 12px 0; }
+#prior[open] summary { margin-bottom: 10px; }
+#prior-days {
+  background: var(--paper);
+  border-radius: 14px;
+  padding-inline: 14px;
+  margin: 12px 0;
+}
+#prior-days div { padding: 10px 0; }
+#prior-days div + div { border-top: 1px solid var(--line); }
+#prior-days dt { font-size: 0.92rem; }
+#prior-days dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 10px;
+  line-height: 1.5;
+}
+#prior-days strong { font-size: 1.15rem; color: var(--mint); }
+#prior-days dd:last-child { color: var(--sub); font-size: 0.85rem; }
 #main-sleeps {
   margin-top: 14px;
   text-align: left;

@@ -124,6 +124,9 @@ with the median gap and counts at 5, 15 and 30 minutes. The card leaves out date
 <details>
 <summary>Compare nights and check correlations</summary>
 
+* [How did last night compare?](https://maximemichaud.github.io/oura-dashboard/#last-night)
+  Check the latest night in your file against [the previous 28 days](docs/sleep-year.md#compare-one-night-with-the-previous-28-days).
+  Each of the three measures shows how many earlier nights had a reading.
 * **How much of last night was REM sleep?** Choose a date below the circle to see
   [sleep stages](docs/sleep-year.md#check-one-night). Select **REM sleep** to see how it varied over the year.
 * Switch to time asleep, heart rate variability (HRV), lowest heart rate, bedtime or wake-up.
@@ -318,6 +321,7 @@ For events missing from Oura, the importer has a separate [read-only comparison]
 
 * **How did last night compare?** The home page compares time asleep, deep sleep and heart rate
   variability (HRV) against the previous 28 days. Each card shows how many nights contributed.
+  With just the ZIP, [compare one night in your browser](docs/sleep-year.md#compare-one-night-with-the-previous-28-days).
   Switch **Measure** to lowest heart rate, breathing rate or temperature deviation.
   Choose **Workouts** to compare the night after a logged workout with other nights, or
   **Weekends** to compare Saturday and Sunday with weekdays.

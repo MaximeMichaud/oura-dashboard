@@ -48,6 +48,7 @@ const startRoutes = new Map([
   ["#spreadsheet", "sheet"],
   ["#apple-spreadsheet", "sheet"],
   ["#sleep-log", "log"],
+  ["#last-night", "latest"],
   ["#overnight", "trace"],
   ["#sleep-stages", "stages"],
   ["#sleep-totals", "totals"],
@@ -147,6 +148,7 @@ function showStart(mode) {
     year: t("Your year in sleep | Oura Ring export viewer", "Votre année de sommeil | Export Oura Ring"),
     sheet: t("Sleep to Excel or CSV | Oura Dashboard", "Sommeil vers Excel ou CSV | Oura Dashboard"),
     stages: t("Compare Oura sleep stages across nights | Oura Dashboard", "Comparer les phases de sommeil Oura | Oura Dashboard"),
+    latest: t("Last night vs the previous 28 days | Oura Dashboard", "Dernière nuit et 28 jours précédents | Oura Dashboard"),
     trace: t("Overnight heart rate and sleep stages | Oura Dashboard", "Pouls et phases de sommeil | Oura Dashboard"),
     weekday: t("Sleep by day of the week | Oura Dashboard", "Sommeil par jour de la semaine | Oura Dashboard"),
     trends: t("Oura sleep and HRV trends | Oura Dashboard", "Tendances du sommeil et de la VFC Oura | Oura Dashboard"),
@@ -751,10 +753,45 @@ function openTrace() {
   inspectNight((data.days[pin] ?? initialDate()).day);
 }
 action("open-trace", openTrace);
+function showPrior(day) {
+  const list = el("prior-days");
+  list.replaceChildren();
+  el("prior").hidden = false;
+  const history = OuraYear.priorNights(model, day);
+  el("prior-rule").hidden = !history;
+  if (!history) {
+    put("prior-window", t("No main sleep on ", "Aucune nuit enregistrée le ") + fmt.date(day, true) + ".");
+    return;
+  }
+  const { rows, from, to } = history;
+  put("prior-window", t("Prior 28 days · ", "28 jours avant · ") + fmt.span(from, to, true));
+  for (const { key, value, count, median, change } of rows) {
+    const row = node("div", "");
+    row.append(node("dt", fmt.metricLabels[key]));
+    const reading = node("dd", "");
+    reading.append(node("strong", value == null ? t("No reading", "Sans relevé") : fmt.value(key, value)));
+    if (change != null) reading.append(node("span", fmt.change(key, change)));
+    const base = median == null ? t("Too few nights", "Trop peu de nuits")
+      : t("Median ", "Médiane ") + fmt.value(key, median);
+    row.append(reading, node("dd", base + " · " + count + t(" / 28 nights", " / 28 nuits")));
+    list.append(row);
+  }
+}
+function openLatest() {
+  const year = model.years[0];
+  const day = model.byYear.get(year).reduce((last, row) => row.day > last ? row.day : last, "");
+  if (year === data.year) selectDay(data.days.findIndex(d => d.day === day));
+  else selectYear(year, day);
+  const panel = el("prior");
+  panel.open = true;
+  panel.querySelector("summary").focus({ preventScroll: true });
+  el("date").closest(".scrub").scrollIntoView({ block: "start" });
+}
 function syncDate() {
   const chosen = data.days[pin];
   const { day, value } = chosen ?? initialDate();
   showStages(day);
+  showPrior(day);
   showTrace(day);
   if (lastStageDate) {
     const end = fmt.date(throughStages(day, pin >= 0), true);
@@ -818,7 +855,7 @@ function showMissingYear() {
   const year = enteredYear();
   field.setAttribute("aria-invalid", "true");
   put("selected", t("No nights recorded for " + year + ".", "Aucune nuit enregistrée en " + year + "."));
-  el("night-stages").hidden = el("open-trace").hidden = el("trace-issue").hidden = true;
+  el("prior").hidden = el("night-stages").hidden = el("open-trace").hidden = el("trace-issue").hidden = true;
   showMainSleeps(field.value);
   el("back").disabled = el("next").disabled = true;
   el("reset-view").disabled = false;
@@ -1045,6 +1082,7 @@ function render({ focusMetric = false, savedRelation = null, keepDate = false } 
   trends.update(model, fmt, traces);
   el("trend-jump").hidden = startMode !== "trends";
   el("weekday-jump").hidden = startMode !== "weekday";
+  el("latest-jump").hidden = startMode !== "latest";
   relations.update(model, data.year, fmt, savedRelation);
   el("relation-unavailable").hidden = startMode !== "correlations" || !el("relations").hidden;
   el("relation-jump").hidden = startMode !== "correlations" || el("relations").hidden;
@@ -1150,6 +1188,7 @@ action("change-year", () => {
 });
 action("trend-jump", () => openPanel("trends"));
 action("weekday-jump", () => openPanel("week-profile"));
+action("latest-jump", openLatest);
 action("relation-jump", () => openPanel("relations"));
 action("totals-jump", () => openPanel("totals"));
 function jumpToNights() {
@@ -1249,6 +1288,7 @@ function openReport(payload, origin = "import", tagZip = null, csv = {}) {
   if (startTool && !document.querySelector(notices)) {
     if (startMode === "trends") openPanel("trends");
     if (startMode === "weekday") openPanel("week-profile");
+    if (startMode === "latest") openLatest();
     if (startMode === "correlations") openPanel("relations");
     if (startMode === "calendar") openPanel("calendar");
     if (startMode === "timing") openPanel("timing");
@@ -1331,6 +1371,8 @@ function clearReport() {
     "center-value",
     "center-caption",
     "selected",
+    "prior-window",
+    "prior-days",
     "night-stages",
     "min",
     "max",
@@ -2303,6 +2345,9 @@ function filterTools() {
     : combined
     ? t("Suggestion · In Naps, open your Oura ZIP and choose Sleep including naps and split nights.",
         "Suggestion · Dans Siestes, ouvrez le ZIP Oura et choisissez Sommeil avec siestes et nuits fractionnées.")
+    : suggested && matches[0]?.dataset.tool === "latest"
+    ? t("Suggestion · Check the date. Your last recorded night may be earlier than last night.",
+        "Suggestion · Vérifiez la date. La dernière nuit enregistrée peut être plus ancienne que la nuit dernière.")
     : picks
     ? t("Suggestion · Check the date below the months. Your data may end before last night.",
         "Suggestion · Vérifiez la date sous les mois. Vos données peuvent s’arrêter avant la nuit dernière.")
@@ -2530,7 +2575,7 @@ function chooseTool(event) {
       ["viewer", "#welcome", t("Sleep year", "Bilan annuel")],
       ...["export", "enter", "apple", "reopen", "coverage"].map(start), privacy, offline, share,
     ]);
-    group(t("Sleep", "Sommeil"), ["totals", "naps", "timing", "weekday", "calendar", "night", "stages"].map(start));
+    group(t("Sleep", "Sommeil"), ["totals", "latest", "naps", "timing", "weekday", "calendar", "night", "stages"].map(start));
     group(t("Compare", "Comparer"), ["dates", "years", "marks", "tags", "trends", "measures", "source"].map(start), "compare comparer comparison comparaison");
     group(t("Export", "Exporter"), ["sheet", "healthsheet", "days", "pulse", "steps", "workouts", "crowns", "log"].map(start), "export exporter");
     group(t("Try without a file", "Essayer sans fichier"), ["goal", "week", "watch", "garmin", "healthguide"].map(start), "without a file sans fichier");
@@ -2542,7 +2587,7 @@ function chooseTool(event) {
       openRanges();
     };
     group(t("Sleep", "Sommeil"), [
-      ["totals", panel("totals")], ["timing", panel("timing")], ["weekday", panel("week-profile")],
+      ["totals", panel("totals")], ["latest", openLatest], ["timing", panel("timing")], ["weekday", panel("week-profile")],
       ["calendar", panel("calendar")], ["night", !el("open-trace").hidden && openTrace],
       ["stages", lastStageDate && openStageMap],
       ["table", panel("night-table"), t("Nights by date", "Nuits par date")],

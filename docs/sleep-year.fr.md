@@ -947,6 +947,28 @@ Le PNG omet les avertissements, les dates, les noms des sources et les nuits ind
 La carte ne permet pas de dire quel appareil est le plus précis. Le code QR facultatif ouvre
 l’outil vide. **Copier le lien de l’outil vide** permet aussi d’envoyer le lien seul.
 
+## Comparer une nuit aux 28 jours précédents
+
+[Comment s’est passée ma dernière nuit ?](https://maximemichaud.github.io/oura-dashboard/?lang=fr#last-night)
+Ouvrez votre export ou un bilan HTML enregistré, ou saisissez vos nuits.
+Vérifiez d’abord la date. Le lien mène à la dernière nuit principale enregistrée,
+qui peut remonter à plusieurs jours. Si un avis apparaît, lisez-le puis choisissez
+**Voir ma dernière nuit**. Dans un bilan ouvert, utilisez **Outils** → **Dernière nuit
+et 28 jours précédents**. Pour voir une autre nuit, choisissez sa date sous le cercle
+et dépliez **Comparer cette nuit**.
+
+Le lecteur indique la durée du sommeil, le sommeil profond et la variabilité de la
+fréquence cardiaque (VFC) selon les relevés disponibles. Il compare chaque mesure à
+sa médiane sur les 28 jours précédents. Pour le 3 janvier, la période va du 6 décembre
+au 2 janvier inclus, même si le bilan affiche seulement janvier. Les nuits manquantes
+restent vides. Le lecteur ne remonte jamais plus loin pour obtenir 28 relevés.
+
+Vérifiez le nombre de nuits sous chaque valeur. Une médiane exige au moins cinq nuits
+antérieures avec cette mesure. Si la mesure manque pour la nuit choisie, la médiane
+reste visible sans écart. L’écart se calcule sur les valeurs affichées, arrondies à la
+minute pour le sommeil et au dixième de milliseconde pour la VFC. Une seule nuit ne
+suffit pas pour établir une tendance.
+
 ## Sommeil par mois et par année
 
 [Combien d’heures ai-je dormi cette année ?](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-totals)

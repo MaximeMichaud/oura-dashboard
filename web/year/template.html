@@ -123,6 +123,11 @@
      <p class="lead" data-fr="Comparez vos nuits après un entraînement ou un tag Oura (bêta). Vous pouvez aussi marquer une nuit à la main et voir votre moyenne sans elle.">Compare nights after a workout or an Oura tag (beta). You can also mark a night by hand to see how it affects your average.</p>
      <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
     </div>
+    <div id="start-latest" hidden>
+     <h1><span data-fr="Votre dernière">Your latest</span><br><em data-fr="nuit.">night.</em></h1>
+     <p class="lead" data-fr="Comparez la nuit la plus récente de votre fichier aux 28 jours précédents. Retrouvez votre durée de sommeil, votre sommeil profond et votre VFC selon les relevés disponibles.">Compare the last night in your file with the previous 28 days. See time asleep, deep sleep and HRV where recorded.</p>
+     <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
+    </div>
     <div id="start-weekday" hidden>
      <h1><span data-fr="Votre sommeil">Your sleep</span><br><em data-fr="selon le jour.">by weekday.</em></h1>
      <p class="lead" data-fr="Quels jours dormez-vous le plus longtemps ? Voyez la durée de chaque nuit et la médiane de chaque jour de la semaine, selon la date du bilan.">Which days do you sleep longest? See each night and the median for each day of the week, grouped by the date on your report.</p>
@@ -272,6 +277,7 @@
     <button class="learn" id="totals-jump" data-fr="Voir les totaux par mois">See monthly totals</button>
     <button class="learn" id="timing-jump" hidden data-fr="Voir mes horaires de sommeil">Go to my sleep clock</button>
     <button class="learn" id="calendar-jump" hidden data-fr="Voir mon calendrier">Go to my calendar</button>
+    <button class="learn" id="latest-jump" hidden data-fr="Voir ma dernière nuit">See my last night</button>
     <button class="learn" id="weekday-jump" hidden data-fr="Voir du lundi au dimanche">View Monday to Sunday</button>
     <button class="learn" id="trend-jump" hidden data-fr="Voir les tendances">Go to trends</button>
     <button class="learn" id="relation-jump" hidden data-fr="Aller aux corrélations">Go to correlations</button>
@@ -343,6 +349,12 @@
      <button class="simple" id="reset-view" data-fr="Médiane">Median</button>
     </div>
     <output id="selected" class="hint" for="date"></output>
+    <details id="prior">
+     <summary data-fr="Comparer cette nuit">Compare this night</summary>
+     <p id="prior-window" class="hint"></p>
+     <dl id="prior-days"></dl>
+     <p id="prior-rule" class="hint" data-fr="Chaque médiane exige 5 nuits avec cette mesure avant la nuit choisie.">Each median needs 5 earlier nights with that reading.</p>
+    </details>
     <div id="sleep-links" hidden></div>
     <details id="main-sleeps" hidden>
      <summary id="main-count"></summary>
@@ -828,6 +840,7 @@
       <option value="sync" data-fr="Guide Docker et synchronisation">Docker setup and sync guide</option>
       <option value="tagguide" data-fr="Guide des tags Oura">Oura tags guide</option>
       <option value="tags" data-fr="Dates des tags par mois (bêta)">Tag dates by month (beta)</option>
+      <option value="latest" data-fr="Dernière nuit et 28 jours précédents">Last night vs the previous 28 days</option>
       <option value="weekday" data-fr="Sommeil par jour de la semaine">Sleep by day of the week</option>
       <option value="trends" data-fr="Tendances">Trends over time</option>
       <option value="measures" data-fr="Deux mesures">Compare measures</option>

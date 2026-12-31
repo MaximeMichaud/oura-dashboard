@@ -881,6 +881,26 @@ the same ring. The PNG omits warnings, dates, source names and individual nights
 It cannot tell you which device is more accurate. The optional QR code opens the empty tool.
 Use **Copy link to the empty tool** to send just its public address.
 
+## Compare one night with the previous 28 days
+
+[How did last night compare?](https://maximemichaud.github.io/oura-dashboard/#last-night)
+Open your export, a saved HTML report or enter your nights. Check the date first.
+The link goes to the latest main sleep in the file, which may be older than yesterday.
+If a notice appears, read it and choose **See my last night**. In an open report,
+use **Tools** → **Last night vs the previous 28 days**. For a different night,
+choose its date below the circle and expand **Compare this night**.
+
+You’ll see time asleep, deep sleep and heart rate variability (HRV) when available.
+Each row compares that night with the median of its own earlier readings. For 3 January,
+the window runs from 6 December through 2 January, even if you’re viewing only January.
+Missing nights leave gaps. The viewer never reaches further back to make up 28 readings.
+
+Check the count under each value. A median needs at least five earlier nights with
+that reading. If the selected night has no reading, you can still see the median,
+with no difference. The difference uses the displayed values, rounded to minutes for
+sleep and tenths of a millisecond for HRV. A higher or lower value describes one night
+and does not establish a trend.
+
 ## Monthly and annual sleep totals
 
 [How many hours did I sleep this year?](https://maximemichaud.github.io/oura-dashboard/#sleep-totals)

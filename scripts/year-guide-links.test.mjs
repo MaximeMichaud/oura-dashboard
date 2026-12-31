@@ -1074,7 +1074,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.locator("#totals").evaluate((panel) => panel.open), true);
     const links = {
       viewer: "", finder: "#find-tool", reopen: "#reopen", totals: "#sleep-totals", naps: "#naps", tags: "#tag-dates", calendar: "#sleep-calendar", timing: "#sleep-clock", dates: "#compare-dates", years: "#compare-years", source: "#compare-devices", marks: "#mark-nights", trends: "#sleep-trends", weekday: "#sleep-by-weekday", measures: "#correlations",
-      night: "#overnight", stages: "#sleep-stages", sheet: "#spreadsheet", healthsheet: "#apple-spreadsheet", days: "#daily-csv", pulse: "#heart-rate-csv", workouts: "#workouts", steps: "#step-totals", crowns: "#crowns", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
+      latest: "#last-night", night: "#overnight", stages: "#sleep-stages", sheet: "#spreadsheet", healthsheet: "#apple-spreadsheet", days: "#daily-csv", pulse: "#heart-rate-csv", workouts: "#workouts", steps: "#step-totals", crowns: "#crowns", coverage: "#check-export", log: "#sleep-log", enter: "#enter-nights",
       export: "#oura-export", apple: "#apple-health", watch: paths[2], garmin: paths[14], healthguide: paths[16], goal: paths[18], stamp: paths[20], tagguide: paths[22], sync: paths[24], files: paths[26], seconds: paths[0], desktop: paths[4], membership: paths[6], annual: paths[8], timeline: paths[10], week: paths[12],
     };
     const expected = [site + "#overnight"];
@@ -1152,7 +1152,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     // Only exact public destinations can set a default. Keep private fragments out.
     for (const [suffix, key] of [
       ["#sleep-totals", "totals"], ["#sleep-trends", "trends"], ["#sleep-by-weekday", "weekday"], ["#compare-dates", "dates"], ["#compare-years", "years"],
-      ["#sleep-calendar", "calendar"], ["#sleep-clock", "timing"], ["#sleep-stages", "stages"], ["#private", "viewer"],
+      ["#last-night", "latest"], ["#sleep-calendar", "calendar"], ["#sleep-clock", "timing"], ["#sleep-stages", "stages"], ["#private", "viewer"],
       ["#sleep-totals?2026-12-25", "viewer"], ["#overnight/secret", "viewer"],
     ]) {
       await page.goto(new URL("index.html?lang=fr&name=private" + suffix, dir).href);

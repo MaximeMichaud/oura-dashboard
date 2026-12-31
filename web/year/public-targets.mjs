@@ -16,6 +16,7 @@ export const destinations = new Map([
   ["trends", "#sleep-trends"],
   ["weekday", "#sleep-by-weekday"],
   ["measures", "#correlations"],
+  ["latest", "#last-night"],
   ["night", "#overnight"],
   ["stages", "#sleep-stages"],
   ["sheet", "#spreadsheet"],

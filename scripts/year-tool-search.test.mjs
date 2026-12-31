@@ -8,6 +8,71 @@ const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 const results = page => page.locator("#tools-list [data-tool]:visible").evaluateAll(list => list.map(el => el.dataset.tool));
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " compares the latest recorded night to the preceding 28 dates without moving to an older HRV", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 600 } });
+    page.setDefaultTimeout(5000);
+    const requests = [];
+    page.on("request", r => { if (/^https?:/.test(r.url())) requests.push(r.url()); });
+    const open = async (extra = "") => {
+      await page.setInputFiles("#picker", {
+        name: "sleepmodel.csv", mimeType: "text/csv",
+        buffer: Buffer.from("day,type,total_sleep_duration,deep_sleep_duration,average_hrv\n" +
+          "2027-01-03,long_sleep,20460,0,\n2027-01-03,sleep,1200,60,70\n" +
+          "2026-12-05,long_sleep,3600,900,150\n2026-12-06,long_sleep,24000,0,50\n" +
+          "2026-12-31,long_sleep,25200,1800,39\n2026-12-30,long_sleep,24600,900,43\n" +
+          "2027-01-01,long_sleep,28800,1200,46\n2027-01-02,long_sleep,26500,,40" + extra),
+      });
+      await page.waitForSelector("#results");
+    };
+    const view = () => page.locator("#prior summary").evaluate(el => el === document.activeElement);
+    const rows = async () => (await page.locator("#prior-days > div").allInnerTexts()).map(s => s.replace(/\s+/g, " "));
+    await page.goto(viewer.href + "?lang=en#last-night");
+    assert.ok(await page.isVisible("#start-latest"));
+    await open();
+    assert.ok(await view());
+    assert.equal(await page.inputValue("#date"), "2027-01-03");
+    assert.match(await page.textContent("#prior-window"), /Dec 6, 2026.*Jan 2, 2027/);
+    const [sleep, deep, hrv] = await rows();
+    assert.match(sleep, /Time asleep.*5 h 41.*1 h 19 less.*7 h 00.*5 \/ 28/);
+    assert.match(deep, /Deep sleep.*0 min.*4 \/ 28/);
+    assert.doesNotMatch(deep, /[0-9] min (less|longer)/);
+    assert.match(hrv, /HRV.*No reading.*43 ms.*5 \/ 28/);
+    await page.click("#back");
+    assert.equal(await page.inputValue("#date"), "2027-01-02");
+    assert.match((await rows())[2], /40 ms.*5 \/ 28/);
+    await page.click("#language");
+    assert.match((await rows())[0], /Sommeil.*7 h 22.*5 \/ 28/);
+    await page.fill("#date", "2026-12-30");
+    assert.equal(await page.inputValue("#year"), "2026");
+    assert.match((await rows())[0], /6 h 50.*2 \/ 28/);
+    await page.fill("#date", "2026-12-20");
+    assert.equal((await rows()).length, 0);
+    assert.match(await page.textContent("#prior-window"), /Aucune nuit/);
+    await page.fill("#date", "2025-12-30");
+    assert.ok(await page.isHidden("#prior"));
+    await page.click("#tools");
+    await page.fill("#tool-filter", "Comment ai-je dormi cette nuit ?");
+    assert.equal((await results(page))[0], "latest");
+    await page.locator("#tools-list [data-tool=latest]").press("Enter");
+    assert.ok(await view());
+    assert.equal(await page.inputValue("#date"), "2027-01-03");
+    assert.equal(await page.textContent("#public-address"), publicSite + "#last-night");
+    assert.match((await rows())[0], /1 h 19 de moins/);
+    await page.evaluate(() => document.documentElement.style.fontSize = "200%");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.click("#clear");
+    assert.equal(await page.textContent("#prior-days"), "");
+    assert.equal(await page.textContent("#prior-window"), "");
+    await open("\n2027-01-04,long_sleep,0,0,0");
+    assert.equal(await page.locator("#prior").evaluate(el => el.open), false);
+    await page.locator("#latest-jump").press("Enter");
+    assert.ok(await view());
+    assert.equal(await page.inputValue("#date"), "2027-01-03");
+    assert.deepEqual(requests, []);
+  });
+
   test(engine + " points missing yearly reviews to the guide without closing an open report", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
@@ -73,10 +138,19 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const search = page.locator("#tool-filter");
     const choose = page.locator("#tools-list [data-tool=totals]");
     const questions = [
-      "How did I sleep last night?", "the shortest night", "When did I sleep the most?",
-      "Montre-moi ma dernière nuit mesurée", "La nuit où j’ai le moins dormi", "Quelle est ma nuit la plus longue ?",
+      "the shortest night", "When did I sleep the most?",
+      "La nuit où j’ai le moins dormi", "Quelle est ma nuit la plus longue ?",
     ];
     for (const opened of [false, true]) {
+      for (const q of ["How did I sleep last night?", "Montre-moi ma dernière nuit mesurée",
+        "HRV last night vs my usual", "Ma dernière nuit par rapport aux 28 jours précédents",
+        "last night vs the previous 28 days", "Sommeil profond cette nuit"]) {
+        await search.fill(q);
+        await search.press("Enter");
+        assert.ok(await search.evaluate(el => document.activeElement === el));
+        assert.deepEqual(await results(page), ["latest"], q);
+        assert.match(await page.innerText("#tool-count"), opened ? /vérifiez la date/i : /check the date/i);
+      }
       for (const q of questions) {
         await search.fill(q);
         await search.press("Enter");
@@ -88,6 +162,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         "ma dernière nuit avec ma montre", "ma dernière nuit de sommeil profond", "shortest workout", "my last 7 nights"]) {
         await search.fill(q);
         assert.notEqual((await results(page))[0], "totals");
+      }
+      for (const q of ["last night's heart rate", "ma dernière nuit avec ma montre", "my last 7 nights",
+        "ma dernière nuit de l’année dernière", "was my HRV normal last night", "la dernière nuit de mon chat"]) {
+        await search.fill(q);
+        assert.ok(!(await results(page)).includes("latest"), q);
       }
       await search.fill(questions[0]);
       await choose.press("Enter");

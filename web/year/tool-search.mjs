@@ -461,18 +461,23 @@ export const ToolSearch = (() => {
     return after ? training.test(after[1]) : /\b(?:workout|exercise|training) days\b/.test(text);
   }
 
-  // Explain the measurement we can plot. The raw pulse CSV is a separate tool.
+  // First distinguish a single night from an extreme over the whole year.
   const nightTerms = new Set(words(
     "date sleep asleep slept night nights s time hours long latest last most least recent longest shortest recorded duration total year " +
     "nuit nuits sommeil dors dormir dormi heures durée temps dernière plus moins longtemps longue longues courte courtes petite enregistrée mesurée récente année quand"
   ));
+  const referenceWords = new Set(words(
+    "hrv deep compare compared comparison vs versus against previous past 28 days usual typical baseline median history " +
+    "vfc profond comparer compare comparaison rapport contre précédents 28 jours habitudes habituelle habituels médiane historique"
+  ));
   function recordedNight(text) {
     // In French, "montre" is also the watch someone wants to compare.
-    const rest = words(text.replace(/^montre moi /, ""));
-    if (rest.some(word => !filler.has(word) && !nightTerms.has(word))) return false;
-    if (/\b(?:last year|l an dernier|annee derniere)\b/.test(text)) return false;
-    return /\b(?:(?:last|latest|most recent) (?:recorded )?(?:night|sleep|time asleep)|(?:longest|shortest)(?: recorded)? (?:sleep|nights?)|sleep the (?:least|most)|the (?:least|most) sleep)\b/.test(text) ||
-      /\b(?:derniere nuit|nuit (?:derniere|la plus recente)|dormi cette nuit|plus (?:courtes?|longues?|petite) nuits?|nuits? (?:la|les) plus (?:courtes?|longues?)|dormi le (?:plus|moins)|le (?:plus|moins) dormi)\b/.test(text);
+    const rest = words(text.replace(/^montre moi /, "")).filter(word => !filler.has(word) && !nightTerms.has(word));
+    if (/\b(?:last year|l an dernier|annee derniere)\b/.test(text)) return;
+    if (!rest.length && /\b(?:(?:longest|shortest)(?: recorded)? (?:sleep|nights?)|sleep the (?:least|most)|the (?:least|most) sleep|plus (?:courtes?|longues?|petite) nuits?|nuits? (?:la|les) plus (?:courtes?|longues?)|dormi le (?:plus|moins)|le (?:plus|moins) dormi)\b/.test(text)) return "totals";
+    if (rest.every(word => referenceWords.has(word)) &&
+        /\b(?:(?:last|latest|most recent) (?:recorded )?(?:night|sleep|time asleep)|derniere nuit|nuit (?:derniere|la plus recente)|cette nuit)\b/.test(text))
+      return "latest";
   }
 
   // “All sleep” can mean the whole history. Require separate episodes or
@@ -659,7 +664,7 @@ export const ToolSearch = (() => {
         // alone must not send a sleep question to the step counter.
         if (missingActivity || (!tool && mode === "partial" && week && !weekly && item.dataset.tool === "steps")) return { item, points: -1 };
         // A few generic matches on “year” or “report” do not identify a destination.
-        if (!tool && mode === "partial" && ["annual", "viewer"].includes(item.dataset.tool)) return { item, points: -1 };
+        if (!tool && mode === "partial" && ["annual", "viewer", "latest"].includes(item.dataset.tool)) return { item, points: -1 };
         if (tool) {
           const key = item.dataset.tool;
           return { item, points: key === tool ? 2 : key === alternate ? 1 : -1 };
@@ -698,15 +703,17 @@ export const ToolSearch = (() => {
     const workouts = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && workoutHistory(text);
     const combined = !files && !definition && !/[:_]|\.[\p{L}\p{N}]/u.test(query.replace(/\blong_sleep\b/gi, "")) &&
       !tokens.some(w => /\d/.test(w) && w !== "2") && combinedSleep(text);
-    const picks = !combined && !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && recordedNight(text);
+    const oneNight = !combined && table && !definition && !/\d/.test(query.replace(/\b28\b/g, "")) && recordedNight(text);
+    const picks = oneNight === "totals";
     const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (temperature || review || highs || month || weekly || stepChecks || regularity || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || picks || combined || dated || weekday) hint = true;
+    if (temperature || review || highs || month || weekly || stepChecks || regularity || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || oneNight || combined || dated || weekday) hint = true;
     let ranked = temperature ? rank("partial", "days")
       : review ? rank("partial", "annual") : highs ? rank("partial", "crowns") : month ? rank("partial", month) : weekly || stepChecks ? rank("partial", "steps") : omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : combined ? rank("partial", "naps")
-      : mean || picks ? rank("partial", "totals") : years ? rank("partial", "years")
+      : oneNight ? rank("partial", oneNight)
+      : mean ? rank("partial", "totals") : years ? rank("partial", "years")
       : minimum || peak || regularity ? rank("partial", "trends")
       : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv || tagDays ? rank("partial", "tags")
       : weekday ? rank("partial", "weekday") : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");

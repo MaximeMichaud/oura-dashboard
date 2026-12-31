@@ -252,6 +252,24 @@ export const OuraYear = (() => {
     return result;
   }
 
+  // One main sleep compared with its own history. Missing dates never extend the window.
+  function priorNights(model, day) {
+    const night = model.days.get(day);
+    if (!night) return null;
+    const end = Date.parse(day);
+    const dates = Array.from({ length: 28 }, (_, i) => iso(end - (28 - i) * DAY));
+    const previous = dates.map(date => model.days.get(date)).filter(Boolean);
+    const rows = [];
+    for (const key of ["sleep", "deep", "hrv"]) {
+      const value = night[key];
+      const stats = group(previous, key);
+      if (value == null && !stats.count) continue;
+      const median = stats.count >= 5 ? stats.median : null;
+      rows.push({ key, value, count: stats.count, median, change: delta(key, value, median) });
+    }
+    return { from: dates[0], to: dates.at(-1), rows };
+  }
+
   // Use the date printed on the report, including for the previous day's activity.
   function trendDay(stamp, filter) {
     if (filter === "all") return true;
@@ -565,6 +583,7 @@ export const OuraYear = (() => {
     describe,
     comparison,
     comparisonOptions,
+    priorNights,
     ranges,
     marked,
     latestRanges,
