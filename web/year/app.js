@@ -2239,8 +2239,8 @@ const zipCheck = coveragePicker({
     showStart("year");
     loadFiles([file]);
   },
-  openDaily(files, excluded) {
-    dailySheet.show();
+  openDaily(files, excluded, includeNights) {
+    dailySheet.show({ includeNights });
     dailySheet.load(files, excluded);
   },
 });

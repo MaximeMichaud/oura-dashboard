@@ -809,9 +809,9 @@ export const daySheetPicker = ({ el, node, t, address, download, format, openSte
       reset();
       dialog.close();
     },
-    show({ year } = {}) {
+    show({ year, includeNights = false } = {}) {
       reset(year);
-      get("sleep").checked = !!year;
+      get("sleep").checked = !!year || includeNights;
       dialog.showModal();
       dialog.scrollTop = 0;
     },

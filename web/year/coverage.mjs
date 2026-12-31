@@ -108,7 +108,7 @@ export const coveragePicker = ({ el, node, t, address, format, openSleep, openDa
     dialog.classList.remove("dragging");
     get("input").hidden = false;
     get("file").value = since.value = "";
-    get("reuse").checked = false;
+    get("reuse").checked = get("include").checked = false;
     get("reuse-option").hidden = true;
     for (const name of ["output", "error", "progress"]) get(name).hidden = true;
     for (const name of ["span", "files", "list", "error", "result"]) get(name).replaceChildren();
@@ -206,6 +206,7 @@ export const coveragePicker = ({ el, node, t, address, format, openSleep, openDa
     get("loose").hidden = files.zip || files.count < 2;
     get("reuse-option").hidden = !data.sleep || !files.zip;
     get("reuse").checked = data.sleep && files.zip && !el("reuse-option").hidden && el("reuse-zip").checked;
+    get("include-option").hidden = !data.sleep || !data.daily;
     get("days").hidden = !data.daily;
     get("days").textContent = data.excluded.length
       ? t("Open readable daily files only (beta)", "Ouvrir les CSV quotidiens lisibles (bêta)")
@@ -291,7 +292,11 @@ export const coveragePicker = ({ el, node, t, address, format, openSleep, openDa
   get("days").onclick = () => {
     if (!data?.daily) return;
     const excluded = data.excluded;
-    use(selected => openDaily(selected.daily, excluded));
+    const includeNights = data.sleep && get("include").checked;
+    use(selected => {
+      const files = includeNights && !selected.zip ? [...selected.daily, selected.sleep] : selected.daily;
+      openDaily(files, excluded, includeNights);
+    });
   };
   get("nights").onclick = () => {
     if (!data?.sleep) return;

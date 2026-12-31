@@ -123,6 +123,10 @@ which measurements you’ll get for dates after your membership ends.
 3. Look below the dates for missing files, unreadable files, skipped rows or conflicting values.
    **View my nights** and **Daily scores and steps** reopen the full available history. The date
    filter applies only to the check. Closing it clears the result.
+   If the check finds both nights and daily readings, you can check **Add nights to the
+   daily table** before choosing **Daily scores and steps**. This works with a ZIP or
+   separate CSVs. For active calories or temperature deviation, start from
+   [Daily scores and steps](https://maximemichaud.github.io/oura-dashboard/#daily-csv) instead.
    To reuse this ZIP in other tools, check the box just above
    **View my nights**. It reflects your choice on the start screen, and you can change
    it here before opening your nights. **Tools** → **Forget ZIP** releases
@@ -158,7 +162,8 @@ file to count or the viewer couldn’t read it. **0 days** means the file was re
 but no usable reading for that measure fell within the selected dates.
 
 **View my nights** opens just the sleep file. **Daily scores and steps** opens the
-readable daily CSVs. The other files aren’t kept. To include scores in a sleep
+readable daily CSVs and includes the nights only if you checked the box.
+The other files aren’t kept. To include scores in a sleep
 report, [select the files together on the start screen](#add-scores-and-steps).
 
 ## Enter nights without a file

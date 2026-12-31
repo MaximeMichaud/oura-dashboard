@@ -124,6 +124,11 @@ vous obtiendrez pour les dates qui suivent la fin de votre abonnement.
 3. Sous les dates, vérifiez les avis de fichiers absents ou illisibles, de lignes écartées et de
    valeurs en conflit. **Voir mes nuits** et **Scores et pas par jour** ouvrent tout l’historique
    disponible. Le filtre de date ne s’applique qu’à la vérification. Fermer la fenêtre efface le résultat.
+   Si le lecteur trouve des nuits et des mesures quotidiennes, vous pouvez cocher
+   **Ajouter les nuits au tableau quotidien** avant de choisir **Scores et pas par jour**.
+   Ce choix fonctionne avec un ZIP ou des CSV séparés. Pour ajouter les calories actives
+   ou l’écart de température, ouvrez directement
+   [Scores et pas par jour](https://maximemichaud.github.io/oura-dashboard/?lang=fr#daily-csv).
    Pour réutiliser le ZIP dans les autres outils, cochez la case juste au-dessus de
    **Voir mes nuits**. La case reprend votre choix de l’accueil. Vous pouvez le modifier
    ici avant d’ouvrir vos nuits. **Outils** → **Oublier le ZIP** libère
@@ -161,7 +166,8 @@ Un tiret remplace le nombre de jours quand le fichier manque ou que la lecture �
 mesure utilisable pour cette ligne aux dates choisies.
 
 **Voir mes nuits** ouvre uniquement le fichier des nuits. **Scores et pas par jour**
-ouvre les CSV quotidiens lisibles. Le lecteur ne garde pas les autres fichiers.
+ouvre les CSV quotidiens lisibles et y ajoute les nuits si vous avez coché la case.
+Le lecteur ne garde pas les autres fichiers.
 Pour ajouter les scores au bilan de sommeil, [sélectionnez les fichiers ensemble
 à l’accueil](#ajouter-les-scores-et-les-pas).
 

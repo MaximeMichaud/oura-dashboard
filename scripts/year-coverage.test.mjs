@@ -236,6 +236,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.ok(await page.isHidden("#coverage-reuse-option"));
     assert.ok(!await page.isChecked("#coverage-reuse"));
     assert.ok(await page.locator("#coverage-dialog").evaluate(d => d.clientWidth >= d.scrollWidth - 1));
+    const include = page.locator("#coverage-include");
+    assert.ok(await include.isVisible());
+    assert.equal(await include.isChecked(), false);
     await page.fill("#coverage-since", "2027-01-02");
     await page.locator("#coverage-days").press("Enter");
     await page.waitForSelector("#days-data");
@@ -245,7 +248,22 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.innerText("#days-table"), /2026|déc/);
     await page.keyboard.press("Escape");
     await page.click("#check-start");
+    await pick(selected);
+    await reads();
+    await include.press("Space");
+    await page.locator("#coverage-days").press("Enter");
+    await page.waitForSelector("#days-data");
+    assert.deepEqual(await reads(), [activity.name, sleep.name, scores.name].sort());
+    assert.match(await page.innerText("#days-excluded"), /dailyreadiness\.csv/);
+    assert.equal(await page.inputValue("#days-first"), "2026-12-29");
+    assert.equal(await page.inputValue("#days-last"), "2027-01-04");
+    assert.equal(await include.isChecked(), false);
+    assert.ok(await page.isVisible("#days-sleep-sum"));
+    assert.ok(!await page.isChecked("#days-burn") && !await page.isChecked("#days-temp"));
+    await page.keyboard.press("Escape");
+    await page.click("#check-start");
     await pick([sleep]);
+    assert.ok(await include.isHidden());
     assert.match(await page.innerText("#coverage-files"), /dailyactivity\.csv · Non sélectionné/);
     for (const i of [6, 7, 8, 9]) {
       assert.equal(await lines.nth(i).locator("b").textContent(), "–");
@@ -375,6 +393,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.innerText("#coverage-files"), /dailyreadiness\.csv · Lecture impossible/);
     assert.match(await page.innerText("#coverage-files"), /24 h de non-port · 1/);
     assert.ok(await page.isHidden("#coverage-nights"));
+    assert.ok(await page.isHidden("#coverage-include"));
     assert.match(await page.innerText("#coverage-days"), /CSV quotidiens lisibles/);
     // A second click can land outside the smaller dialog while the ZIP is reopening.
     await page.evaluate(() => {
@@ -433,8 +452,20 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await rows.first().innerText(), /2027-01-04/);
     await page.click("#coverage-all");
     assert.equal(await rows.first().locator("b").innerText(), "4 jours");
+    await page.check("#coverage-include");
     await page.click("#coverage-clear");
     assert.doesNotMatch(await page.textContent("#coverage-dialog"), /2026-12-29|2027-01-04/);
+    await choose(source);
+    await page.waitForSelector("#coverage-nights");
+    assert.equal(await page.isChecked("#coverage-include"), false);
+    await page.check("#coverage-include");
+    await page.click("#coverage-days");
+    await page.waitForSelector("#days-data");
+    assert.equal(await page.inputValue("#days-last"), "2027-01-04");
+    assert.match(await page.innerText("#days-sleep-sum"), /4/);
+    assert.equal(await page.isChecked("#coverage-include"), false);
+    await page.keyboard.press("Escape");
+    await page.click("#check-start");
     await choose(source);
     await page.waitForSelector("#coverage-nights");
     await page.click("#coverage-nights");
@@ -458,6 +489,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await rows.first().locator("b").innerText(), "–");
     assert.equal(await rows.first().locator("span").innerText(), "File absent");
     assert.ok(await page.isHidden("#coverage-nights"));
+    assert.ok(await page.isHidden("#coverage-include"));
     assert.ok(await page.isHidden("#coverage-reuse"));
     await page.click("#coverage-days");
     await page.waitForSelector("#days-data");

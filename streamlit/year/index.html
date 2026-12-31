@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5wh8OZMJ3uX/C5xyGKzsBvnURRFKD1Z4pJsAZeoWfxQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZyN90bqTZ6nbtj7CDv3mVignxwrlZDxCy2xDhTgignQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -7639,8 +7639,9 @@ SOFTWARE.
 <h3 data-fr="Ouvrir l’historique complet">Open the full history</h3>
 <label class="daily-option" id="coverage-reuse-option" hidden><input type="checkbox" id="coverage-reuse" autocomplete="off"><span data-fr="Après « Voir mes nuits », garder ce ZIP dans cet onglet pour les autres outils.">After “View my nights”, keep this ZIP in the tab for the other tools.</span></label>
 <button class="primary" id="coverage-nights" data-fr="Voir mes nuits">View my nights</button>
+<label class="daily-option" id="coverage-include-option" hidden><input type="checkbox" id="coverage-include" autocomplete="off"><span data-fr="Ajouter les nuits au tableau quotidien">Add nights to the daily table</span></label>
 <button class="secondary" id="coverage-days" data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</button>
-<p class="coverage-source" data-fr="Le bilan utilise uniquement le CSV des nuits. Le tableau quotidien utilise les fichiers quotidiens lisibles.">The sleep report uses only the sleep CSV. The daily table uses the daily files the viewer could read.</p>
+<p class="coverage-source" data-fr="Le bilan utilise uniquement le CSV des nuits. Par défaut, le tableau utilise seulement les CSV quotidiens lisibles.">The sleep report uses only the sleep CSV. By default, the table uses only the readable daily CSVs.</p>
 </div>
 <div class="steps-links">
 <button class="learn" id="coverage-copy" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
@@ -11902,9 +11903,9 @@ dismiss(){
 reset();
 dialog.close();
 },
-show({year}={}){
+show({year,includeNights=false}={}){
 reset(year);
-get("sleep").checked= !!year;
+get("sleep").checked= !!year||includeNights;
 dialog.showModal();
 dialog.scrollTop=0;
 },
@@ -14572,7 +14573,7 @@ task=files=data=null;
 dialog.classList.remove("dragging");
 get("input").hidden=false;
 get("file").value=since.value= "";
-get("reuse").checked=false;
+get("reuse").checked=get("include").checked=false;
 get("reuse-option").hidden=true;
 for(const name of["output","error","progress"])get(name).hidden=true;
 for(const name of["span","files","list","error","result"])get(name).replaceChildren();
@@ -14670,6 +14671,7 @@ get("nights").hidden= !data.sleep;
 get("loose").hidden=files.zip||files.count<2;
 get("reuse-option").hidden= !data.sleep|| !files.zip;
 get("reuse").checked=data.sleep&&files.zip&& !el("reuse-option").hidden&&el("reuse-zip").checked;
+get("include-option").hidden= !data.sleep|| !data.daily;
 get("days").hidden= !data.daily;
 get("days").textContent=data.excluded.length
 ?t("Open readable daily files only (beta)","Ouvrir les CSV quotidiens lisibles (bêta)")
@@ -14755,7 +14757,11 @@ if(selected)open(selected);
 get("days").onclick=()=>{
 if(!data?.daily)return;
 const excluded=data.excluded;
-use(selected=>openDaily(selected.daily,excluded));
+const includeNights=data.sleep&&get("include").checked;
+use(selected=>{
+const files=includeNights&& !selected.zip?[...selected.daily,selected.sleep]:selected.daily;
+openDaily(files,excluded,includeNights);
+});
 };
 get("nights").onclick=()=>{
 if(!data?.sleep)return;
@@ -26206,8 +26212,8 @@ el("reuse-zip").checked=keep;
 showStart("year");
 loadFiles([file]);
 },
-openDaily(files,excluded){
-dailySheet.show();
+openDaily(files,excluded,includeNights){
+dailySheet.show({includeNights});
 dailySheet.load(files,excluded);
 },
 });
