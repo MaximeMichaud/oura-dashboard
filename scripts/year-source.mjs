@@ -12,14 +12,16 @@ export function inlineModule(source) {
     if (i >= first && i <= last) return line;
     if (!preserve && /^ *\/\/ /.test(line)) return "";
     line = line.replace(/^ +/, "");
-    // A slash may begin a comment or regular expression. Skip escapes too,
-    // so any remaining string is a single, plainly delimited token.
-    if (preserve || /[\\/]/.test(line)) return line;
+    // A comment or regex needs at least two slashes on a line here.
+    // Skip escapes too, so quoted strings have unambiguous boundaries.
+    if (preserve || /\\|\/.*\//.test(line)) return line;
     return line.split(/("[^"]*"|'[^']*')/).map((chunk, index) => {
       if (index % 2) return chunk;
       // Punctuation separates tokens. Keep gaps between operators, e.g. x + +y.
       return chunk.replace(/ *([,:;()[\]{}]) */g, "$1")
-        .replace(/(?<=[\w$]) +(?=[=<>+&|?!*-])|(?<=[=<>+&|?!*-]) +(?=[\w$])/g, "");
+        .replace(/(?<=[\w$]) +(?=[=<>+&|?!*\/-])|(?<=[=<>+&|?!*\/-]) +(?=[\w$])/g, "")
+        // At a chunk boundary the next token is a quote or a line break.
+        .replace(/(?<=[=<>+&|?!*\/-]) +$|^ +(?=[=<>+&|?!*\/-])/g, "");
     }).join("");
   }).join("\n");
 }

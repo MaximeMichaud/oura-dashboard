@@ -77,3 +77,23 @@ test("inline styles keep CSS values, selector boundaries, comments and line numb
     "  background: url(data:x,y);",
   ]) assert.equal(inlineStyle(css), css);
 });
+
+test("compact around quotes and division without rewriting strings, comments or regexes", () => {
+  const lines = [
+    '  const label = "A / B";',
+    "  const fmt = ' a + + b / c ';",
+    '  const ratio = (8 + 2) / 4;',
+    '  const text = label + " = " + ratio;',
+    '  const regex = /a : b + c/;',
+    '  const quoted = /"a + b"/.source;',
+    '  const both = ratio / / A + B /.test(" A  B ");',
+    '  const box = 12; // keep this comment',
+    '  JSON.stringify([fmt, text, both, box, quoted, regex.source]);',
+  ];
+  const compact = compare(lines);
+  assert.equal(compact[0], 'const label="A / B";');
+  assert.equal(compact[1], "const fmt=' a + + b / c ';");
+  assert.equal(compact[2], "const ratio=(8+2)/4;");
+  assert.equal(compact[3], 'const text=label+" = "+ratio;');
+  assert.deepEqual(compact.slice(4, 8), lines.slice(4, 8).map(s => s.trim()));
+});
