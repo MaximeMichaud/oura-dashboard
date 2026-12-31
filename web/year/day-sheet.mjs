@@ -53,16 +53,21 @@ export const DaySheet = (() => {
     let nightKeys = [];
     if (includeNights) {
       if (!sources.has(sleepFile)) throw error("MISSING_SLEEP");
-      let report;
+      let blob, report;
+      try {
+        blob = await sources.get(sleepFile)();
+      } catch (e) {
+        if (e.code === "UNREADABLE") throw e;
+        throw error(e.code === "DAMAGED_MEMBER" ? "DAMAGED_SLEEP" : "ZIP");
+      }
+      if (signal?.aborted) return null;
       try {
         // The report reader already handles duplicate sessions, invalid clocks
         // and missing stages. No per-sample timeline or CSV provenance here.
-        const blob = await sources.get(sleepFile)();
-        if (signal?.aborted) return null;
         report = await records.read(blob, undefined, { membershipOnly: true, clockContext: true, sessionDates: true });
         if (report.source !== "membership") throw error("NIGHTS");
       } catch (e) {
-        if (e.code === "UNREADABLE" || e.code === "DAMAGED_MEMBER") throw e;
+        if (e.code === "UNREADABLE") throw e;
         throw error(["NO_MAIN_SLEEP", "NIGHT_CONFLICT", "SHIFTED_ROWS"].includes(e.code) ? e.code : "NIGHTS");
       }
       if (signal?.aborted) return null;
@@ -343,6 +348,7 @@ export const daySheetPicker = ({ el, node, t, address, download, format, openSte
   function nightProblem(code) {
     const nightErrors = {
       MISSING_SLEEP: t("No sleepmodel.csv found.", "Le fichier sleepmodel.csv est absent."),
+      DAMAGED_SLEEP: t("The sleepmodel.csv file is damaged.", "Le fichier sleepmodel.csv est endommagé."),
       NIGHT_CONFLICT: t("Two versions of a night disagree.", "Deux versions d’une nuit se contredisent."),
       NO_MAIN_SLEEP: t("No main sleep with a usable duration.", "Aucune nuit principale avec une durée utilisable."),
       SHIFTED_ROWS: t("The sleep rows don’t match the header.", "Les lignes de sommeil ne correspondent pas à l’en-tête."),
@@ -350,8 +356,8 @@ export const daySheetPicker = ({ el, node, t, address, download, format, openSte
     };
     if (!nightErrors[code]) return null;
     return nightErrors[code] + t(
-      " Uncheck Add nights, then open the ZIP or just the daily CSVs.",
-      " Décochez Ajouter les nuits, puis ouvrez le ZIP ou les CSV quotidiens seuls.",
+      " “Add nights” is now unchecked. Open the ZIP again or select just the daily CSVs.",
+      " La case « Ajouter les nuits » est décochée. Rouvrez le ZIP ou sélectionnez les CSV quotidiens seuls.",
     );
   }
 

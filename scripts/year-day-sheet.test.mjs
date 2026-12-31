@@ -758,6 +758,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.innerText("#days-error"), /No sleepmodel\.csv/);
     assert.equal(await optIn.isChecked(), false);
     await optIn.check();
+    const broken = damagedCSV(together, "sleepmodel.csv", "deflate");
+    await page.setInputFiles("#days-picker", broken);
+    await page.waitForSelector("#days-error");
+    assert.match(await page.innerText("#days-error"), /sleepmodel\.csv file is damaged.*unchecked/);
+    assert.equal(await optIn.isChecked(), false);
+    assert.ok(await page.isHidden("#days-data"));
+    await page.setInputFiles("#days-picker", broken);
+    await page.waitForSelector("#days-data");
+    assert.equal(await page.inputValue("#days-last"), "2027-01-06");
+    assert.ok(await page.isHidden("#days-sleep-sum"));
+    await page.click("#days-clear");
+    await optIn.check();
     await page.setInputFiles("#days-picker", ouraZip(together));
     await page.waitForSelector("#days-data");
     assert.equal(await page.innerText("#days-count"), "Days with any selected reading · 7 / 9");
@@ -912,6 +924,23 @@ function damagedCSV(entries, name, type) {
   else assert.fail("Unknown damage");
   return payload;
 }
+
+test("only damage confined to the sleep stream offers a retry without nights", async () => {
+  const readNights = (payload, archive = OuraArchive) => DaySheet.read(
+    [new File([payload.buffer], "export.zip")], archive, OuraRecords, undefined,
+    { includeNights: true, allowPartial: true });
+  for (const fault of ["crc", "deflate"]) {
+    const bad = damagedCSV(together, "sleepmodel.csv", fault);
+    await assert.rejects(readNights(bad), { code: "DAMAGED_SLEEP" });
+    const daily = await DaySheet.read([new File([bad.buffer], "export.zip")], OuraArchive, OuraRecords);
+    assert.deepEqual(daily, await DaySheet.read(asZip(sample), OuraArchive, OuraRecords));
+  }
+  await assert.rejects(readNights(damagedCSV(together, "sleepmodel.csv", "header")), { code: "ZIP" });
+  const lost = { ...OuraArchive, dayFiles: async () => new Map([["sleepmodel.csv", async () => {
+    throw Object.assign(new Error("File changed"), { code: "UNREADABLE" });
+  }]]) };
+  await assert.rejects(readNights(ouraZip(together), lost), { code: "UNREADABLE" });
+});
 
 test("a damaged daily stream can be excluded, but a broken ZIP directory or inaccessible file cannot", async () => {
   const readZip = (payload, allowPartial, archive = OuraArchive) => DaySheet.read(
