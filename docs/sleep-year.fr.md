@@ -199,10 +199,13 @@ secondes. Seules les nouvelles nuits apparaissent. Choisissez **Ajouter ces nuit
 confirmer ou **Annuler** pour garder la saisie intacte. Une date en double, une ligne
 invalide ou une durée différente déjà saisie à la même date bloque tout le collage.
 
-Choisissez **Modifier mes nuits** pour ajouter ou corriger une durée. Touchez une case remplie
-pour remplacer le nombre ou touchez-la une seconde fois pour placer le curseur.
-Changer les dates conserve
-les autres nuits. **Hors de ces deux semaines** permet de remonter vers les nuits plus anciennes,
+Choisissez **Modifier mes nuits** pour ajouter ou corriger une durée. Si vous rouvrez
+une ancienne copie, sélectionnez **Aujourd’hui** pour afficher les 14 derniers jours.
+Si la date du jour est déjà affichée, saisissez ou collez directement vos nuits.
+Pour une autre période, réglez **Jusqu’au** avant de coller les dates.
+
+Touchez une case remplie pour remplacer le nombre ou touchez-la une seconde fois pour
+placer le curseur. Changer les dates conserve les autres nuits. **Hors de ces deux semaines** permet de remonter vers les nuits plus anciennes,
 puis de revenir aux plus récentes. Si vous corrigez une ancienne nuit de cette façon, le bilan
 conserve ses deux semaines. Pour comparer celles qui sont à l’écran, sélectionnez
 **Choisir ces semaines**. Le bilan s’ouvre sur l’année de la dernière nuit mesurée dans

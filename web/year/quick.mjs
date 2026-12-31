@@ -120,6 +120,7 @@ export const QuickNights = (() => {
   function setup({ el, node, put, t, format, median, showReport, setEditing, discard }) {
     const dialog = el("quick-dialog");
     const end = el("quick-end");
+    const todayButton = el("quick-today");
     const tabs = [el("quick-earlier"), el("quick-later")];
     const rows = el("quick-rows");
     const readings = new Map();
@@ -235,8 +236,8 @@ export const QuickNights = (() => {
     function pasteError({ error, line }) {
       const messages = {
         limit: t("Copy at most 14 rows of dates and durations.", "Copiez au plus 14 lignes de dates et de durées."),
-        date: t("Paste one duration or use a wake date in these two weeks (YYYY-MM-DD).",
-          "Collez une seule durée ou indiquez une date de réveil de ces deux semaines (AAAA-MM-JJ)."),
+        date: t("Paste one duration or use a wake date in these two weeks (YYYY-MM-DD). For other weeks, change Through first.",
+          "Collez une seule durée ou indiquez une date de réveil de ces deux semaines (AAAA-MM-JJ). Pour d’autres dates, changez d’abord « Jusqu’au »."),
         columns: t("Paste one duration or two columns together, wake date and time asleep.",
           "Collez une seule durée ou deux colonnes ensemble, date du réveil et durée du sommeil."),
         duplicate: t("This wake date appears twice.", "Cette date de réveil apparaît deux fois."),
@@ -318,6 +319,7 @@ export const QuickNights = (() => {
     };
 
     function paint(index) {
+      refreshLimit();
       selected = index;
       warn();
       rows.after(el("quick-error"));
@@ -428,6 +430,8 @@ export const QuickNights = (() => {
       const limit = lastKnown > today ? lastKnown : today;
       // Even writing the same max can reset an unfinished native date field.
       if (end.max !== limit) end.max = limit;
+      todayButton.hidden = !periods || !!comparison || end.value !== periods[1][6] || end.value >= today;
+      return today;
     }
     function forgetRetry() {
       retry.hidden = true;
@@ -474,6 +478,7 @@ export const QuickNights = (() => {
       paint(index);
       tabs[index].focus({ preventScroll: true });
     }
+    todayButton.onclick = () => move(refreshLimit());
     end.onfocus = refreshLimit;
     end.oninput = end.onchange = pendingDate;
     el("quick-compare").onclick = () => {
@@ -562,6 +567,7 @@ export const QuickNights = (() => {
       rows.after(el("quick-error"));
       rows.replaceChildren();
       end.value = end.max = "";
+      todayButton.hidden = true;
       end.removeAttribute("aria-invalid");
       el("quick-pending").hidden = true;
       el("quick-values").disabled = false;
@@ -592,6 +598,7 @@ export const QuickNights = (() => {
       empty();
       comparison = watch;
       el("quick-report-note").hidden = el("quick-change").hidden = !!watch;
+      el("quick-intro").hidden = !!model;
       el("quick-watch-note").hidden = !watch;
       put("quick-title", watch ? t("B · Watch nights", "B · Nuits de la montre") : t("Your nights", "Vos nuits"));
       put("quick-done", watch ? t("Compare", "Comparer") : t("View my report", "Voir mon bilan"));

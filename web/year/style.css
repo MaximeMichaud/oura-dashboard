@@ -540,6 +540,16 @@ footer svg {
   font-size: 0.91rem;
   margin: 12px 0;
 }
+#quick-today {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 365px) {
+  .quick-end:has(#quick-today:not([hidden])) label {
+    flex-basis: 100%;
+  }
+}
 #quick-end {
   font-size: 1rem;
   color: var(--ink);

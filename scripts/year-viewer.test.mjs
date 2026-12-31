@@ -1250,6 +1250,53 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("a saved week can move to today before pasting new nights across New Year", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(4000);
+      try {
+        await tab.setViewportSize({ width: 320, height: 568 });
+        await tab.clock.setFixedTime(new Date("2026-12-31T17:00:00Z"));
+        await tab.goto(viewer.href + "?lang=fr#enter-nights");
+        const boxes = tab.locator("#quick-rows input");
+        await boxes.first().fill("7");
+        await boxes.nth(1).fill("42");
+        assert.ok(await tab.isHidden("#quick-today"));
+        await tab.click("#quick-view");
+        await tab.click("#quick-save");
+        const file = await getDownload(tab, "#save-report", root);
+        await tab.clock.setFixedTime(new Date("2027-01-03T14:00:00Z"));
+        await tab.goto(pathToFileURL(file.path).href);
+        await tab.click("#quick-edit");
+        const paste = () => boxes.first().evaluate(field => {
+          const event = new Event("paste", { bubbles: true, cancelable: true });
+          const text = "2027-01-01\t6:05\n2027-01-03\t7:30";
+          Object.defineProperty(event, "clipboardData", { value: { getData: () => text } });
+          field.dispatchEvent(event);
+        });
+        await paste();
+        assert.match(await tab.textContent("#quick-error"), /Jusqu’au/);
+        assert.equal(await tab.inputValue("#quick-end"), "2026-12-31");
+        const today = tab.locator("#quick-today");
+        await tab.fill("#quick-end", "2026-12-30");
+        assert.ok(await today.isHidden());
+        await tab.click("#quick-reset");
+        await today.press("Enter");
+        assert.ok(await today.isHidden());
+        assert.ok(await tab.isHidden("#quick-error"));
+        assert.ok(await tab.evaluate(() => document.activeElement.id === "quick-later"));
+        assert.equal(await tab.inputValue("#quick-end"), "2027-01-03");
+        await paste();
+        await tab.click("#review-add");
+        assert.deepEqual(await boxes.evaluateAll(list => list.slice(0, 8).map(f => f.value)),
+          ["7", "30", "", "", "6", "05", "7", "42"]);
+        await tab.click("#quick-view");
+        assert.equal(await tab.inputValue("#year"), "2027");
+        assert.ok(await tab.isVisible("#manual-unsaved"));
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("a report from a later time zone keeps the empty last date without marking an edit", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(4000);
@@ -1267,6 +1314,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await tab.goto(pathToFileURL(file.path).href);
         await tab.click("#quick-edit");
         assert.equal(await tab.inputValue("#quick-end"), "2027-01-03");
+        assert.ok(await tab.isHidden("#quick-today"));
         await tab.click("#quick-view");
         assert.equal(await tab.isVisible("#manual-unsaved"), false);
       } finally {

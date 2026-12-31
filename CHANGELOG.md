@@ -22,7 +22,7 @@
 * [Compare average and highest HRV](docs/sleep-year.md#highest-hrv-by-night) from your original Oura file. Check the sample count and jump from a weekly, monthly or yearly median to the night with the highest reading.
 * [Follow average heart rate](docs/sleep-year.md#track-sleep-and-hrv-over-time) from the Oura sleep file across nights. The app can show a different average.
 
-* [Paste up to 14 nights](docs/sleep-year.md#enter-nights-without-a-file) from a spreadsheet. Review wake dates and durations before adding anything to the report.
+* [Paste up to 14 nights](docs/sleep-year.md#enter-nights-without-a-file) from a spreadsheet. Review wake dates and durations before adding anything to the report. Reopened an older copy? Select **Today** to add recent nights without losing earlier ones.
 * [See your sleep average with and without a marked night](docs/sleep-year.md#leave-a-night-out-of-your-sleep-average). Choose a year or set your own dates, then save the unmarked nights to Excel or CSV without changing the original report.
 * Check overlapping workouts by their UTC times and row numbers in the CSV for the selected dates.
 * [Find the latest, longest and shortest nights](docs/sleep-year.md#monthly-and-annual-sleep-totals) in the report year. Check the date and time asleep down to the second, then select a night on the chart.

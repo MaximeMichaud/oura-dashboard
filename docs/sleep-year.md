@@ -194,8 +194,11 @@ especially if the sheet hides rows or seconds. Only new nights appear. Select **
 these nights** to confirm or **Cancel** to leave every box unchanged. A duplicate date,
 an invalid row or a different duration already entered for a date stops the entire paste.
 
-Use **Edit my nights** to add or correct a reading. Tap a filled box once to replace
-its number or tap again to place the cursor. Changing the dates keeps earlier
+Use **Edit my nights** to add or correct a reading. When you reopen an older copy,
+choose **Today** to bring the two weeks up to this morning. If they already end
+today, you can type or paste right away. For other weeks, set **Through** before pasting.
+
+Tap a filled box once to replace its number or tap again to place the cursor. Changing the dates keeps earlier
 entries. **Outside these two weeks** takes you back through the older nights and then
 returns to the latest ones. Checking an older night this way keeps the weeks in the report.
 To compare the weeks you are editing instead, select **Use these weeks**. The report opens

@@ -960,13 +960,14 @@
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <h2 id="quick-title" tabindex="-1" autofocus></h2>
  <div id="quick-report-note">
- <p data-fr="Une nuit suffit. Saisissez ou collez la durée du sommeil à la date du réveil.">One night is enough. Type or paste time asleep on the date you woke up.</p>
+ <p id="quick-intro" data-fr="Une nuit suffit. Saisissez ou collez la durée du sommeil à la date du réveil.">One night is enough. Type or paste time asleep on the date you woke up.</p>
  <p class="hint" data-fr="Pas d’enregistrement automatique. Téléchargez le bilan pour garder vos nuits.">No autosave. Download your report to keep your nights.</p>
  </div>
  <p id="quick-watch-note" hidden data-fr="À la date du réveil, notez la durée hors éveil et siestes. A vient du bilan. B reste ici, hors du bilan HTML.">Enter time asleep on the wake date. Exclude naps. A is your report. B stays here, outside the HTML report.</p>
  <div class="quick-end">
   <label for="quick-end" data-fr="Jusqu’au">Through</label>
   <input type="date" id="quick-end" min="2000-01-14" autocomplete="off" required aria-describedby="quick-date-error">
+  <button class="learn" id="quick-today" hidden data-fr="Aujourd’hui">Today</button>
  </div>
  <div id="quick-pending" hidden>
   <p id="quick-date-error" role="status"></p>
