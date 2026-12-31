@@ -1789,11 +1789,31 @@ en choisissant le nom de la colonne. Le calcul compte les intervalles entiers de
 de la série. Pour obtenir les horaires et vous arrêter au lever, utilisez le fichier d’origine.
 
 [Ouvrez le détail d’une nuit](https://maximemichaud.github.io/oura-dashboard/?lang=fr#overnight)
-à partir de votre export Oura d’origine. Choisissez une date, puis **Pouls**, **VFC**
-ou **Phases** et **Télécharger le CSV** sous le graphique. Le fichier contient une seule
-mesure pour cette nuit. Pour les phases de plusieurs nuits, utilisez
-[le comparatif ci-dessous](#comparer-les-phases-de-plusieurs-nuits). Gardez ces fichiers
-privés. Ils contiennent les dates, les horaires et les relevés individuels.
+à partir de votre export Oura d’origine. Choisissez une date où la série est disponible,
+puis **Pouls**, **VFC** ou **Phases**.
+
+Pour **une nuit**, choisissez **Télécharger le CSV** sous le graphique. Pour
+**plusieurs nuits**, ouvrez **CSV de plusieurs nuits (UTC)** juste en dessous.
+Vérifiez les dates ou choisissez **Toutes les dates**, puis téléchargez la mesure
+affichée. La période initiale couvre au plus 14 dates et se termine à la nuit
+consultée. Elle se réinitialise si vous changez de nuit. Seul le plus long sommeil
+principal de chaque date Oura est retenu. Le compteur indique combien de dates ont
+des relevés utilisables. Une série absente ne crée aucune ligne. Au-delà de 150 000
+lignes, réduisez la période. Pour [comparer les phases à l’écran](#comparer-les-phases-de-plusieurs-nuits),
+vous pouvez afficher jusqu’à 28 dates.
+
+Gardez ces fichiers privés. Le CSV de la période ajoute deux colonnes.
+
+* `time_utc` donne le début de chaque intervalle en UTC. Utilisez cette colonne pour
+  rapprocher deux appareils. Un relevé du 31 décembre à 23 h 30 au décalage UTC−05:00
+  donne `2027-01-01T04:30:00Z`, même si Oura date déjà la nuit du 1er janvier.
+  Vérifiez `assumed_start` avant de rapprocher les relevés.
+* `utc_offset_minutes` donne le décalage du fichier si les deux extrémités concordent
+  et si l’heure locale est disponible. Un changement de décalage laisse cette colonne
+  et `local_time` vides. Le lecteur ne déduit ni votre lieu ni un changement d’heure
+  absent du fichier.
+
+Les deux exports utilisent les champs suivants.
 
 * `day` est la date de la nuit dans Oura, même avant minuit. Pour trier les relevés
   d’une nuit, utilisez `elapsed_seconds`, le temps écoulé depuis le coucher en secondes.
@@ -1802,7 +1822,7 @@ privés. Ils contiennent les dates, les horaires et les relevés individuels.
 * `heart_rate_bpm` ou `hrv_ms` garde une ligne par relevé entre le coucher et le lever,
   y compris les cases vides. Un vrai zéro reste à zéro. `interval_seconds` donne le pas
   de mesure en secondes. `assumed_start` vaut 1 si le graphique fait commencer la série
-  au coucher faute d’heure de départ. La dernière colonne, `time_in_bed_seconds`,
+  au coucher faute d’heure de départ. Ces horaires sont alors estimés. `time_in_bed_seconds`
   donne la durée entre le coucher et le lever, éveil compris. Elle permet de repérer
   les séries écourtées. Le CSV n’ajoute aucune ligne en dehors de la série.
 * `stage` indique la phase de sommeil profond (`deep`), léger (`light`), paradoxal

@@ -1012,6 +1012,21 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.equal(await page.evaluate(() => document.activeElement.id), "tool-filter");
         assert.match(await notice.innerText(), kind === "average" ? /aucun maximum/i : /Highest HRV|VFC maximale/i);
       }
+      for (const q of ["Export overnight HRV samples", "Oura 5-minute HRV data CSV", "CSV de VFC de plusieurs nuits",
+        "Export sleep stages in UTC", "Télécharger le pouls nocturne en CSV", "Exporter mes relevés de VFC",
+        "Heart rate during sleep CSV", "Download HRV readings for all nights", "Mes phases de sommeil en CSV avec l’heure UTC"]) {
+        await search.fill(q);
+        await search.press("Enter");
+        assert.deepEqual(await results(page), kind === "average" ? [] : ["night"], q);
+        assert.equal(await page.evaluate(() => document.activeElement.id), "tool-filter");
+        if (kind === "average") assert.match(await page.getAttribute("#tool-home", "href"), /#overnight$/);
+        else assert.match(await notice.innerText(), /CSV.*UTC|UTC.*CSV/);
+      }
+      for (const q of ["CSV de mon pouls pendant la course", "HRV score CSV", "Export my pet’s HRV in UTC",
+        "CSV for a workout", "HRV and glucose data", "Are my HRV readings normal?"]) {
+        await search.fill(q);
+        assert.doesNotMatch(await notice.innerText(), /CSV.*UTC|UTC.*CSV/, q);
+      }
       for (const q of ["Is my max HRV normal?", "Quand ma VFC est-elle dangereuse ?",
         "Should I improve my max HRV?", "Max HRV during running", "Highest heart rate", "VFC maximale du chat"]) {
         await search.fill(q);

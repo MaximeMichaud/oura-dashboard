@@ -1663,10 +1663,27 @@ with the matching column name. The tool counts full intervals from the start of 
 For actual clock times and the cutoff at wake-up, use the original file.
 
 Open the [overnight chart](https://maximemichaud.github.io/oura-dashboard/#overnight)
-from your original Oura export. Pick a date, select **Heart rate**, **HRV** or **Stages**,
-then choose **Download CSV** below the chart. The file contains one measure for that
-night. To get multiple nights of stages, use [the comparison below](#compare-sleep-stages-across-nights).
-Keep these files private. They include dates, times and individual readings.
+from your original Oura export. Pick a date with the series you want, then select
+**Heart rate**, **HRV** or **Stages**.
+
+For **one night**, choose **Download CSV** below the chart. For **several nights**,
+open **Several nights in one UTC CSV** directly underneath. Check the dates or select
+**All dates**, then download the current measure. The initial range ends on the night
+you opened and covers up to 14 dates. A new night resets it. Only the longest main
+sleep for each Oura date can contribute. The count shows how many dates have usable
+readings. Missing series add no rows. Shorten the range if it exceeds 150,000 rows.
+[Compare stages visually](#compare-sleep-stages-across-nights) for up to 28 dates.
+
+Keep these files private. The range CSV adds two columns.
+
+* `time_utc` is the start of the slot in UTC. Use it to line up devices. A reading
+  at 23:30 on 31 December at UTC−05:00 gives `2027-01-01T04:30:00Z`, even if the
+  date in Oura is already 1 January. Check `assumed_start` before matching samples.
+* `utc_offset_minutes` is the offset in the file when both ends agree and the
+  clock is available. A change during the night leaves this and `local_time` blank.
+  There is no inference of your location or any unrecorded clock change.
+
+Both exports use these fields.
 
 * `day` is the sleep date in Oura, even before midnight. `elapsed_seconds` counts from
   bedtime. Use it to sort the file within each night. `local_time` is blank if local
@@ -1674,7 +1691,7 @@ Keep these files private. They include dates, times and individual readings.
 * `heart_rate_bpm` or `hrv_ms` keeps one row per sample within the sleep window,
   including blanks. A measured zero stays zero. `interval_seconds` is the sampling
   interval. `assumed_start` is 1 if the series has no start timestamp and starts at
-  bedtime in the chart. The last column, `time_in_bed_seconds`, gives elapsed
+  bedtime in the chart. Treat those times as estimates. `time_in_bed_seconds` gives elapsed
   time from bedtime to wake-up, including any time awake. Use it to check where
   the series ends. There are no added rows for missing times outside the series.
 * `stage` is `deep`, `light`, `rem` or `awake`. Each row covers one recorded interval

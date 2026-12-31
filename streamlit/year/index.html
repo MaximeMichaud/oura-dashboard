@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-x0D7cNGsXJN6ALldCrg9CTwoi0kSd37wwnRYud4pagE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-q3EwefwVelrnQSYUS0ubpfJF1AbIbSastUQ6O53K9bU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6118,7 +6118,7 @@ SOFTWARE.
 </div>
 <div id="start-trace" hidden>
 <h1><span data-fr="Au fil">Inside</span><br><em data-fr="de la nuit.">one night.</em></h1>
-<p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Sur la dernière nuit disponible, glissez le doigt ou cherchez une heure précise pour voir la phase de sommeil, le pouls et la VFC enregistrés.">Open your Oura ZIP or sleepmodel.csv. Drag across the latest night or look up a time to see the sleep stage, heart rate and HRV your ring recorded.</p>
+<p class="lead" data-fr="Ouvrez votre ZIP Oura ou sleepmodel.csv. Sur la dernière nuit disponible, glissez le doigt ou cherchez une heure précise pour voir la phase de sommeil, le pouls et la VFC enregistrés. Sous le graphique, téléchargez plusieurs nuits dans un CSV en UTC.">Open your Oura ZIP or sleepmodel.csv. Drag across the latest night or look up a time to see the sleep stage, heart rate and HRV your ring recorded. Below the chart you can download several nights in one UTC CSV.</p>
 <a href="#welcome" data-fr="Voir d’abord mon bilan de sommeil">Show my sleep year first</a>
 </div>
 <div id="start-stages" hidden>
@@ -22865,6 +22865,22 @@ tokens.some(w => /^(?:max(?:imum|ima|imal|imale|imales)?|peaks?|pics?|highest|el
 tokens.every(w => peakWords.has(w));
 }
 
+
+const sampleWords = new Set(words(
+"download export save extract csv utc time times timestamps timestamped readings samples data 5 minute minutes min " +
+"hrv heart rate variability pulse sleep sleeping stages overnight during multiple several across all night nights " +
+"telecharger exporter enregistrer extraire heure heures horodatage horodates donnees releves valeurs " +
+"vfc pouls frequence cardiaque variabilite sommeil phases nocturne nocturnes pendant plusieurs toutes nuit nuits"
+));
+function sampleExport(tokens) {
+const some = pattern => tokens.some(w => pattern.test(w));
+return some(/^(csv|utc|export|download|extract|exporter|telecharger|extraire)$/) &&
+some(/^(hrv|vfc|stages|phases|rate|pulse|pouls|cardiaque)$/) &&
+some(/^(hrv|vfc|variability|variabilite|stages|phases|nocturnes?|overnight|sleep|sleeping|nights?|sommeil|nuits?)$/) &&
+some(/^(samples|readings|releves|valeurs|utc|times|timestamps?|horodatage|horodates|nocturnes?|overnight|sleep|sleeping|nights?|nuits?|sommeil|5)$/) &&
+tokens.every(w => sampleWords.has(w));
+}
+
 function minimumTrend(text) {
 const measure = /\b(?:(?:lowest|resting) (?:heart rate|hr|pulse)|rhr|pouls (?:minimum|au repos)|frequence cardiaque (?:minimale|au repos))\b/;
 const period = /\b(?:trends?|graphs?|charts?|plot|history|over time|tendances?|courbes?|graphiques?|evolution|historique|sur la duree)\b/;
@@ -22951,7 +22967,8 @@ const watchEntry = !files && !/_|\.[\p{L}\p{N}]/u.test(query) &&
 (/^(?:my |ma |mon )?(?:fitbit|galaxy watch|pixel watch|samsung (?:health|watch))$/.test(text) ||
 /\b(vs|versus|compare|comparer|contre|sleep|asleep|sommeil|nuits?|nights?)\b/.test(text));
 const stageTime = !files && !watchEntry && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && stageTimes(text);
-const timed = stageTime ? ["night"] : !files && !watchEntry && timedReading(query);
+const samples = !files && !definition && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && sampleExport(tokens);
+const timed = stageTime || samples ? ["night"] : !files && !watchEntry && timedReading(query);
 const omit = !timed && !watchEntry && !files && !definition && !/[\d_:]/.test(query) && unmarked(text);
 const range = !timed && !watchEntry && !files && !definition && !omit && sleepRange(query, text);
 const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
@@ -22987,7 +23004,7 @@ const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
 !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
 let homeTool, duration;
 if (missingActivity) homeTool = dated || "measures";
-else if (stageTime && ranked[0]?.best < 0) homeTool = "night";
+else if ((stageTime || samples) && ranked[0]?.best < 0) homeTool = "night";
 else if (suggested) {
 ranked = rank("spelling");
 const general = /\b(should|doit|devrait|veut dire|signifie|definition|conseillee?|what is a good|is it normal)\b/.test(text);
@@ -23024,7 +23041,7 @@ list.append(section);
 const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
 const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
 const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-return { matches, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+return { matches, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years,
 suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
 }
 
@@ -25365,7 +25382,7 @@ const query = toolFilter.value.trim();
 const list = el("tools-list");
 el("current-zip").hidden = !toolZip || !!query;
 const metrics = model && [...el("trend-primary").options].map(option => option.value);
-const { matches, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+const { matches, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
 const totals = list.querySelector("[data-tool=totals]");
 if (totals && totals.hasAttribute("data-picks") !== picks) {
 totals.toggleAttribute("data-picks", picks);
@@ -25413,9 +25430,12 @@ put("tool-count", !query ? "" : omit
 : dated
 ? t("Suggestion · Select Add scores and previous-day steps before opening the ZIP.",
 "Suggestion · Cochez Ajouter les scores et les pas de la veille avant d’ouvrir le ZIP.")
-: stageTime && homeTool
+: (stageTime || samples) && homeTool
 ? t("No overnight chart for the selected date. Keep this report open and try your Oura ZIP in a new tab.",
 "Aucun graphique nocturne pour la date choisie. Gardez ce bilan ouvert et essayez votre ZIP Oura dans un nouvel onglet.")
+: samples
+? t("Suggestion · Choose a measure, then Several nights in one UTC CSV below the chart.",
+"Suggestion · Choisissez la mesure, puis CSV de plusieurs nuits (UTC) sous le graphique.")
 : stageTime
 ? t("Suggestion · Check the stages on the overnight chart. Choose Awake times if Oura recorded any.",
 "Suggestion · Consultez les phases de la nuit. Choisissez Plages d’éveil si Oura en a enregistré.")

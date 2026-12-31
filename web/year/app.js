@@ -2271,7 +2271,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   const totals = list.querySelector("[data-tool=totals]");
   if (totals && totals.hasAttribute("data-picks") !== picks) {
     totals.toggleAttribute("data-picks", picks);
@@ -2319,9 +2319,12 @@ function filterTools() {
     : dated
     ? t("Suggestion · Select Add scores and previous-day steps before opening the ZIP.",
         "Suggestion · Cochez Ajouter les scores et les pas de la veille avant d’ouvrir le ZIP.")
-    : stageTime && homeTool
+    : (stageTime || samples) && homeTool
     ? t("No overnight chart for the selected date. Keep this report open and try your Oura ZIP in a new tab.",
         "Aucun graphique nocturne pour la date choisie. Gardez ce bilan ouvert et essayez votre ZIP Oura dans un nouvel onglet.")
+    : samples
+    ? t("Suggestion · Choose a measure, then Several nights in one UTC CSV below the chart.",
+        "Suggestion · Choisissez la mesure, puis CSV de plusieurs nuits (UTC) sous le graphique.")
     : stageTime
     ? t("Suggestion · Check the stages on the overnight chart. Choose Awake times if Oura recorded any.",
         "Suggestion · Consultez les phases de la nuit. Choisissez Plages d’éveil si Oura en a enregistré.")

@@ -426,6 +426,22 @@ export const ToolSearch = (() => {
       tokens.every(w => peakWords.has(w));
   }
 
+  // Daily averages and the daytime heart rate CSV do not include sleep samples.
+  const sampleWords = new Set(words(
+    "download export save extract csv utc time times timestamps timestamped readings samples data 5 minute minutes min " +
+    "hrv heart rate variability pulse sleep sleeping stages overnight during multiple several across all night nights " +
+    "telecharger exporter enregistrer extraire heure heures horodatage horodates donnees releves valeurs " +
+    "vfc pouls frequence cardiaque variabilite sommeil phases nocturne nocturnes pendant plusieurs toutes nuit nuits"
+  ));
+  function sampleExport(tokens) {
+    const some = pattern => tokens.some(w => pattern.test(w));
+    return some(/^(csv|utc|export|download|extract|exporter|telecharger|extraire)$/) &&
+      some(/^(hrv|vfc|stages|phases|rate|pulse|pouls|cardiaque)$/) &&
+      some(/^(hrv|vfc|variability|variabilite|stages|phases|nocturnes?|overnight|sleep|sleeping|nights?|sommeil|nuits?)$/) &&
+      some(/^(samples|readings|releves|valeurs|utc|times|timestamps?|horodatage|horodates|nocturnes?|overnight|sleep|sleeping|nights?|nuits?|sommeil|5)$/) &&
+      tokens.every(w => sampleWords.has(w));
+  }
+
   function minimumTrend(text) {
     const measure = /\b(?:(?:lowest|resting) (?:heart rate|hr|pulse)|rhr|pouls (?:minimum|au repos)|frequence cardiaque (?:minimale|au repos))\b/;
     const period = /\b(?:trends?|graphs?|charts?|plot|history|over time|tendances?|courbes?|graphiques?|evolution|historique|sur la duree)\b/;
@@ -512,7 +528,8 @@ export const ToolSearch = (() => {
       (/^(?:my |ma |mon )?(?:fitbit|galaxy watch|pixel watch|samsung (?:health|watch))$/.test(text) ||
         /\b(vs|versus|compare|comparer|contre|sleep|asleep|sommeil|nuits?|nights?)\b/.test(text));
     const stageTime = !files && !watchEntry && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && stageTimes(text);
-    const timed = stageTime ? ["night"] : !files && !watchEntry && timedReading(query);
+    const samples = !files && !definition && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && sampleExport(tokens);
+    const timed = stageTime || samples ? ["night"] : !files && !watchEntry && timedReading(query);
     const omit = !timed && !watchEntry && !files && !definition && !/[\d_:]/.test(query) && unmarked(text);
     const range = !timed && !watchEntry && !files && !definition && !omit && sleepRange(query, text);
     const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
@@ -548,7 +565,7 @@ export const ToolSearch = (() => {
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
     if (missingActivity) homeTool = dated || "measures";
-    else if (stageTime && ranked[0]?.best < 0) homeTool = "night";
+    else if ((stageTime || samples) && ranked[0]?.best < 0) homeTool = "night";
     else if (suggested) {
       ranked = rank("spelling");
       const general = /\b(should|doit|devrait|veut dire|signifie|definition|conseillee?|what is a good|is it normal)\b/.test(text);
@@ -585,7 +602,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 
