@@ -1469,8 +1469,12 @@ Comme **Première mesure**, choisissez **VFC** ou **VFC moyenne** si les maximum
 sont disponibles. Sous **Comparer avec**, choisissez **Aucune** et sous **Jours du bilan**,
 **Tous les jours**. Réglez **Du** et **Au** sur les dates voulues.
 
+* **VFC moyenne des nuits retenues** compte une fois la moyenne de chaque nuit mesurée, quel que
+  soit le regroupement du graphique. Elle suit les dates, les jours et le choix des nuits communes.
+  Le compteur indique le nombre de nuits mesurées sur les dates retenues. Les valeurs manquantes
+  restent exclues de la moyenne.
 * **Par mois** donne la médiane des moyennes nocturnes de chaque mois.
-* Pour une seule moyenne sur toute la période, choisissez **Chaque nuit**, puis **Enregistrer les tendances en CSV**.
+* Pour vérifier la moyenne, choisissez **Chaque nuit**, puis **Enregistrer les tendances en CSV**.
   Faites la moyenne des nombres de la colonne `hrv_ms`. Laissez les cases manquantes vides.
   Chaque nuit avec une mesure compte une fois.
 

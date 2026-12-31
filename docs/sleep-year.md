@@ -1365,8 +1365,11 @@ older Trends CSV with **Average HRV**. Set **First measure** to **HRV** (or **Av
 five-minute highs are available), **Compare with** to **None** and **Report days** to **All days**.
 Set **From** and **To** to the dates you want.
 
+* **Average HRV for selected nights** uses each recorded nightly average once, regardless of how
+  you group the chart. It follows the dates, day filter and same-night setting. The count shows
+  nights with a reading out of the selected dates. Missing readings stay out of the average.
 * **By month** shows the median of the nightly averages in each month.
-* For one average across the period, choose **Each night** and **Save trends CSV**.
+* To check the overall average yourself, choose **Each night** and **Save trends CSV**.
   Average the numbers in `hrv_ms`. Leave missing cells blank. Each recorded night counts once.
 
 For example, October 1, 2025 through June 30, 2026 gives 273 rows if your file spans both dates.

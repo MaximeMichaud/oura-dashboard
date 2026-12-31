@@ -4,6 +4,15 @@ import test from "node:test";
 import playwright from "playwright";
 import { OuraYear } from "../web/year/summary.mjs";
 
+test("HRV for a whole selection averages the original nightly values and rounds only at the end", () => {
+  const mean = (...values) => OuraYear.meanHrv(values.map(hrv => ({ hrv })));
+  assert.deepEqual(mean(null, undefined), { count: 0, average: null });
+  assert.deepEqual(mean(41.07, 41.08, null), { count: 2, average: 41.08 });
+  assert.deepEqual(mean(40.004, 40.005), { count: 2, average: 40 });
+  assert.deepEqual(mean(0.01), { count: 1, average: 0.01 });
+  assert.deepEqual(mean(12, 12, 50), { count: 3, average: 24.67 });
+});
+
 const rows = [
   ["2026-12-27", 19000, 9, 1100, 30],
   ["2026-12-29", 26001, 47, 1430, 0],
@@ -380,6 +389,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     const both = page.locator("#trend-paired");
     const detail = page.locator("#trend-overlap");
     assert.deepEqual(await values(), ["67 bpm · 4/7", "33 ms · 4/7"]);
+    const mean = page.locator("#trend-mean");
+    assert.equal(await mean.innerText(), "Average HRV for selected nights · 37.5 ms · 4/7 dates");
     assert.ok(await both.isVisible());
     assert.equal(await both.isChecked(), false);
     assert.match(await detail.innerText(), /1 night with both readings.*6 with only one/);
@@ -389,6 +400,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.innerText("#trend-note"), /Counts show nights with both readings/);
     assert.match(await page.getAttribute("#trend-position", "aria-valuetext"), /1 night with both readings.*6 with only one/);
     assert.deepEqual(await values(), ["52 bpm · 1/7", "60 ms · 1/7"]);
+    assert.match(await mean.innerText(), /60 ms · 1\/7 dates/);
     const save = async () => {
       const [file] = await Promise.all([page.waitForEvent("download"), page.click("#trend-csv")]);
       assert.match(file.suggestedFilename(), /-paired-/);
@@ -412,6 +424,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.selectOption("#trend-days", "sat_sun");
     assert.equal(await detail.innerText(), "Période · 0 nuit avec les deux mesures · 2 avec une seule");
     assert.deepEqual(await values(), ["Aucune nuit commune · 0/2", "Aucune nuit commune · 0/2"]);
+    assert.equal(await mean.innerText(), "VFC moyenne des nuits retenues · Aucune mesure · 0/2 dates");
     assert.match(await page.innerText("#trend-instructions"), /sans nuit commune/);
     assert.match(await page.innerText("#trend-common"), /Cette semaine · 0 nuit avec les deux mesures · 2 avec une seule/);
     assert.match(await page.getAttribute("#trend-position", "aria-valuetext"), /Aucune nuit commune.*0\/2/);
@@ -427,6 +440,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.innerText("#trend-common"), "Ce mois · 0 nuit avec les deux mesures · 1 avec une seule");
     await both.uncheck();
     assert.doesNotMatch(await page.innerText("#trend-note"), /avec les deux mesures/);
+    assert.match(await mean.innerText(), /37,5 ms · 4\/5 dates/);
     const cursor = page.locator("#trend-position");
     await cursor.press("Home");
     assert.match(await cursor.getAttribute("aria-valuetext"), /Ce mois · 1 nuit avec les deux mesures/);
@@ -434,6 +448,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.innerText("#trend-common"), /Ce mois · 0 nuit avec les deux mesures/);
     await both.check();
     await page.selectOption("#trend-second", "deep");
+    assert.ok(await mean.isHidden());
+    assert.equal(await mean.textContent(), "");
     await page.selectOption("#trend-unit", "day");
     assert.equal((await save())[4], "2026-12-31,2026-12-31,52,1,0,1,mon_fri,1,1");
     await page.fill("#trend-first", "2027-01-02");
@@ -447,6 +463,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.selectOption("#trend-second", "hrv");
     await both.check();
     await page.click("#clear");
+    assert.equal(await mean.textContent(), "");
     assert.equal(await detail.textContent(), "");
     await page.setInputFiles("#picker", file);
     await page.waitForSelector("#trends[open] canvas");

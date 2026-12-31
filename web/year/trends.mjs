@@ -296,6 +296,8 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
     graphs = [];
     plots = [];
     charts.replaceChildren();
+    get("mean").hidden = true;
+    get("mean").textContent = "";
     get("samples").textContent = "";
     get("samples").hidden = true;
     peakLink();
@@ -343,11 +345,12 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
     }
     const trend = key => OuraYear.trend(source, key, first.value, last.value, unit.value, days.value);
     const times = selected.some(OuraYear.isClock) ? { bed: trend("bed"), wake: trend("wake") } : {};
-    const nights = times.bed && unit.value !== "day"
+    const hrv = selected.includes("hrv");
+    const nights = hrv || (times.bed && unit.value !== "day")
       ? [...source.days.values()].filter(row => row.day >= first.value && row.day <= last.value &&
         OuraYear.trendDay(Date.parse(row.day), days.value))
       : [];
-    const axes = times.bed ? OuraYear.trendClocks(times.bed, times.wake, nights) : {};
+    const axes = times.bed ? OuraYear.trendClocks(times.bed, times.wake, unit.value === "day" ? [] : nights) : {};
     const series = selected.map(key => times[key] ?? trend(key));
     const points = series[0];
     const slots = points.filter(p => p.dates).length;
@@ -358,6 +361,16 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
       );
       get("problem").hidden = false;
       return;
+    }
+    if (hrv) {
+      const { count, average } = OuraYear.meanHrv(nights);
+      const dates = points.reduce((sum, point) => sum + point.dates, 0);
+      const value = count ? String(average).replace(".", t(".", ",")) + " ms" : t("No reading", "Aucune mesure");
+      get("mean").replaceChildren(
+        t("Average HRV for selected nights", "VFC moyenne des nuits retenues") + " · ",
+        node("strong", value), " · " + count + "/" + dates + (dates === 1 ? " date" : " dates"),
+      );
+      get("mean").hidden = false;
     }
     plots = selected.map((key, i) => ({
       key, points: series[i], values: axes[key]?.values ?? series[i].map(p => p.median),

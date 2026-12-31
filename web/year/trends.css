@@ -43,6 +43,13 @@
 #trend-overlap {
   color: var(--muted);
 }
+#trend-mean {
+  text-wrap: balance;
+}
+#trend-mean strong {
+  display: inline-block;
+  color: var(--ink);
+}
 #trend-problem {
   color: #ffce98;
 }

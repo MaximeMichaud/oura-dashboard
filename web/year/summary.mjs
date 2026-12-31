@@ -286,6 +286,21 @@ export const OuraYear = (() => {
     return (day === 6 || day === 0) === (filter === "sat_sun");
   }
 
+  // Use the nightly averages as written, including on grouped charts. Valid
+  // HRV is at least 0.01 ms, so 18 decimal places cover the full string of
+  // any reading. Sum before rounding to keep 41.075 from slipping below a tie.
+  function meanHrv(nights) {
+    let total = 0n, count = 0;
+    for (const { hrv } of nights) {
+      if (hrv == null) continue;
+      const [whole, part = ""] = String(hrv).split(".");
+      total += BigInt(whole + part.padEnd(18, "0"));
+      count++;
+    }
+    const hundredth = BigInt(count) * 10n ** 16n;
+    return { count, average: count ? Number((total + hundredth / 2n) / hundredth) / 100 : null };
+  }
+
   // Keep the calendar intact. The object used for drawing can omit nights,
   // but the first and last dates, weekday filter and denominators stay fixed.
   function trendOverlap(model, a, b, from, to, filter) {
@@ -584,6 +599,7 @@ export const OuraYear = (() => {
     collection,
     trend,
     trendDay,
+    meanHrv,
     trendOverlap,
     trendClocks,
     clockStart,
