@@ -309,10 +309,13 @@ SOFTWARE.
   <details id="stage-share">
    <summary>What percentage of my sleep was deep or REM this month?</summary>
    <p>Open <a href="../index.html?lang=en#sleep-trends">Trends</a> with your Oura ZIP. Set <b>From</b> and <b>To</b> to the start and end of the month. Choose <b>Deep sleep</b> or <b>REM sleep</b>. Above the chart you’ll see the average duration per night, the percentage of time asleep and the number of nights with a reading.</p>
-   <p>To check the result, choose the month in the <a href="../index.html?lang=en#spreadsheet">spreadsheet tool</a>. Keep <b>Time asleep</b>, <b>Deep sleep</b> and <b>REM sleep</b>. In the XLSX, add up deep sleep, then divide by total time asleep on just the nights with a deep sleep reading. Keep measured zeros. Do the same for REM sleep using its own nights.</p>
+   <p>To compare deep and REM sleep, choose one on each chart and check <b>Use the same nights for both charts</b>. A night with either stage missing drops out of both percentages.</p>
+   <p>To check the result, choose the month in the <a href="../index.html?lang=en#spreadsheet">spreadsheet tool</a>. Keep <b>Time asleep</b>, <b>Deep sleep</b> and <b>REM sleep</b>. With the box unchecked, add up deep sleep in the XLSX, then divide by total time asleep on just the nights with a deep sleep reading. Keep measured zeros. Do the same for REM sleep using its own nights.</p>
    <p>For rows 2 through 8 with time asleep in B and deep sleep in C, format this result as a percentage.</p>
    <p><code>=SUM(C2:C8)/SUMIF(C2:C8,"&lt;&gt;",B2:B8)</code></p>
    <p>Change all three 8s to the last row. For REM in D, use D instead of C both times. If there are no readings for a stage, its share is unknown.</p>
+   <p>With the box checked, keep the same dates in the XLSX and use this formula for deep sleep. For REM, replace only the first C2:C8 with D2:D8. You need at least one night with both readings.</p>
+   <p><code>=SUMIFS(C2:C8,C2:C8,"&lt;&gt;",D2:D8,"&lt;&gt;")/SUMIFS(B2:B8,C2:C8,"&lt;&gt;",D2:D8,"&lt;&gt;")</code></p>
   </details>
   <details id="movement">
    <summary>Can I see when the ring detected movement?</summary>
