@@ -2350,7 +2350,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, dailyExtra, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, movement, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics,
+  const { matches, twoExports, dailyExtra, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, movement, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics,
     !lastStageDate && !el("open-trace").hidden && traces?.get(el("date").value)?.phases);
   const totals = list.querySelector("[data-tool=totals]");
   if (totals && totals.hasAttribute("data-picks") !== picks) {
@@ -2389,6 +2389,9 @@ function filterTools() {
           "Ce bilan ne contient aucun relevé de VFC. Vous pouvez comparer le sommeil après vos séances.")
       : t("Suggestion · Open Mark nights, then Use Oura workouts. Choose the first night for each activity date.",
           "Suggestion · Ouvrez Marquer des nuits, puis Utiliser mes séances Oura. Choisissez la première nuit de chaque séance.")
+    : twoExports
+    ? t("Suggestion · Open the newer ZIP first, then choose Compare two Oura exports to check sleep durations.",
+        "Suggestion · Ouvrez le ZIP le plus récent, puis choisissez Comparer deux exports Oura pour vérifier les durées de sommeil.")
     : activity && (!model || homeTool)
     ? activityHint(activity, !!model)
     : dailyExtra

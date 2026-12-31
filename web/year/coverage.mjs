@@ -90,7 +90,21 @@ export const ZipCoverage = (() => {
     return data.files[sources.findIndex(([, name]) => name === source)];
   }
 
-  return { sources, inspect, rows, fileStatus };
+  // Both maps hold seconds for one main sleep per Oura day. Compare all
+  // dates, including older history outside the open export's bounds.
+  function compare(old, open) {
+    const result = { same: 0, changed: [], earlier: [], current: [] };
+    const days = new Set([...old.keys(), ...open.keys()]);
+    for (const day of [...days].sort().reverse()) {
+      if (!old.has(day)) result.current.push(day);
+      else if (!open.has(day)) result.earlier.push(day);
+      else if (old.get(day) !== open.get(day)) result.changed.push(day);
+      else result.same++;
+    }
+    return result;
+  }
+
+  return { sources, inspect, rows, fileStatus, compare };
 })();
 
 // Release the selection on close. Only the requested files pass to the
@@ -107,7 +121,10 @@ export const coveragePicker = ({ el, node, t, address, format, openSleep, openDa
     task = files = data = null;
     dialog.classList.remove("dragging");
     get("input").hidden = false;
-    get("file").value = since.value = "";
+    get("file").value = get("old").value = since.value = "";
+    get("changes").open = false;
+    get("differences").replaceChildren();
+    get("status-old").textContent = "";
     get("reuse").checked = get("include").checked = false;
     get("reuse-option").hidden = true;
     for (const name of ["output", "error", "progress"]) get(name).hidden = true;
@@ -202,7 +219,7 @@ export const coveragePicker = ({ el, node, t, address, format, openSleep, openDa
       ? t("Dates with readings · ", "Dates avec mesures · ") + [...new Set(data.bounds)].join(" – ")
       : t("No usable measurements in these files.", "Aucune mesure utilisable dans ces fichiers.");
     get("filter").hidden = get("links").hidden = get("note").hidden = !hasData;
-    get("nights").hidden = !data.sleep;
+    get("changes").hidden = get("nights").hidden = !data.sleep;
     get("loose").hidden = files.zip || files.count < 2;
     get("reuse-option").hidden = !data.sleep || !files.zip;
     get("reuse").checked = data.sleep && files.zip && !el("reuse-option").hidden && el("reuse-zip").checked;
@@ -263,6 +280,70 @@ export const coveragePicker = ({ el, node, t, address, format, openSleep, openDa
       }
     }
   }
+
+  // A date check alone stores no measurements. Read the two sleep
+  // files on demand and only put differences into the dialog.
+  async function durations(file, signal) {
+    const zip = await OuraArchive.looksLikeZip(file);
+    if (signal.aborted) return;
+    const csv = zip ? await OuraArchive.read(file) : file;
+    if (signal.aborted) return;
+    const { nights, skipped } = await OuraRecords.read(csv, null, { membershipOnly: true });
+    return { values: new Map(nights.map(n => [n.day, n.sleep])), skipped };
+  }
+
+  get("compare").onclick = () => { if (!task) get("old").click(); };
+  get("old").onchange = async () => {
+    const [file] = get("old").files;
+    get("old").value = "";
+    if (!file || task || !dialog.open || !files?.sleep) return;
+    const loading = new AbortController();
+    task = loading;
+    const status = get("status-old"), list = get("differences");
+    list.replaceChildren();
+    status.textContent = get("progress").textContent;
+    try {
+      const open = await durations(files.sleep, loading.signal);
+      if (loading.signal.aborted) return;
+      const old = await durations(file, loading.signal);
+      if (loading.signal.aborted || !dialog.open) return;
+      const diff = ZipCoverage.compare(old.values, open.values);
+      status.textContent = !diff.same && !diff.changed.length
+        ? t("No common dates", "Aucune date commune")
+        : t("Duration unchanged · ", "Durée inchangée · ") + diff.same;
+      if (old.skipped || open.skipped) status.append(t(
+        " · Rows skipped (earlier → current) · ", " · Lignes ignorées (ancien → actuel) · ",
+      ) + old.skipped + " → " + open.skipped);
+      if (diff.changed.length || diff.earlier.length || diff.current.length)
+        list.append(node("p", t("Earlier → current (h:mm:ss). A dash means no usable duration.",
+          "Ancien → actuel (h:mm:ss). Un tiret indique une durée absente ou illisible.")));
+      for (const [days, label] of [
+        [diff.changed, t("Different duration", "Durée différente")],
+        [diff.earlier, t("Earlier export only", "Ancien export seulement")],
+        [diff.current, t("Current export only", "Export actuel seulement")],
+      ]) {
+        if (!days.length) continue;
+        const group = node("details", "");
+        group.append(node("summary", label + " · " + days.length));
+        const rows = node("ul", "");
+        const clock = SleepTotals.clock;
+        for (const day of days) rows.append(node("li",
+          day + " · " + clock(old.values.get(day)) + " → " + clock(open.values.get(day))));
+        group.append(rows);
+        list.append(group);
+      }
+    } catch (error) {
+      if (!loading.signal.aborted) status.textContent = error.code === "NIGHT_CONFLICT" ? t(
+        "Two versions of a night disagree. The exports could not be compared.",
+        "Deux versions d’une nuit se contredisent. Comparaison impossible.",
+      ) : t(
+        "Could not compare. Use one original Oura ZIP or sleepmodel.csv with main sleep per export.",
+        "Comparaison impossible. Pour chaque export, utilisez un ZIP Oura ou un sleepmodel.csv d’origine avec des nuits.",
+      );
+    } finally {
+      if (task === loading) task = null;
+    }
+  };
 
   get("choose").onclick = () => get("file").click();
   get("file").onchange = () => {

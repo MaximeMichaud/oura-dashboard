@@ -1507,7 +1507,7 @@
   <button class="primary" id="coverage-choose" aria-describedby="coverage-formats"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Vérifier le ZIP ou les CSV">Check ZIP or CSVs</span></button>
   <button id="coverage-help" class="learn" data-fr="Obtenir mon ZIP">Get my ZIP</button>
   <p data-fr="Retrouvez les dates de sommeil, de VFC, de scores et de pas. Vos fichiers restent sur cet appareil.">Check which dates have sleep, HRV, scores and steps. Your files stay on this device.</p>
-  <p class="coverage-source" id="coverage-formats" data-fr="Le lecteur vérifie jusqu’à quatre CSV du ZIP Oura. Déjà décompressé ? Dans un seul dossier App Data, choisissez les fichiers à vérifier parmi sleepmodel.csv (ou sleep.csv), dailysleep.csv, dailyreadiness.csv et dailyactivity.csv. Les noms avec deux dates sont acceptés.">The viewer checks up to four CSVs in your Oura ZIP. Already unzipped? From a single App Data folder, choose any of sleepmodel.csv (or sleep.csv), dailysleep.csv, dailyreadiness.csv and dailyactivity.csv. Names with two dates work too.</p>
+  <p class="coverage-source" id="coverage-formats" data-fr="Pour comparer le sommeil de deux exports, ouvrez le plus récent d’abord. Le lecteur vérifie jusqu’à quatre CSV du ZIP Oura. Déjà décompressé ? Dans un seul dossier App Data, choisissez les fichiers à vérifier parmi sleepmodel.csv (ou sleep.csv), dailysleep.csv, dailyreadiness.csv et dailyactivity.csv. Les noms avec deux dates sont acceptés.">To compare sleep in two exports, open the newer one first. The viewer checks up to four CSVs in your Oura ZIP. Already unzipped? From a single App Data folder, choose any of sleepmodel.csv (or sleep.csv), dailysleep.csv, dailyreadiness.csv and dailyactivity.csv. Names with two dates work too.</p>
  </div>
  <p id="coverage-error" tabindex="-1" role="alert" hidden></p>
  <p id="coverage-progress" role="status" hidden data-fr="Lecture sur votre appareil…">Reading on this device…</p>
@@ -1531,6 +1531,14 @@
    <button class="secondary" id="coverage-days" data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</button>
    <p class="coverage-source" data-fr="Le bilan utilise uniquement le CSV des nuits. Par défaut, le tableau utilise seulement les CSV quotidiens lisibles.">The sleep report uses only the sleep CSV. By default, the table uses only the readable daily CSVs.</p>
   </div>
+  <details id="coverage-changes" hidden>
+   <summary data-fr="Comparer deux exports Oura">Compare two Oura exports</summary>
+   <p class="coverage-source" data-fr="Choisissez un ancien ZIP ou son sleepmodel.csv pour la même personne. Le lecteur compare toutes les dates, sans filtre, et garde la plus longue durée de sommeil principal lisible par date. Une différence ne prouve pas qu’Oura a supprimé une nuit.">Choose an earlier ZIP or its sleepmodel.csv for the same person. This compares all dates regardless of the filter, using the longest usable main sleep on each date. A difference doesn’t prove Oura removed a night.</p>
+   <button class="secondary" id="coverage-compare" data-fr="Choisir l’ancien export">Choose earlier export</button>
+   <input type="file" hidden id="coverage-old" accept=".zip,.csv">
+   <p id="coverage-status-old" role="status"></p>
+   <div id="coverage-differences"></div>
+  </details>
   <div class="steps-links">
    <button class="learn" id="coverage-copy" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
    <button class="learn" id="coverage-share" hidden data-fr="Partager l’outil vide">Share the empty tool</button>

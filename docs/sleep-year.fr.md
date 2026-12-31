@@ -106,9 +106,9 @@ si votre appli indique les durées de sommeil.
 
 ## Vérifier les dates du ZIP Oura
 
-Pour retrouver vos dernières nuits, demandez un nouveau ZIP et ouvrez-le seul. Gardez le précédent
-jusqu’à ce que vous ayez vérifié les premières et dernières dates de chaque mesure. Si une période
-semble manquer, ouvrez l’ancien ZIP séparément pour la vérifier. Le lecteur ne fusionne pas les exports.
+Conservez le ZIP précédent quand vous en demandez un autre. Même si le nombre de nuits augmente,
+une ancienne date peut manquer ou sa durée avoir changé. Ouvrez le nouveau ZIP en premier et
+[comparez les deux exports](#comparer-deux-exports-oura) avant de vous séparer de l’ancien.
 
 Vous pouvez [demander vos données sans abonnement](https://maximemichaud.github.io/oura-dashboard/fr/oura-sans-abonnement/).
 [Oura](https://support.ouraring.com/hc/fr/articles/4409086524819) ne précise pas quelles mesures
@@ -148,6 +148,28 @@ sa durée.
 
 Cette vérification porte sur les fichiers choisis. Elle ne permet pas de connaître la
 cause d’une lacune, l’état de votre abonnement ou le contenu d’un autre ZIP.
+
+### Comparer deux exports Oura
+
+1. Dans [Vérifier mon ZIP](https://maximemichaud.github.io/oura-dashboard/?lang=fr#check-export),
+   choisissez le ZIP Oura le plus récent ou son fichier `sleepmodel.csv` d’origine.
+2. Dépliez **Comparer deux exports Oura** et choisissez le ZIP précédent ou son CSV des nuits.
+   Vérifiez que les deux exports concernent la même personne.
+3. Dépliez un groupe pour lire les dates. La durée de gauche vient de l’ancien fichier, celle
+   de droite du plus récent. Un tiret indique que le lecteur n’a trouvé aucune durée de sommeil
+   principal utilisable à cette date dans ce fichier.
+
+La comparaison couvre toutes les dates Oura, même celles qui précèdent la date de début choisie
+plus haut. Le lecteur retient la plus longue durée de sommeil principal lisible par date,
+à la seconde près. Il exclut les siestes. Si les périodes diffèrent, les premières ou dernières dates
+peuvent figurer d’un seul côté. Vérifiez aussi le nombre de lignes ignorées. Quand le sommeil le plus
+long est illisible, le lecteur peut en retenir un autre plus court. Ces résultats ne permettent pas
+de conclure qu’Oura a supprimé ou corrigé une nuit.
+
+Les fichiers restent séparés. Le bilan et le tableur utilisent la sélection initiale.
+Pour vérifier un ancien bilan HTML privé, [rouvrez-le](https://maximemichaud.github.io/oura-dashboard/?lang=fr#reopen)
+dans un autre onglet et comparez les journaux par date. Des durées arrondies dans le bilan peuvent
+expliquer quelques secondes d’écart.
 
 ### ZIP déjà décompressé
 

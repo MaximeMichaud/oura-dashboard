@@ -121,9 +121,138 @@ test("closing a ZIP check stops before the next file and discards a suspended re
   assert.equal(calls, 1);
 });
 
+test("matching counts or totals can hide changes to individual Oura nights", () => {
+  const old = new Map([["2026-12-31", 18001], ["2027-01-01", 23456], ["2027-01-02", 3600], ["2027-01-06", 17]]);
+  const open = new Map([["2027-01-06", 17], ["2027-01-02", 3601], ["2027-01-01", 23455], ["2027-01-03", 18001]]);
+  assert.deepEqual(ZipCoverage.compare(old, open), {
+    same: 1, changed: ["2027-01-02", "2027-01-01"], earlier: ["2026-12-31"], current: ["2027-01-03"],
+  });
+  assert.equal(ZipCoverage.compare(old, old).same, 4);
+  assert.equal(ZipCoverage.compare(new Map(), open).current.length, 4);
+});
+
+test("night durations in two exports give no evidence of why a date occurs in only one", async () => {
+  const main = (day, seconds) => day + ",long_sleep," + seconds;
+  const values = async rows => {
+    const f = new Blob([["id,day,type,total_sleep_duration", ...rows.map((row, i) => (i + 1) + "," + row)].join("\n")]);
+    const data = await OuraRecords.read(f, null, { membershipOnly: true });
+    return new Map(data.nights.map(night => [night.day, night.sleep]));
+  };
+  const earlier = await values([main("2026-12-30", 16000), main("2026-12-31", 20000), main("2027-01-01", 28800)]);
+  const current = await values([main("2026-12-31", 20000), main("2027-01-01", 18000),
+    main("2027-01-01", 10800), "2027-01-02,sleep,2700"]);
+  assert.deepEqual(ZipCoverage.compare(earlier, current), {
+    same: 1, changed: ["2027-01-01"], earlier: ["2026-12-30"], current: [],
+  });
+});
+
 const viewer = new URL("../streamlit/year/index.html", import.meta.url).href;
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " compares all dates only on request and forgets the earlier export", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 } });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("request", r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+    const earlier = [
+      "day,type,total_sleep_duration,comment,id",
+      "2026-12-28,long_sleep,21600,private comment,1",
+      "2026-12-29,long_sleep,25679,,2",
+      "2026-12-30,long_sleep,20000,,3",
+      "2026-12-31,sleep,1800,,4",
+      "2027-01-01,long_sleep,12000,,5",
+      "2027-01-01,long_sleep,25999,,6",
+    ].join("\n");
+    const archive = content => ({
+      ...ouraZip({ "sleepmodel.csv": content }), name: "private.zip",
+    });
+    const csv = text => ({ name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(text) });
+    const get = name => page.locator("#coverage-" + name);
+    const choose = async file => {
+      const opening = page.waitForEvent("filechooser");
+      await get("compare").press("Enter");
+      const chooser = await opening;
+      assert.ok(!chooser.isMultiple());
+      await chooser.setFiles(file);
+    };
+    const wait = word => page.waitForFunction(word =>
+      document.getElementById("coverage-status-old").textContent.includes(word), word);
+    for (const fr of [false, true]) {
+      await page.goto(viewer + "?lang=" + (fr ? "fr" : "en") + "#check-export");
+      await get("choose").waitFor();
+      await get("file").setInputFiles(fr ? csv(nights) : archive(nights));
+      await get("span").waitFor();
+      await get("since").fill("2027-01-04");
+      assert.ok(await get("compare").isHidden());
+      await get("changes").locator("summary").press("Enter");
+      await choose(fr ? archive(earlier) : csv(earlier));
+      await wait(fr ? "inchangée" : "unchanged");
+      assert.match(await get("status-old").innerText(), /1/);
+      assert.match(await get("status-old").innerText(), fr ? /ignorée/ : /skipped/);
+      const list = get("differences");
+      const groups = list.locator("summary");
+      assert.deepEqual((await groups.allTextContents()).map(s => s.match(/\d+/g)), [["2"], ["1"], ["1"]]);
+      for (const item of await groups.all()) await item.press("Enter");
+      const out = await list.innerText();
+      assert.match(out, /2026-12-29.*7:07:59 → 7:07:58/);
+      assert.match(out, /2027-01-01.*7:13:19 → 7:13:20/);
+      assert.match(out, /2026-12-28.*6:00:00 → –/);
+      assert.match(out, /2027-01-04.*– → 5:33:20/);
+      assert.doesNotMatch(out, /private|2026-12-3[01]|2027-01-02/);
+      assert.ok(await get("dialog").evaluate(d => d.scrollWidth <= d.clientWidth));
+      await choose(csv("day,sleep_minutes\n2026-12-28,360"));
+      await wait(fr ? "impossible" : "Could not");
+      assert.equal(await list.textContent(), "");
+      await choose(csv(earlier.replace("25999,,6", "25999,,5")));
+      await wait(fr ? "se contredisent" : "disagree");
+      assert.equal(await list.textContent(), "");
+      await choose(csv("day,type,total_sleep_duration\n2025-12-31,long_sleep,28800"));
+      await wait(fr ? "Aucune date commune" : "No common dates");
+      assert.deepEqual((await groups.allTextContents()).map(s => s.match(/\d+/g)), [["1"], ["4"]]);
+      await choose(archive(nights));
+      await wait(fr ? "inchangée" : "unchanged");
+      assert.match(await get("status-old").innerText(), /4/);
+      assert.equal(await list.textContent(), "");
+      await choose(csv(earlier));
+      await groups.first().waitFor();
+      // Switch files while the earlier CSV is still being read. Its result
+      // must not replace the next person's dates, even if the dialog is open.
+      await page.evaluate(() => {
+        const input = document.getElementById("coverage-old");
+        const read = File.prototype.arrayBuffer, compare = input.onchange;
+        input.onchange = () => { window.pendingComparison = compare(); };
+        File.prototype.arrayBuffer = async function () {
+          if (this.name === "earlier.csv") {
+            await new Promise(resolve => { window.releaseFile = resolve; });
+            File.prototype.arrayBuffer = read;
+          }
+          return read.call(this);
+        };
+      });
+      await choose({ ...csv(earlier), name: "earlier.csv" });
+      await page.waitForFunction(() => !!window.releaseFile);
+      assert.equal(await list.textContent(), "");
+      await get("clear").press("Enter");
+      await get("file").setInputFiles(csv("day,type,total_sleep_duration\n2024-05-01,long_sleep,24000"));
+      await get("span").waitFor();
+      await page.evaluate(() => { window.releaseFile(); return window.pendingComparison; });
+      assert.match(await get("span").innerText(), /2024-05-01/);
+      assert.equal(await get("status-old").textContent(), "");
+      assert.equal(await list.textContent(), "");
+      await get("clear").press("Enter");
+      assert.doesNotMatch(await get("dialog").textContent(), /2026-12-28|7:07:59|private comment/i);
+      assert.equal(await get("old").inputValue(), "");
+      await get("file").setInputFiles({ ...csv(source["dailysleep.csv"]), name: "dailysleep.csv" });
+      await get("span").waitFor();
+      assert.ok(await get("changes").isHidden());
+      await page.keyboard.press("Escape");
+    }
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " opens the project without closing the current result or sending its address", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

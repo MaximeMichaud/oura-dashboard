@@ -639,6 +639,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Steps and sleep", "measures"], ["Calories actives et sommeil paradoxal", "measures"],
         ["I want to load a backup file", "reopen"],
         ["Mes nuits manquantes", "coverage"],
+        ["Compare two Oura exports", "coverage"], ["Comparer deux ZIP", "coverage"],
         ["Est-ce qu’il me manque des nuits ? J’ai enlevé ma bague plusieurs fois.", "coverage"],
         ["My sleep graph has missing nights", "coverage"],
         ["Plages d’éveil", "night"], ["I woke up during the night", "night"],
@@ -649,6 +650,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.fill(q);
         assert.deepEqual(await results(page), []);
         assert.ok(await link.isVisible(), q);
+        if (id === "coverage" && /[Cc]ompar/.test(q))
+          assert.match(await notice.innerText(), /newer ZIP first|ZIP le plus récent/, q);
         if (id === "night" || id === "stages") {
           assert.match(await notice.innerText(), /Oura ZIP|ZIP Oura/, q);
           assert.equal(await page.inputValue("#date"), "2026-12-31");
@@ -948,6 +951,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["How do I check my ZIP for missing days?", "coverage"],
         ["missing days", "coverage"],
         ["zip incomplet", "coverage"],
+        ["Compare two Oura exports", "coverage"], ["Compare my two ZIPs", "coverage"],
+        ["Comparer mes deux ZIP Oura", "coverage"], ["Comparer 2 exports", "coverage"],
+        ["Compare 2 ZIP files", "coverage"], ["Différence entre deux exports Oura", "coverage"],
         ["Already unzipped my Oura export", "coverage"], ["App Data folder", "coverage"],
         ["Mon ZIP est déjà décompressé", "coverage"], ["dossier App Data", "coverage"],
         ["getting started", "coverage"],

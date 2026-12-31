@@ -107,3 +107,14 @@
     text-align: left;
   }
 }
+
+#coverage-status-old {
+  margin-top: 12px;
+}
+#coverage-differences ul {
+  padding-inline-start: 1.25em;
+  font-variant-numeric: tabular-nums;
+}
+#coverage-differences li {
+  margin-top: .5rem;
+}

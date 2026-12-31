@@ -692,6 +692,8 @@ export const ToolSearch = (() => {
     const week = /\b(weeks?|weekly|semaines?|hebdo(?:madaire)?s?)\b/.test(text);
     const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query.replace(/\b20\d\d\b/g, "")) && weeklySteps(text, tokens);
     const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
+    const twoExports = table && /\b(?:two|2|deux) (?:oura )?(?:exports?|zips?|archives?)\b/.test(text) &&
+      /\b(?:compare|comparer|differences?|comparaison)\b/.test(text) && !/\b(?:apple|garmin|watch|montre|steps|pas|scores?|hrv|vfc|stress|workouts?|seances?|zip codes?)\b/.test(text);
     const stressWeek = table && tokens.includes("stress") && /\b(week(?:days?|ends?| ends?)|fins? de semaine|samedis?|saturdays?)\b/.test(text) &&
       tokens.every(w => /^(stress|daytime|high|recovery|time|daily|average|more|plus|temps|durees?|moyenne|recuperation|jours?|weeks?|ends?|weekends?|weekdays?|semaine|fins?|saturdays?|sundays?|samedis?|dimanches?|vs|than|compar(?:e|er))$/.test(w));
     const dailyExtra = files ? tokens.includes("dailystress") || tokens.includes("dailyspo2")
@@ -768,8 +770,8 @@ export const ToolSearch = (() => {
     const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (stage || dailyExtra || temperature || review || highs || month || weekly || stepChecks || regularity || hrvSpan || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || oneNight || combined || dated || weekday) hint = true;
-    let ranked = stage ? rank("partial", "trends")
+    if (twoExports || stage || dailyExtra || temperature || review || highs || month || weekly || stepChecks || regularity || hrvSpan || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || oneNight || combined || dated || weekday) hint = true;
+    let ranked = twoExports ? rank("partial", "coverage") : stage ? rank("partial", "trends")
       : dailyExtra || temperature ? rank("partial", "days")
       : review ? rank("partial", "annual") : highs ? rank("partial", "crowns") : month ? rank("partial", month) : weekly || stepChecks ? rank("partial", "steps") : omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : combined ? rank("partial", "naps")
@@ -781,7 +783,8 @@ export const ToolSearch = (() => {
     const suggested = !stage && ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration = stage;
-    if (review && available) homeTool = "annual";
+    if (twoExports && available) homeTool = "coverage";
+    else if (review && available) homeTool = "annual";
     else if (missingActivity) homeTool = dated || "measures";
     else if ((chart || stageTime || samples) && ranked[0]?.best < 0) homeTool = chart || "night";
     else if (suggested) {
@@ -820,7 +823,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, dailyExtra, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, movement, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, twoExports, dailyExtra, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, movement, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

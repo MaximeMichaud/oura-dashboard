@@ -106,9 +106,9 @@ if your app shows time asleep.
 
 ## Check the dates in your Oura ZIP
 
-To see your latest nights, request a fresh ZIP and open it on its own. Keep the previous ZIP until
-you’ve checked the first and last dates for each measurement. If a period seems to be missing,
-open the older ZIP separately to check it. The viewer doesn’t merge exports.
+Keep your previous ZIP when you request a fresh one. A higher night count can hide a missing
+date or a different sleep duration. Open the new ZIP first and [compare the two exports](#compare-two-oura-exports)
+before you discard the earlier copy.
 
 You can [request your data without a subscription](https://maximemichaud.github.io/oura-dashboard/oura-without-subscription/).
 [Oura](https://support.ouraring.com/hc/en-us/articles/4409086524819-Oura-Membership) doesn’t specify
@@ -145,6 +145,24 @@ night. A sleep score alone won’t tell you how long you slept.
 
 This checks what the viewer can read. It can’t identify the cause of a gap, determine your
 membership status or predict the contents of another ZIP.
+
+### Compare two Oura exports
+
+1. In [Check your ZIP](https://maximemichaud.github.io/oura-dashboard/#check-export), choose the
+   newer Oura ZIP or its original `sleepmodel.csv`.
+2. Expand **Compare two Oura exports** and choose the earlier ZIP or sleep CSV for the same person.
+3. Open a group to see the dates. The left time is from the earlier file, the right time from
+   the newer one. A dash means the viewer found no usable main sleep duration for that date in that file.
+
+The comparison uses all Oura dates, even those before the start date you selected above.
+It takes the longest readable main sleep per date, down to the second. It excludes naps.
+If the files cover different periods, dates at either end may appear on just one side.
+Check the count of skipped rows too. A shorter second sleep can take the place of an
+unreadable longer one. These results cannot tell you whether Oura removed or revised a night.
+
+The viewer keeps the files separate. Opening a report or spreadsheet uses the newer selection.
+To check an old private HTML report, [reopen it](https://maximemichaud.github.io/oura-dashboard/#reopen)
+in another tab and compare the sleep logs by date. A report made from rounded values may differ by seconds.
 
 ### Already unzipped?
 
