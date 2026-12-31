@@ -1067,8 +1067,8 @@ function render({ focusMetric = false, savedRelation = null, keepDate = false } 
       "CSV cells left blank · " + counts[0] + ". Check for invalid or conflicting nightly averages in the original file.",
       "Cellules du CSV laissées vides · " + counts[0] + ". Vérifiez si le fichier d’origine contient des moyennes nocturnes illisibles ou contradictoires.",
     ) : t(
-      "CSV cells left blank · " + counts.join(", ") + ". Check the original CSV, including viewer_source and number formats.",
-      "Cellules du CSV laissées vides · " + counts.join(", ") + ". Vérifiez le CSV d’origine, notamment viewer_source et le format des nombres.",
+      "CSV cells left blank · " + counts.join(", ") + ". Check column names, duplicate nights and number formats in the original CSV.",
+      "Cellules du CSV laissées vides · " + counts.join(", ") + ". Vérifiez les en-têtes, les nuits en double et le format des nombres dans le CSV d’origine.",
     ));
   }
   el("skipped").hidden = !model.skipped;

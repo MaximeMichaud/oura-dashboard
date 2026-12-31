@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-q7Gno+w6EHT6YvhMx4AOunHe55tj+PmMNe2tk/+uD60='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QtDUvZxdz9Q2UX8Y5qpsUXOU+hrhXzC0ZWOkHvnCJHk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -8874,6 +8874,13 @@ burn:"previous_day_active_calories",
 };
 
 
+
+
+const trendDetails={
+light:"light sleep duration",
+rem:"rem sleep duration",
+avgHr:"average resting heart rate",
+};
 const FORMATS=[
 {
 source:"membership",
@@ -8916,7 +8923,12 @@ inBed:"total bedtime",
 start:"bedtime start",
 end:"bedtime end",
 },
-optional:{deep:"deep sleep duration",hrv:"average hrv",low:"lowest resting heart rate"},
+optional:{
+deep:"deep sleep duration",
+hrv:"average hrv",
+low:"lowest resting heart rate",
+...trendDetails,
+},
 },
 ];
 
@@ -8994,7 +9006,7 @@ shifted+=1;
 continue;
 }
 const row={};
-for(const[name,index]of Object.entries(columns))row[name]=present(cells[index]);
+for(const[name,index]of Object.entries(columns))row[name]=index<0?"?":present(cells[index]);
 if("provenance" in row){
 provenance??=row.provenance;
 if(!["oura","apple-health","demo","manual"].includes(provenance)||row.provenance!==provenance)
@@ -9019,7 +9031,8 @@ if(repeated(seen,row,night,format.source)|| !night)continue;
 if(format.source==="trends"&&row.sleep!==null&&(!night.sleep|| !provesSeconds(night))){
 unproven+=1;
 if(!night.start|| !night.end)untimed+=1;
-night.sleep=null;
+skipped+=1;
+continue;
 }
 if(night.day===null||night.sleep===null){
 skipped+=1;
@@ -9061,6 +9074,18 @@ throw new Error(unproven>0
 :missing);
 }
 const source=provenance==="oura"|| !provenance?format.source:provenance;
+if(source==="trends"){
+for(const row of nights.values()){
+for(const key of Object.keys(trendDetails)){
+const readings=key==="avgHr"?row:row.stages;
+
+if(readings[key]===null){
+unread[key]=(unread[key]||0)+1;
+delete readings[key];
+}
+}
+}
+}
 const result={source,...finish([...nights.values()]),skipped};
 if(extras&&(extras.main.size||extras.nap.size))result.extraSleeps=extras;
 
@@ -9190,7 +9215,7 @@ throw new Error(
 
 
 if(header.includes("date")){
-header = header.map((name) => name.replace(/^(total|deep) sleep time$/, "$1 sleep duration"));
+header = header.map((name) => name.replace(/^(total|deep|light|rem) sleep time$/, "$1 sleep duration"));
 }
 for(const format of FORMATS){
 if(!Object.values(format.required).every((name)=>header.includes(name)))continue;
@@ -9199,6 +9224,11 @@ const extra=format.source==="membership"?timeline?.columns:null;
 for(const[key,name]of Object.entries({...format.required,...format.optional,...extra})){
 const index=header.indexOf(name);
 if(index!==header.lastIndexOf(name)){
+if(format.source==="trends"&&key in trendDetails){
+
+columns[key]= -1;
+continue;
+}
 throw new Error("This CSV repeats a column name. Choose the original file.");
 }
 if(index>=0)columns[key]=index;
@@ -9275,7 +9305,7 @@ function holdsNight(row,source){
 if(source==="membership")return!OTHER_SLEEP.includes(row.type?.toLowerCase());
 
 return["sleep","deep","hrv","low","avgHr","inBed","start","end","fromClock","toClock",...Object.keys(stageColumns),...Object.keys(dailyColumns)]
-.some((name)=>row[name]!=null);
+.some((name)=>row[name]!=null&&(source!=="trends"|| !(name in trendDetails)));
 }
 
 function measure(row,source,delimiter){
@@ -9312,11 +9342,12 @@ const kind=row.provenance==="apple-health"?"core":"light";
 for(const key of[kind,"rem"]){
 const value=seconds(row[key]);
 if(value!=null&&sleep!=null&&value<=sleep)stages[key]=value;
+else if(source==="trends"&&row[key]!=null)stages[key]=null;
 }
-const reading=(value,max)=>{
+const reading=(value,max,spreadsheet=row.provenance)=>{
 
 
-if (row.provenance && /^\d{1,15}[.,]\d{3}$/.test(value))
+if (spreadsheet && /^\d{1,15}[.,]\d{3}$/.test(value))
 return Number(value.replace(/[.,]/, "")) > max ? Number(value.replace(",", ".")) : null;
 return amount(value);
 };
@@ -9324,7 +9355,7 @@ const hrv=reading(row.hrv,1000);
 const low=reading(row.low,300);
 
 
-const avgHr=reading(row.avgHr,300);
+const avgHr=reading(row.avgHr,300,row.provenance||(source==="trends"&&delimiter!==","));
 const daily={};
 if(row.provenance==="oura"||row.provenance==="demo"){
 for(const key of Object.keys(dailyColumns)){
@@ -9401,7 +9432,7 @@ if(!key)return false;
 if(!seen.has(key)){
 
 
-seen.set(key,source==="trends"&&night?{...night}:night);
+seen.set(key,night);
 return false;
 }
 const previous=seen.get(key);
@@ -9409,6 +9440,14 @@ const previous=seen.get(key);
 
 if(source==="membership"&&previous&&night){
 for(const key of["avgHr","inBed"])if(previous[key]!==night[key])previous[key]=night[key]=null;
+}
+if(source==="trends"&&previous&&night){
+if(previous.avgHr!==night.avgHr)previous.avgHr=night.avgHr=null;
+
+for(const key of["light","rem"]){
+if(previous.stages[key]!==night.stages[key])previous.stages[key]=null;
+}
+night.stages=previous.stages;
 }
 if(previous?.trace!==undefined&&night?.trace!==undefined){
 const{trace:first,...left}=previous;
@@ -25563,8 +25602,8 @@ put("unused-cells",model.unread.inBed?t(
 "CSV cells left blank · "+counts[0]+". Check for invalid or conflicting nightly averages in the original file.",
 "Cellules du CSV laissées vides · "+counts[0]+". Vérifiez si le fichier d’origine contient des moyennes nocturnes illisibles ou contradictoires.",
 ):t(
-"CSV cells left blank · "+counts.join(", ")+". Check the original CSV, including viewer_source and number formats.",
-"Cellules du CSV laissées vides · "+counts.join(", ")+". Vérifiez le CSV d’origine, notamment viewer_source et le format des nombres.",
+"CSV cells left blank · "+counts.join(", ")+". Check column names, duplicate nights and number formats in the original CSV.",
+"Cellules du CSV laissées vides · "+counts.join(", ")+". Vérifiez les en-têtes, les nuits en double et le format des nombres dans le CSV d’origine.",
 ));
 }
 el("skipped").hidden= !model.skipped;

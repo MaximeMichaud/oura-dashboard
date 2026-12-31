@@ -7,11 +7,13 @@ const dir = new URL("../streamlit/year/", import.meta.url);
 const guides = [["en", "oura-on-the-web/"], ["fr", "fr/oura-sur-ordinateur/"]];
 
 function trends(broken, temperature = false) {
-  const lines = ["Date,Total Sleep Time,Total Bedtime ,Bedtime Start,Bedtime End,Average HRV"];
+  const lines = ["Date,Total Sleep Time,Total Bedtime ,Bedtime Start,Bedtime End,Average HRV,REM Sleep Time,Light Sleep Time,Average Resting Heart Rate"];
   for (let i = 1; i <= 15; i++) {
     const day = "2026-09-" + String(i).padStart(2, "0");
     const bed = broken && i === 9 ? 480 : 28800;
-    lines.push([day, 24000 + i * 60, bed, day + "T00:00:00-04:00", day + "T08:00:00-04:00", 36 + i].join(","));
+    const clock = ":" + String(i).padStart(2, "0") + ":00-04:00";
+    lines.push([day, 24000 + i * 60, bed, day + "T00" + clock, day + "T08" + clock, 36 + i,
+      7200 - i * 30, 12000 + i * 60, 55.25].join(","));
   }
   if (temperature) return lines.map((line, i) => line + (i ? ",0" : ",Temperature Deviation (°C)")).join("\n");
   return lines.join("\n");
@@ -111,6 +113,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.ok(await page.evaluate(() => document.activeElement.matches("#relations summary")));
       await page.selectOption("#relation-x", "hrv");
       await page.locator("#relation-score", { hasText: /\+1[.,]00/ }).waitFor();
+      await page.selectOption("#relation-x", "bed");
+      await page.selectOption("#relation-y", "rem");
+      assert.match(await page.innerText("#relation-count"), /15/);
+      assert.match(await page.innerText("#relation-score"), /[-−]1[.,]00/);
       await page.click("#clear");
 
       await open(trends(true));

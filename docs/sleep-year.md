@@ -1527,8 +1527,8 @@ can hide a higher value. Your app may show a different number.
 
 **How has my average sleeping heart rate changed?** Choose **Average heart rate (file)**
 and **Lowest heart rate** to follow both on the same dates. Each night uses the longest
-main sleep in your Oura ZIP or sleep CSV. The average comes directly from
-`average_heart_rate`. [Oura calculates it from 30-second readings](https://cloud.ouraring.com/v2/static/json/openapi-1.44.json).
+main sleep in your Oura ZIP or sleep CSV. The average comes from `average_heart_rate` in the
+ZIP or `Average Resting Heart Rate` in an older Oura Trends CSV. [Oura calculates it from 30-second readings](https://cloud.ouraring.com/v2/static/json/openapi-1.44.json).
 The app averages five-minute blocks, so its number can differ. The viewer leaves the average
 blank when it’s missing, unreadable or disputed. It never estimates it from the heart rate chart.
 
@@ -2367,9 +2367,20 @@ one second, or if time asleep exceeds time in bed.
 Open one Trends file at a time. Keep the original `YYYY-MM-DD` dates and both UTC offsets.
 For 7 h 12 of sleep, the Trends value is `25920` seconds. Check the units of each column,
 especially if a spreadsheet has converted one to minutes (`432`) or hours (`7.2`). The timestamps
-can confirm the unit of **time in bed** alone. Optional readings are `Deep Sleep Duration`
-(or `Deep Sleep Time`), `Average HRV` and `Lowest Resting Heart Rate`. The viewer ignores
-other columns such as scores and steps. If you only have a spreadsheet copy, save it as
+can confirm the unit of **time in bed** alone.
+
+If present, the viewer reads `Deep Sleep Duration`, `Light Sleep Duration` and `REM Sleep Duration`
+in seconds. Older files use `Deep Sleep Time`, `Light Sleep Time` and `REM Sleep Time`.
+It also reads `Average HRV`, `Lowest Resting Heart Rate` and `Average Resting Heart Rate`.
+A repeated header or conflicting copies of a night leave just the affected light sleep,
+REM or average heart rate reading blank. If other sleep readings disagree, use a single
+original CSV. Check that each stage is in seconds, even if time in bed is correct.
+
+Scores and steps in this format are ignored. To see how bedtime and REM duration varied together,
+open [Correlations](#explore-correlations), choose **Bedtime** and **REM sleep** for the same night
+and check the number of pairs. A REM score alone has no duration.
+
+If you only have a spreadsheet copy, save it as
 CSV UTF-8. The viewer also recognizes an older single-byte degree sign in a Trends header
 such as `Temperature Deviation (°C)` when the data rows are valid UTF-8.
 

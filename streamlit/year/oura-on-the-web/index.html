@@ -330,8 +330,8 @@ SOFTWARE.
    <summary>Will my old Oura Trends CSV work?</summary>
    <p>Look for these columns in the original daily file.</p>
    <p class="columns"><code>Date</code><code>Total Sleep Duration</code><code>Total Bedtime</code><code>Bedtime Start</code><code>Bedtime End</code></p>
-   <p>Older files use <code>Total Sleep Time</code>. For 7 h 12 of sleep, look for <b>25920</b> seconds. A value of 432 is in minutes and 7.2 is in hours. Check each duration column.</p>
-   <p>Open one file at a time. Keep dates like <code>2026-01-10</code> and timestamps with their UTC offsets, such as <code>2026-01-10T07:10:00-05:00</code>. The viewer checks elapsed time against <code>Total Bedtime</code>. It can also read deep sleep, average HRV and lowest resting heart rate.</p>
+   <p>Older files use <code>Total Sleep Time</code>. For 7 h 12 of sleep, look for <b>25920</b> seconds. A value of 432 is in minutes and 7.2 is in hours. Check that each sleep stage is in seconds too.</p>
+   <p>Open one file at a time. Keep dates like <code>2026-01-10</code> and timestamps with their UTC offsets, such as <code>2026-01-10T07:10:00-05:00</code>. The viewer checks elapsed time against <code>Total Bedtime</code>. It can also read deep, light and REM sleep, average HRV, and both average and lowest resting heart rate.</p>
    <p>If a spreadsheet changed the encoding, save a copy as CSV UTF-8. If columns are missing, <a href="#request">request a new ZIP</a>.</p>
   </details>
   <details open>
@@ -344,7 +344,7 @@ SOFTWARE.
   </details>
   <details open>
    <summary>Where can I find correlations?</summary>
-   <p>Open <a href="../index.html?lang=en#correlations">two measurements</a>, such as sleep and HRV. Choose the same night, the night before or the next night. Try the last 30 or 90 days. Compare the values with Pearson’s r or their ranks with Spearman’s ρ. Both need 14 pairs. Neither can tell you what caused a change.</p>
+   <p>Open <a href="../index.html?lang=en#correlations">two measurements</a>, such as <strong>Bedtime</strong> and <strong>REM sleep</strong>. Choose the same night to pair each bedtime with the REM duration from that night. You can also compare adjacent nights. Try the last 30 or 90 days. Compare the values with Pearson’s r or their ranks with Spearman’s ρ. Both need 14 pairs. Neither can tell you what caused a change.</p>
   </details>
   <details open>
    <summary>Do I sleep longer after walking more?</summary>

@@ -330,8 +330,8 @@ SOFTWARE.
    <summary>Mon ancien CSV de tendances Oura est-il compatible ?</summary>
    <p>Vérifiez ces colonnes dans le fichier quotidien d’origine.</p>
    <p class="columns"><code>Date</code><code>Total Sleep Duration</code><code>Total Bedtime</code><code>Bedtime Start</code><code>Bedtime End</code></p>
-   <p>Les anciens fichiers portent parfois le titre <code>Total Sleep Time</code>. Pour 7 h 12 de sommeil, cherchez <b>25920</b> secondes. La valeur 432 correspond à des minutes et 7,2 à des heures. Vérifiez chaque colonne de durée.</p>
-   <p>Ouvrez un seul fichier à la fois. Gardez les dates comme <code>2026-01-10</code> et les horaires avec leur décalage UTC, par exemple <code>2026-01-10T07:10:00-05:00</code>. Le lecteur compare le temps écoulé à <code>Total Bedtime</code>. Il peut aussi lire le sommeil profond, la VFC moyenne et le pouls au repos le plus bas.</p>
+   <p>Les anciens fichiers portent parfois le titre <code>Total Sleep Time</code>. Pour 7 h 12 de sommeil, cherchez <b>25920</b> secondes. La valeur 432 correspond à des minutes et 7,2 à des heures. Vérifiez que chaque phase est aussi en secondes.</p>
+   <p>Ouvrez un seul fichier à la fois. Gardez les dates comme <code>2026-01-10</code> et les horaires avec leur décalage UTC, par exemple <code>2026-01-10T07:10:00-05:00</code>. Le lecteur compare le temps écoulé à <code>Total Bedtime</code>. Il peut aussi lire le sommeil profond, léger et paradoxal, la VFC moyenne ainsi que le pouls moyen et minimum au repos.</p>
    <p>Si un tableur a changé l’encodage, enregistrez une copie au format CSV UTF-8. Si des colonnes manquent, <a href="#request">demandez un nouveau ZIP</a>.</p>
   </details>
   <details open>
@@ -344,7 +344,7 @@ SOFTWARE.
   </details>
   <details open>
    <summary>Où retrouver les corrélations ?</summary>
-   <p>Comparez <a href="../../index.html?lang=fr#correlations">deux mesures</a> comme le sommeil et la VFC. Choisissez la même nuit, la nuit précédente ou la suivante sur les 30 ou 90 derniers jours. Comparez les valeurs avec le r de Pearson ou leurs rangs avec le ρ de Spearman. Chaque méthode demande 14 paires. Aucune ne permet d’établir une cause.</p>
+   <p>Comparez <a href="../../index.html?lang=fr#correlations">deux mesures</a> comme <strong>Coucher</strong> et <strong>Sommeil paradoxal</strong>. Choisissez la même nuit pour associer chaque coucher à la durée de sommeil paradoxal de cette nuit. Vous pouvez aussi décaler d’une nuit. Essayez les 30 ou 90 derniers jours. Comparez les valeurs avec le r de Pearson ou leurs rangs avec le ρ de Spearman. Chaque méthode demande 14 paires. Aucune ne permet d’établir une cause.</p>
   </details>
   <details open>
    <summary>Est-ce que je dors plus longtemps quand je marche davantage ?</summary>

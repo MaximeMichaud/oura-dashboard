@@ -542,6 +542,85 @@ test("legacy Trends Time columns must prove seconds and cannot shadow Duration c
   await rejects("date,Total Sleep Time\n2020-01-10,25200", /no unit/);
 });
 
+test("both Trends headers keep light and REM seconds and the average resting heart rate", async () => {
+  const fields = {
+    "REM Sleep Score": 88,
+    "Resting Heart Rate Score": 96,
+    "Light Sleep Duration": 15423,
+    "REM Sleep Duration": 4377,
+    "Average Resting Heart Rate": 56.25,
+  };
+  const expected = night({ day: "2024-01-10", deep: 5400, inBed: 28800, bed: 1390, wake: 430,
+    hrv: 42, low: 48, light: 15423, rem: 4377, avgHr: 56.25 });
+  for (const delimiter of [",", ";", "\t"]) {
+    const row = trend(fields);
+    const data = csv([row, row], { delimiter, quoted: true });
+    const old = data.replaceAll("Sleep Duration", "Sleep Time");
+    for (const text of [data, Buffer.from(old, "latin1")]) {
+      assert.deepEqual(await read(text), { source: "trends", nights: [expected], skipped: 0 });
+    }
+    if (delimiter !== ",") assert.deepEqual((await read(data.replace("56.25", "56,25"))).nights, [expected]);
+  }
+  await rejects(csv([trend({ ...fields, "Total Bedtime ": 480 })]), /in seconds/);
+});
+
+test("Trends keeps measured zeros, ignores scores and never fills a missing stage by subtraction", async () => {
+  const plain = night({ day: "2024-01-10", deep: 5400, inBed: 28800, bed: 1390, wake: 430, hrv: 42, low: 48 });
+  const scores = { "REM Sleep Score": 95, "Resting Heart Rate Score": 79 };
+  const first = async (extra) => (await read(csv([trend({ ...scores, ...extra })]))).nights[0];
+  assert.deepEqual(await first({ "Light Sleep Time": "", "Average Resting Heart Rate": "None" }), plain);
+  assert.deepEqual(await first({ "Average Resting Heart Rate": "49,625" }), { ...plain, avgHr: 49.625 });
+  assert.deepEqual(await first({ "Average Resting Heart Rate": "301,125" }), plain);
+  assert.deepEqual(await first({ "REM Sleep Time": 0, "Light Sleep Duration": 0 }), { ...plain, light: 0, rem: 0 });
+  assert.deepEqual(await first({ "REM Sleep Time": 25201, "Light Sleep Duration": -1,
+    "Average Resting Heart Rate": 301 }), plain);
+  assert.deepEqual(await first({ "REM Sleep Duration": 123.5, "Light Sleep Time": 12000,
+    "Average Resting Heart Rate": 0 }), { ...plain, light: 12000 });
+});
+
+test("ambiguous optional Trends titles leave just that column empty, including legacy degree signs", async () => {
+  const base = trend({ "REM Sleep Duration": 3600, "Light Sleep Time": 16200, "Average Resting Heart Rate": 55 });
+  const clean = (await read(csv([base]))).nights[0];
+  for (const [title, again, key] of [
+    ["REM Sleep Duration", "REM Sleep Time", "rem"],
+    ["Light Sleep Time", "Light Sleep Duration", "light"],
+    ["Average Resting Heart Rate", "Average Resting Heart Rate", "avgHr"],
+  ]) {
+    for (const header of [title, again]) {
+      const text = csv([{ ...base, other: "" }]).replace(";other", ";" + header);
+      const expected = { ...clean };
+      delete expected[key];
+      for (const input of [text, Buffer.from(text, "latin1")]) {
+        const result = await read(input);
+        assert.deepEqual(result.nights, [expected]);
+        assert.deepEqual(result.unread, { [key]: 1 });
+      }
+    }
+  }
+});
+
+test("Trends disagreements cannot erase the night or restore a disputed reading on a third copy", async () => {
+  const a = trend({ "Light Sleep Time": 15100, "REM Sleep Time": 4700, "Average Resting Heart Rate": 58 });
+  const b = { ...a, "Light Sleep Time": "", "Average Resting Heart Rate": 58.44 };
+  const c = { ...a, "REM Sleep Time": 4699 };
+  const [plain] = (await read(csv([trend({})]))).nights;
+  for (const rows of [[a, b, a], [b, a, b]]) {
+    const r = await read(csv(rows));
+    assert.deepEqual(r.nights, [{ ...plain, rem: 4700 }]);
+    assert.deepEqual(r.unread, { light: 1, avgHr: 1 });
+    assert.equal(r.skipped, 0);
+  }
+  for (const rows of [[a, b, c], [c, a, b], [c, b, a]]) {
+    const r = await read(csv(rows));
+    assert.deepEqual(r.nights, [plain]);
+    assert.deepEqual(r.unread, { light: 1, rem: 1, avgHr: 1 });
+  }
+  const dayOnly = { date: a.date, "Average Resting Heart Rate": 80, "REM Sleep Time": 600 };
+  assert.deepEqual(await read(csv([dayOnly, a, { ...dayOnly, date: "2024-01-11" }])), await read(csv([a])));
+  await rejects(csv([a, { ...c, "Average HRV": 50 }]), /two different versions/);
+  await rejects(csv([a, { ...c, "Total Sleep Duration": 24000 }]), /two different versions/);
+});
+
 test("a legacy degree sign in a Trends header does not invalidate the nights", async () => {
   const legacy = (text) => Buffer.from(text, "latin1");
   for (const delimiter of [",", ";", "\t"]) {

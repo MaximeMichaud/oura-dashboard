@@ -1654,8 +1654,9 @@ L’application peut afficher un autre chiffre.
 
 **Comment évolue mon pouls moyen la nuit ?** Choisissez **Pouls moyen (fichier)**
 et **Pouls minimum** pour les suivre aux mêmes dates. Le lecteur retient le sommeil
-principal le plus long de chaque date du ZIP Oura ou du CSV de sommeil. Il lit la
-colonne `average_heart_rate`, [calculée par Oura à partir de relevés de 30 secondes](https://cloud.ouraring.com/v2/static/json/openapi-1.44.json).
+principal le plus long de chaque date du ZIP Oura ou du CSV de sommeil. Il lit la colonne
+`average_heart_rate` du ZIP ou `Average Resting Heart Rate` d’un ancien CSV Trends.
+[Oura calcule cette moyenne à partir de relevés de 30 secondes](https://cloud.ouraring.com/v2/static/json/openapi-1.44.json).
 L’application fait la moyenne de blocs de cinq minutes et peut donc afficher une autre valeur.
 Si la moyenne manque, est illisible ou fait l’objet d’un conflit, la case reste vide.
 Le lecteur ne la déduit jamais de la courbe du pouls.
@@ -2543,9 +2544,22 @@ tableau de bord et certains anciens fichiers Trends. Les anciens titres `Total S
 Ouvrez un seul fichier Trends à la fois. Gardez les dates `AAAA-MM-JJ` et les deux décalages UTC.
 Pour 7 h 12 de sommeil, le fichier doit donner `25920` secondes. Vérifiez chaque colonne,
 car un tableur peut en avoir converti une en minutes (`432`) ou en heures (`7,2`). Les horaires
-permettent de confirmer uniquement l’unité du **temps au lit**. Le lecteur peut aussi lire
-`Deep Sleep Duration` (ou `Deep Sleep Time`), `Average HRV` et `Lowest Resting Heart Rate`.
-Il ignore les autres colonnes, dont les scores et les pas. Si vous n’avez que la copie du tableur,
+permettent de confirmer uniquement l’unité du **temps au lit**.
+
+Le lecteur accepte les colonnes facultatives `Deep Sleep Duration`, `Light Sleep Duration` et
+`REM Sleep Duration` en secondes. D’anciens fichiers les nomment `Deep Sleep Time`, `Light Sleep Time`
+et `REM Sleep Time`. Il lit aussi `Average HRV`, `Lowest Resting Heart Rate` et
+`Average Resting Heart Rate`. Pour le sommeil léger, le sommeil paradoxal et le pouls moyen,
+un en-tête en double ou des copies contradictoires de la même nuit laissent vide la seule
+mesure concernée. Si d’autres mesures de la nuit se contredisent, utilisez un seul CSV
+d’origine. Vérifiez que chaque phase est en secondes, même si le temps au lit est juste.
+
+Le lecteur ignore les scores et les pas dans ce format.
+Pour voir comment l’heure du coucher et la durée de sommeil paradoxal varient ensemble,
+ouvrez [Corrélations](#explorer-les-corrélations), choisissez **Coucher** et **Sommeil paradoxal**
+pour la même nuit et vérifiez le nombre de paires. Le score seul ne donne aucune durée.
+
+Si vous n’avez que la copie du tableur,
 enregistrez-la au format CSV UTF-8. Le lecteur reconnaît aussi l’ancien signe degré sur un octet
 dans un en-tête Trends comme `Temperature Deviation (°C)` si les données sont en UTF-8.
 

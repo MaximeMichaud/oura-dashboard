@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Open an older Oura Trends CSV](docs/sleep-year.md#other-formats-and-troubleshooting) to compare bedtime with REM sleep. The viewer also reads light sleep and average resting heart rate when the file includes them.
+
 * [Export all tags in one Oura history to Excel](docs/sleep-year.md#find-the-dates-of-an-oura-tag). The private workbook includes tag names and start dates. The CSV for one tag still contains dates only.
 
 * [Turn an Oura ZIP into daily CSV or JSON](docs/cli.md#read-an-oura-zip-offline) with `./oura zip` and Node.js. Pick the dates and columns to include. The command uses the offline viewer’s file readers.

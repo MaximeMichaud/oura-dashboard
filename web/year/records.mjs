@@ -26,6 +26,13 @@ export const OuraRecords = (() => {
   };
 
   // The columns in "optional" may be absent. Any other column is ignored, private text included.
+  // Older readers ignored these columns. An ambiguity in one must not hide
+  // otherwise readable nights, or turn an empty calendar row into a night.
+  const trendDetails = {
+    light: "light sleep duration",
+    rem: "rem sleep duration",
+    avgHr: "average resting heart rate",
+  };
   const FORMATS = [
     {
       source: "membership",
@@ -68,7 +75,12 @@ export const OuraRecords = (() => {
         start: "bedtime start",
         end: "bedtime end",
       },
-      optional: { deep: "deep sleep duration", hrv: "average hrv", low: "lowest resting heart rate" },
+      optional: {
+        deep: "deep sleep duration",
+        hrv: "average hrv",
+        low: "lowest resting heart rate",
+        ...trendDetails,
+      },
     },
   ];
 
@@ -146,7 +158,7 @@ export const OuraRecords = (() => {
         continue;
       }
       const row = {};
-      for (const [name, index] of Object.entries(columns)) row[name] = present(cells[index]);
+      for (const [name, index] of Object.entries(columns)) row[name] = index < 0 ? "?" : present(cells[index]);
       if ("provenance" in row) {
         provenance ??= row.provenance;
         if (!["oura", "apple-health", "demo", "manual"].includes(provenance) || row.provenance !== provenance)
@@ -171,7 +183,8 @@ export const OuraRecords = (() => {
       if (format.source === "trends" && row.sleep !== null && (!night.sleep || !provesSeconds(night))) {
         unproven += 1;
         if (!night.start || !night.end) untimed += 1;
-        night.sleep = null;
+        skipped += 1;
+        continue;
       }
       if (night.day === null || night.sleep === null) {
         skipped += 1;
@@ -213,6 +226,18 @@ export const OuraRecords = (() => {
         : missing);
     }
     const source = provenance === "oura" || !provenance ? format.source : provenance;
+    if (source === "trends") {
+      for (const row of nights.values()) {
+        for (const key of Object.keys(trendDetails)) {
+          const readings = key === "avgHr" ? row : row.stages;
+          // Null marks an invalid or disputed reading. Blanks are undefined.
+          if (readings[key] === null) {
+            unread[key] = (unread[key] || 0) + 1;
+            delete readings[key];
+          }
+        }
+      }
+    }
     const result = { source, ...finish([...nights.values()]), skipped };
     if (extras && (extras.main.size || extras.nap.size)) result.extraSleeps = extras;
     // Keep clock context outside the exportable rows. Only the selected
@@ -342,7 +367,7 @@ export const OuraRecords = (() => {
       // Older Trends exports used "Time" instead of "Duration". Resolve the aliases
       // before duplicate detection, and still require each row to prove its units.
       if (header.includes("date")) {
-        header = header.map((name) => name.replace(/^(total|deep) sleep time$/, "$1 sleep duration"));
+        header = header.map((name) => name.replace(/^(total|deep|light|rem) sleep time$/, "$1 sleep duration"));
       }
       for (const format of FORMATS) {
         if (!Object.values(format.required).every((name) => header.includes(name))) continue;
@@ -351,6 +376,11 @@ export const OuraRecords = (() => {
         for (const [key, name] of Object.entries({ ...format.required, ...format.optional, ...extra })) {
           const index = header.indexOf(name);
           if (index !== header.lastIndexOf(name)) {
+            if (format.source === "trends" && key in trendDetails) {
+              // No copy of a repeated header takes precedence.
+              columns[key] = -1;
+              continue;
+            }
             throw new Error("This CSV repeats a column name. Choose the original file.");
           }
           if (index >= 0) columns[key] = index;
@@ -427,7 +457,7 @@ export const OuraRecords = (() => {
     if (source === "membership") return !OTHER_SLEEP.includes(row.type?.toLowerCase());
     // Both daily files keep a row for a day without a night. Nothing was lost there.
     return ["sleep", "deep", "hrv", "low", "avgHr", "inBed", "start", "end", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]
-      .some((name) => row[name] != null);
+      .some((name) => row[name] != null && (source !== "trends" || !(name in trendDetails)));
   }
 
   function measure(row, source, delimiter) {
@@ -464,11 +494,12 @@ export const OuraRecords = (() => {
     for (const key of [kind, "rem"]) {
       const value = seconds(row[key]);
       if (value != null && sleep != null && value <= sleep) stages[key] = value;
+      else if (source === "trends" && row[key] != null) stages[key] = null;
     }
-    const reading = (value, max) => {
+    const reading = (value, max, spreadsheet = row.provenance) => {
       // Some spreadsheets strip the last zero from 47,1250. Accept that
       // decimal only when the grouped integer is outside this field's range.
-      if (row.provenance && /^\d{1,15}[.,]\d{3}$/.test(value))
+      if (spreadsheet && /^\d{1,15}[.,]\d{3}$/.test(value))
         return Number(value.replace(/[.,]/, "")) > max ? Number(value.replace(",", ".")) : null;
       return amount(value);
     };
@@ -476,7 +507,7 @@ export const OuraRecords = (() => {
     const low = reading(row.low, 300);
     // Keep the exported average separate from the minimum and the sampled
     // series. A missing column is normal. A bad reading needs a warning.
-    const avgHr = reading(row.avgHr, 300);
+    const avgHr = reading(row.avgHr, 300, row.provenance || (source === "trends" && delimiter !== ","));
     const daily = {};
     if (row.provenance === "oura" || row.provenance === "demo") {
       for (const key of Object.keys(dailyColumns)) {
@@ -553,7 +584,7 @@ export const OuraRecords = (() => {
     if (!seen.has(key)) {
       // Each date normally occurs once. Serialize only on a collision,
       // especially when a night also has a full set of pulse readings.
-      seen.set(key, source === "trends" && night ? { ...night } : night);
+      seen.set(key, night);
       return false;
     }
     const previous = seen.get(key);
@@ -561,6 +592,14 @@ export const OuraRecords = (() => {
     // A third copy cannot resolve a disputed value.
     if (source === "membership" && previous && night) {
       for (const key of ["avgHr", "inBed"]) if (previous[key] !== night[key]) previous[key] = night[key] = null;
+    }
+    if (source === "trends" && previous && night) {
+      if (previous.avgHr !== night.avgHr) previous.avgHr = night.avgHr = null;
+      // Make conflicting values stay blank across any number of copies.
+      for (const key of ["light", "rem"]) {
+        if (previous.stages[key] !== night.stages[key]) previous.stages[key] = null;
+      }
+      night.stages = previous.stages;
     }
     if (previous?.trace !== undefined && night?.trace !== undefined) {
       const { trace: first, ...left } = previous;

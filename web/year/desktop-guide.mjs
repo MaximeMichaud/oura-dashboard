@@ -89,12 +89,12 @@ ${sharing}
    <p>${t("Look for these columns in the original daily file.", "Vérifiez ces colonnes dans le fichier quotidien d’origine.")}</p>
    <p class="columns"><code>Date</code><code>Total Sleep Duration</code><code>Total Bedtime</code><code>Bedtime Start</code><code>Bedtime End</code></p>
    <p>${t(
-     'Older files use <code>Total Sleep Time</code>. For 7 h 12 of sleep, look for <b>25920</b> seconds. A value of 432 is in minutes and 7.2 is in hours. Check each duration column.',
-     'Les anciens fichiers portent parfois le titre <code>Total Sleep Time</code>. Pour 7 h 12 de sommeil, cherchez <b>25920</b> secondes. La valeur 432 correspond à des minutes et 7,2 à des heures. Vérifiez chaque colonne de durée.',
+     'Older files use <code>Total Sleep Time</code>. For 7 h 12 of sleep, look for <b>25920</b> seconds. A value of 432 is in minutes and 7.2 is in hours. Check that each sleep stage is in seconds too.',
+     'Les anciens fichiers portent parfois le titre <code>Total Sleep Time</code>. Pour 7 h 12 de sommeil, cherchez <b>25920</b> secondes. La valeur 432 correspond à des minutes et 7,2 à des heures. Vérifiez que chaque phase est aussi en secondes.',
    )}</p>
    <p>${t(
-     'Open one file at a time. Keep dates like <code>2026-01-10</code> and timestamps with their UTC offsets, such as <code>2026-01-10T07:10:00-05:00</code>. The viewer checks elapsed time against <code>Total Bedtime</code>. It can also read deep sleep, average HRV and lowest resting heart rate.',
-     'Ouvrez un seul fichier à la fois. Gardez les dates comme <code>2026-01-10</code> et les horaires avec leur décalage UTC, par exemple <code>2026-01-10T07:10:00-05:00</code>. Le lecteur compare le temps écoulé à <code>Total Bedtime</code>. Il peut aussi lire le sommeil profond, la VFC moyenne et le pouls au repos le plus bas.',
+     'Open one file at a time. Keep dates like <code>2026-01-10</code> and timestamps with their UTC offsets, such as <code>2026-01-10T07:10:00-05:00</code>. The viewer checks elapsed time against <code>Total Bedtime</code>. It can also read deep, light and REM sleep, average HRV, and both average and lowest resting heart rate.',
+     'Ouvrez un seul fichier à la fois. Gardez les dates comme <code>2026-01-10</code> et les horaires avec leur décalage UTC, par exemple <code>2026-01-10T07:10:00-05:00</code>. Le lecteur compare le temps écoulé à <code>Total Bedtime</code>. Il peut aussi lire le sommeil profond, léger et paradoxal, la VFC moyenne ainsi que le pouls moyen et minimum au repos.',
    )}</p>
    <p>${t(
      'If a spreadsheet changed the encoding, save a copy as CSV UTF-8. If columns are missing, <a href="#request">request a new ZIP</a>.',
@@ -118,8 +118,8 @@ ${sharing}
   <details open>
    <summary>${t("Where can I find correlations?", "Où retrouver les corrélations ?")}</summary>
    <p>${t(
-     'Open <a href="' + viewer + '#correlations">two measurements</a>, such as sleep and HRV. Choose the same night, the night before or the next night. Try the last 30 or 90 days. Compare the values with Pearson’s r or their ranks with Spearman’s ρ. Both need 14 pairs. Neither can tell you what caused a change.',
-     'Comparez <a href="' + viewer + '#correlations">deux mesures</a> comme le sommeil et la VFC. Choisissez la même nuit, la nuit précédente ou la suivante sur les 30 ou 90 derniers jours. Comparez les valeurs avec le r de Pearson ou leurs rangs avec le ρ de Spearman. Chaque méthode demande 14 paires. Aucune ne permet d’établir une cause.',
+     'Open <a href="' + viewer + '#correlations">two measurements</a>, such as <strong>Bedtime</strong> and <strong>REM sleep</strong>. Choose the same night to pair each bedtime with the REM duration from that night. You can also compare adjacent nights. Try the last 30 or 90 days. Compare the values with Pearson’s r or their ranks with Spearman’s ρ. Both need 14 pairs. Neither can tell you what caused a change.',
+     'Comparez <a href="' + viewer + '#correlations">deux mesures</a> comme <strong>Coucher</strong> et <strong>Sommeil paradoxal</strong>. Choisissez la même nuit pour associer chaque coucher à la durée de sommeil paradoxal de cette nuit. Vous pouvez aussi décaler d’une nuit. Essayez les 30 ou 90 derniers jours. Comparez les valeurs avec le r de Pearson ou leurs rangs avec le ρ de Spearman. Chaque méthode demande 14 paires. Aucune ne permet d’établir une cause.',
    )}</p>
   </details>
   <details open>
