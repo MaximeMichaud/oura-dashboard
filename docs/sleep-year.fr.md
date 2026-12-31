@@ -2047,6 +2047,21 @@ Pour **rouvrir la sélection** ici, cochez **Sommeil** et téléchargez le CSV. 
 la colonne `viewer_source` et les en-têtes d’origine. Le lecteur ne lit pas les fichiers XLSX.
 Le bilan HTML privé conserve toutes vos nuits et les graphiques.
 
+### Quelle part du sommeil du mois est profonde ou paradoxale ?
+
+Dans [le tableur](https://maximemichaud.github.io/oura-dashboard/?lang=fr#spreadsheet), choisissez votre mois et **XLSX**.
+Gardez seulement **Sommeil**, **Sommeil profond** et **Sommeil paradoxal**, en plus de la date.
+Vérifiez que les trois durées figurent dans les colonnes B, C et D, dans cet ordre.
+
+Pour les nuits des lignes 2 à 8, écrivez `=SOMME(C2:C8)/SOMME.SI(C2:C8;"<>";B2:B8)` dans
+une case vide et appliquez le format pourcentage. Remplacez les trois 8 par le numéro
+de votre dernière ligne. Pour le sommeil paradoxal, remplacez deux fois `C2:C8` par `D2:D8`.
+
+Seules les nuits où la phase est mesurée comptent dans cette proportion. Laissez les
+données absentes en blanc et gardez les zéros mesurés. Si la phase manque chaque nuit,
+la proportion est inconnue. En additionnant les durées, on donne plus de poids aux
+nuits longues. Les médianes du mois ne permettent pas de calculer cette part.
+
 ### Enregistrer une année en CSV
 
 Sous **Consulter les relevés par nuit**, choisissez **Enregistrer les nuits en CSV**. Le fichier

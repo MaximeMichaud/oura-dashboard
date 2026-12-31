@@ -1895,6 +1895,21 @@ To **reopen a selection** here, keep **Time asleep** in the CSV. Preserve the
 `viewer_source` column and the original headers. The viewer does not read XLSX files.
 Save the private HTML to keep all your nights and the charts.
 
+### What percentage of a month was deep or REM sleep?
+
+In [the spreadsheet tool](https://maximemichaud.github.io/oura-dashboard/#spreadsheet), select your month and **XLSX**.
+Keep only **Time asleep**, **Deep sleep** and **REM sleep**, in addition to the date.
+Check that sleep is in B, deep sleep in C and REM sleep in D.
+
+For nights on rows 2 to 8, enter `=SUM(C2:C8)/SUMIF(C2:C8,"<>",B2:B8)` in an empty
+cell and format it as a percentage. Replace all three 8s with your last row number.
+For REM sleep, change both occurrences of `C2:C8` to `D2:D8`.
+
+The formula includes only nights with a reading for the stage. Leave a missing value
+blank and keep a recorded zero. If the stage is missing for every night,
+there is no percentage to report. Adding the durations gives longer nights more weight.
+Do not divide the two monthly medians to get this share.
+
 ### Save a year as CSV
 
 Under **See the nightly readings**, choose **Save nightly readings CSV**. The file includes

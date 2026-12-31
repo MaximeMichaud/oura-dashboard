@@ -746,6 +746,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.ok(await output.isHidden());
       assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length]), [0, 0]);
       assert.equal(page.url(), guide.href);
+      await page.locator("#stage-share summary").press("Enter");
+      const share = page.locator("#stage-share");
+      assert.equal(await share.locator("code").innerText(),
+        lang === "en" ? '=SUM(C2:C8)/SUMIF(C2:C8,"<>",B2:B8)' : '=SOMME(C2:C8)/SOMME.SI(C2:C8;"<>";B2:B8)');
+      assert.equal(await share.locator("a").evaluate(a => a.hash), "#spreadsheet");
       await page.locator("#one-time summary").press("Enter");
       const label = await page.locator("#one-time b").first().textContent();
       const time = await page.locator("#one-time b").last().textContent();

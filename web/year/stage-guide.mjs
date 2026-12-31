@@ -89,6 +89,22 @@ ${sharing}
     'Le lecteur interprète <b>1</b> comme du sommeil profond, <b>2</b> comme du sommeil léger, <b>3</b> comme du sommeil paradoxal et <b>4</b> comme de l’éveil. Par exemple, <code>4112</code> dans <code>sleep_phase_5_min</code> donne 5 minutes d’éveil, 10 de sommeil profond et 5 de sommeil léger. Dans <code>sleep_phase_30_sec</code>, la même suite couvre seulement 2 minutes.',
    )}</p>
   </details>
+  <details id="stage-share">
+   <summary>${t("What percentage of my sleep was deep or REM this month?", "Ce mois-ci, quelle part de mon sommeil était profonde ou paradoxale ?")}</summary>
+   <p>${t(
+    'Choose the month in the <a href="' + viewer + '#spreadsheet">spreadsheet tool</a>. Keep <b>Time asleep</b>, <b>Deep sleep</b> and <b>REM sleep</b>. In the XLSX, add up deep sleep, then divide by total time asleep on just the nights with a deep sleep reading. Keep measured zeros. Do the same for REM sleep using its own nights.',
+    'Choisissez le mois dans le <a href="' + viewer + '#spreadsheet">tableur</a>. Gardez <b>Sommeil</b>, <b>Sommeil profond</b> et <b>Sommeil paradoxal</b>. Dans le XLSX, additionnez le sommeil profond, puis divisez par le sommeil total des seules nuits où le sommeil profond est mesuré. Gardez les zéros mesurés. Refaites le calcul sur les nuits où le sommeil paradoxal est mesuré.',
+   )}</p>
+   <p>${t(
+    'For rows 2 through 8 with time asleep in B and deep sleep in C, format this result as a percentage.',
+    'Pour les lignes 2 à 8, avec le sommeil en B et le sommeil profond en C, affichez le résultat en pourcentage.',
+   )}</p>
+   <p><code>${t('=SUM(C2:C8)/SUMIF(C2:C8,"&lt;&gt;",B2:B8)', '=SOMME(C2:C8)/SOMME.SI(C2:C8;"&lt;&gt;";B2:B8)')}</code></p>
+   <p>${t(
+    'Change all three 8s to the last row. For REM in D, use D instead of C both times. If there are no readings for a stage, its share is unknown.',
+    'Remplacez les trois 8 par le numéro de la dernière ligne. Pour le sommeil paradoxal en D, remplacez chaque C par D. Sans aucun relevé pour une phase, sa part est inconnue.',
+   )}</p>
+  </details>
   <details id="one-time">
    <summary>${t("What did Oura record at 2:25 am?", "Que dit ma bague à 2 h 25 du matin ?")}</summary>
    <p>${t(
