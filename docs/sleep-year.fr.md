@@ -569,6 +569,11 @@ inclure le nom du fichier, les pas ou les dates.
 Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
 [L’export par nuit](#ouvrir-les-nuits-dans-un-tableur) les place en regard de la nuit du 1er janvier.
 
+Pour répéter le même export dans un terminal, utilisez Node.js 22.17 ou une version ultérieure
+depuis le dossier du projet, sur la branche `main`. La commande
+`./oura zip export.zip --columns sleep_seconds,hrv_ms,steps` réunit sommeil, VFC et pas dans un CSV.
+Remplacez `export.zip` par votre fichier. [Choisir les dates et les colonnes](cli.md#read-an-oura-zip-offline) (en anglais).
+
 1. Pour réunir sommeil et activité dans un même tableau, cochez **Ajouter les nuits de
    sleepmodel.csv** avant d’ouvrir le fichier. Pour voir les kcal par date d’activité,
    cochez **Ajouter les calories actives**. Pour connaître l’écart par rapport à votre

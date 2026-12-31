@@ -2,8 +2,38 @@
 
 [Home](../README.md) · [Setup](setup.md) · [Run an import](operations.md#cli-flags) · [File formats](exports.md)
 
-Only have an Oura ZIP? [Choose dates and columns in your browser](https://maximemichaud.github.io/oura-dashboard/#daily-csv)
-to get a daily CSV or Excel file without Docker. The ZIP stays on your device.
+## Read an Oura ZIP offline
+
+Turn your [original Oura ZIP](sleep-year.md#get-your-own-data) into one daily CSV.
+Use the current `main` branch and Node.js 22.17 or later. The command runs without
+Docker, npm packages, an API key or a network connection. It leaves the ZIP untouched.
+You can also [choose columns in the browser](https://maximemichaud.github.io/oura-dashboard/#daily-csv)
+to get CSV or Excel without installing anything.
+
+From the repository root, replace `export.zip` with the path to your ZIP.
+The first command prints sleep in seconds, average nightly HRV in ms and steps.
+The second prints sleep and high stress in seconds for a month as JSON. Choose a month covered by your ZIP.
+
+```bash
+./oura zip export.zip --columns sleep_seconds,hrv_ms,steps
+./oura zip export.zip --from 2026-11-01 --to 2026-11-30 --columns sleep_seconds,stress_high_seconds --json
+```
+
+In shells without `./oura`, use `node scripts/oura-zip.mjs` in place of `./oura zip`.
+Use `./oura zip --help` to list the [same ten default and three optional measurements](#choose-a-week-of-daily-readings)
+as the database export. By default the ZIP command covers the full span of the selected files.
+To narrow the range, supply both dates. They are inclusive and must fall inside that span.
+
+* The first column is always `day`. The others follow the order you request. Each Oura date gets one row.
+  Steps keep their activity date. Only the longest main sleep counts. Naps are excluded.
+* Gaps are blank in CSV and `null` in JSON. If only some columns are missing, the others still work.
+  For a ZIP without `sleepmodel.csv`, request only daily columns such as `sleep_score,steps`.
+* Warnings go to stderr and refer to all dates in the selected files. Conflicting daily values leave the affected
+  cell empty. Conflicting versions of a night block sleep exports, even outside your chosen dates.
+* Check the exit code before using the result. An unreadable selection or a range with no usable readings
+  returns 1. Invalid arguments return 2. Keep the output private.
+
+## Query the local database
 
 **Before setup**, you can list the commands with Docker alone. Docker downloads the public
 image if needed. The container runs without network access, an Oura account or a database.
@@ -13,9 +43,9 @@ docker run --rm --network none ghcr.io/maximemichaud/oura-dashboard/streamlit:la
 ```
 
 **After your [Compose stack](../README.md#keep-your-history-on-your-server) has synced**, run
-`./oura` from the repository. The wrapper needs Docker Compose, a shell and the running Streamlit
+the commands below from the repository root. These commands need Docker Compose, a shell and the running Streamlit
 container, even for `./oura --help`. It reads PostgreSQL with the dashboard’s read-only login.
-You can query stored history while Oura is offline. The CLI cannot import readings or open a ZIP.
+You can query stored history while Oura is offline. These commands cannot import readings.
 
 ```bash
 ./oura status
@@ -27,7 +57,7 @@ You can query stored history while Oura is offline. The CLI cannot import readin
 
 The last command prints one CSV row per completed day, including dates without readings.
 
-If your shell cannot run `./oura`, replace it with `docker compose exec -T streamlit python -m oura_local`.
+For database queries in a shell that cannot run `./oura`, replace it with `docker compose exec -T streamlit python -m oura_local`.
 For example, `docker compose exec -T streamlit python -m oura_local week` works in PowerShell too.
 Run `./oura --help` or `./oura export --help` for the installed version.
 
@@ -218,7 +248,8 @@ so distances and other measurements stay numeric.
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Command completed. Empty data and a partial status are allowed by default |
+| 0 | Command completed. Database queries allow empty data and partial status by default |
+| 1 | `zip` could not read the selected data, cover the requested dates or write the output |
 | 2 | Invalid command, date, range, format or time zone |
 | 3 | The reader could not open or query the dashboard database |
 | 4 | `status` needs attention, or `status --strict` found partial coverage |

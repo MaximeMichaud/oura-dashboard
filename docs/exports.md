@@ -86,7 +86,8 @@ its scores are available and steps stay blank.
 
 The [terminal command](cli.md#choose-a-week-of-daily-readings) lists the ten default columns, optional fields, units and rules
 for zeros. For a ZIP alone, [choose dates and columns in your browser](sleep-year.md#export-daily-scores-and-steps)
-and check **Add nights** for the sleep measurements.
+and check **Add nights** for the sleep measurements. To repeat the export in a script,
+[read the ZIP directly with Node.js](cli.md#read-an-oura-zip-offline).
 
 ## Compare deep sleep scores and hours
 

@@ -20,7 +20,7 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 
 ## Quick start
 
-* **Oura ZIP** · [Check your dates](https://maximemichaud.github.io/oura-dashboard/#check-export).
+* **Oura ZIP** · [Check your dates](https://maximemichaud.github.io/oura-dashboard/#check-export) or [convert the ZIP to CSV in the terminal](docs/cli.md#read-an-oura-zip-offline).
   To reuse the ZIP for steps, scores, workouts and tags, check the box above **View my nights**.
 * **No file yet** · [Enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights)
   by hand or paste wake dates and sleep durations from a spreadsheet. Compare two weeks with five nights in each.
@@ -309,7 +309,14 @@ had a reading on all 15 days. [How to read the differences](docs/exports.md#comp
 
 ## Read your history from the terminal
 
-With the full stack running, these commands read the same database as the dashboards.
+**Have an Oura ZIP?** Use [Node.js 22.17 or later](docs/cli.md#read-an-oura-zip-offline) on the current `main` branch.
+This prints one CSV row per date, including gaps. No install step or Docker required.
+
+```bash
+./oura zip export.zip --columns sleep_seconds,hrv_ms,steps
+```
+
+**Using automatic sync?** With the full stack running, these commands read the same database as the dashboards.
 They make no calls to Oura and require no additional credentials.
 
 ```bash

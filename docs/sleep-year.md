@@ -528,6 +528,9 @@ your file name, step counts or dates.
 It keeps the dates in Oura’s daily files. The [nightly export](#save-your-nights-as-a-spreadsheet)
 puts those same steps beside the sleep dated January 1.
 
+For repeat exports, [convert your ZIP in the terminal](cli.md#read-an-oura-zip-offline)
+with the same rules for sleep, steps and missing dates.
+
 1. To get sleep and activity in one spreadsheet, check **Add nights from sleepmodel.csv**
    before opening your file. To see kcal on each activity date, check **Add active calories**.
    For the difference from your Oura temperature baseline, check **Add temperature

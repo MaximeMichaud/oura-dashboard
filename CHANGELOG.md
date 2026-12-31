@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Turn an Oura ZIP into daily CSV or JSON](docs/cli.md#read-an-oura-zip-offline) with `./oura zip` and Node.js. Pick the dates and columns to include. The command uses the offline viewer’s file readers.
+
 * [Compare two Oura exports](docs/sleep-year.md#compare-two-oura-exports) before replacing an older ZIP. Check the main sleep duration for each Oura date and see which nights are only in one file.
 * [Find the highest five-minute HRV reading](docs/sleep-year.md#highest-hrv-by-night) across your selected nights, even across New Year. The chart also names the dates for each week, month or year you inspect.
 * The Apple Watch and weekly steps guides ask before a language change clears your entries.
