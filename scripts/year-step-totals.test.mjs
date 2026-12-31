@@ -151,9 +151,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await open(header + "2026-01-11;;0");
     await checks.waitFor();
     assert.equal(await checks.evaluate(d => d.open), false);
+    // Enlarge text while the picker is open, before the results have a layout.
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     await open(header + "2027-02-12;0;3\n2027-02-13;?;");
     await page.locator("#steps-data").waitFor();
     assert.equal(await page.innerText("#steps-summary strong"), "0 pas");
+    assert.ok(await page.isVisible("#steps-list"));
+    assert.ok(await page.locator("#steps-dialog").evaluate(d => d.scrollWidth <= d.clientWidth + 1));
     assert.equal(await checks.evaluate(d => d.closest("#steps-data")?.id), "steps-data");
     assert.deepEqual(await checks.locator("time").allTextContents(), ["2027-02-13"]);
     await page.keyboard.press("Escape");

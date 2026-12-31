@@ -273,6 +273,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await text("summary"), /1 sieste.*39\s*min\s*40\s*s/s);
     await page.selectOption("#naps-year", "2026");
     assert.match(await text("summary"), /2 siestes.*1 jour.*1\s*h\s*10\s*min\s*7\s*s/s);
+    assert.match(await text("summary"), /de sommeil\s+Dates avec relevés/);
     const combined = page.locator("#naps-all > summary");
     await combined.press("Enter");
     assert.match(await text("total"), /19\s*h\s*1\s*min\s*27\s*s/);
