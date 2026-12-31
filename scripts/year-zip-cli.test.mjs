@@ -52,6 +52,30 @@ function fixture(t, entries = { ...nights, ...daily }) {
   };
 }
 
+test("the first help works with neither Docker nor Node.js on the path", t => {
+  const cwd = mkdtempSync(join(tmpdir(), "oura-help-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  for (const name of ["node", "docker"])
+    writeFileSync(join(cwd, name), "#!/bin/sh\nexit 93\n", { mode: 0o700 });
+  const run = (...args) => spawnSync(wrapper, args, {
+    cwd, encoding: "utf8", timeout: 10_000, env: { PATH: cwd + ":" + process.env.PATH },
+  });
+  for (const option of ["--help", "-h"]) {
+    const result = run(option);
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, "");
+    assert.match(result.stdout, /\.\/oura zip export\.zip --columns sleep_seconds,hrv_ms,steps/);
+    assert.match(result.stdout, /Node\.js 22\.17/);
+    assert.match(result.stdout, /Docker Compose/);
+    assert.match(result.stdout, /\.\/oura export --help/);
+  }
+  const missing = run();
+  assert.equal(missing.status, 2);
+  assert.equal(missing.stdout, "");
+  assert.match(missing.stderr, /\.\/oura --help/);
+  assert.equal(run("week", "--help").status, 93);
+});
+
 test("oura zip accepts a relative path outside the project, with no Compose or account", t => {
   const run = fixture(t);
   const p = run([name], { shell: true });

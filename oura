@@ -1,6 +1,33 @@
 #!/bin/sh
 # ZIP paths are relative to the caller. Only database commands need the Compose stack.
 set -eu
+if [ "$#" -eq 0 ]; then
+    echo 'Choose a command. Run ./oura --help to get started.' >&2
+    exit 2
+fi
+if [ "$#" -eq 1 ] && { [ "$1" = --help ] || [ "$1" = -h ]; }; then
+    cat <<'HELP'
+Usage: ./oura COMMAND [options]
+
+Read an Oura ZIP offline with Node.js 22.17 or later. No setup or API key needed.
+  ./oura zip export.zip --columns sleep_seconds,hrv_ms,steps
+  ./oura zip --help
+
+Read your synced history with the Docker Compose stack running.
+  status      Check imports and ring freshness
+  today       Show today's readings
+  gaps        Find missing readings and non-wear days
+  nights      Read daily scores, steps and main sleep
+  week        Compare the last 7 completed days with the preceding 7
+  compare     Compare two periods
+  export      Write CSV or JSON
+  year        Save a private sleep report as HTML
+
+For options, run a command with --help, for example ./oura export --help.
+Keep your exports private. For more examples, see docs/cli.md.
+HELP
+    exit 0
+fi
 root=$(dirname -- "$0")
 if [ "${1-}" = zip ]; then
     shift

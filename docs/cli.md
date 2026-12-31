@@ -2,6 +2,8 @@
 
 [Home](../README.md) · [Setup](setup.md) · [Run an import](operations.md#cli-flags) · [File formats](exports.md)
 
+Run `./oura --help` in the repository root to see both ways to read your data, even before setup.
+
 ## Read an Oura ZIP offline
 
 Turn your [original Oura ZIP](sleep-year.md#get-your-own-data) into one daily CSV.
@@ -44,7 +46,7 @@ docker run --rm --network none ghcr.io/maximemichaud/oura-dashboard/streamlit:la
 
 **After your [Compose stack](../README.md#keep-your-history-on-your-server) has synced**, run
 the commands below from the repository root. These commands need Docker Compose, a shell and the running Streamlit
-container, even for `./oura --help`. It reads PostgreSQL with the dashboard’s read-only login.
+container, including for command-specific help. They use the dashboard’s read-only PostgreSQL login.
 You can query stored history while Oura is offline. These commands cannot import readings.
 
 ```bash
@@ -59,7 +61,7 @@ The last command prints one CSV row per completed day, including dates without r
 
 For database queries in a shell that cannot run `./oura`, replace it with `docker compose exec -T streamlit python -m oura_local`.
 For example, `docker compose exec -T streamlit python -m oura_local week` works in PowerShell too.
-Run `./oura --help` or `./oura export --help` for the installed version.
+Run `./oura export --help` for the export options supported by your installed version.
 
 ## Choose a question
 
