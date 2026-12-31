@@ -191,6 +191,12 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
     return explanations[error.code] ?? yearFileMessage(error.message, t(false, true));
   }
 
+  function coverage(y) {
+    const count = report.all.filter(d => d.day.startsWith(y + "-")).length;
+    const days = (Date.UTC(y + 1, 0) - Date.UTC(y, 0)) / 86400000;
+    return t("Dates with sleep records", "Dates avec relevés de sommeil") + " · " + count + " / " + days;
+  }
+
   function notes(year) {
     const warnings = [];
     if (requested && !report.years.includes(requested)) warnings.push(t(
@@ -201,7 +207,7 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
     note(year.missing, "Uncertain times or durations", "Horaires ou durées à vérifier");
     note(year.conflict, "Conflicting versions", "Versions en conflit");
     note(year.overlap, "Overlapping intervals", "Chevauchements");
-    if (warnings.length) warnings.unshift(t("Naps excluded this year", "Siestes écartées cette année"));
+    if (year.excluded) warnings.unshift(t("Naps excluded this year", "Siestes écartées cette année"));
     note(report.skipped, "Other unusable rows in the file", "Autres lignes inutilisables du fichier");
     note(report.copies, "Repeated rows in the file", "Lignes en double dans le fichier");
     if (year.dates.some(d => d.checkNearby)) warnings.push(t(
@@ -273,6 +279,7 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
     get("summary").replaceChildren(
       node("strong", !count && excluded ? t("Check dates", "Dates à vérifier") : total(count)),
       node("span", label),
+      node("span", coverage(year.y)),
     );
     get("poster").hidden = !count;
     notes(year);
@@ -372,7 +379,7 @@ export const napPicker = ({ el, node, t, download, format, address }) => {
     card() {
       const year = report && NapTotals.year(report, Number(select.value));
       if (!year?.count) return null;
-      return { year: year.y, count: number(year.count), label: t(
+      return { coverage: coverage(year.y), year: year.y, count: number(year.count), label: t(
         year.count === 1 ? "recorded nap" : "recorded naps",
         year.count === 1 ? "sieste comptée" : "siestes comptées",
       ) };

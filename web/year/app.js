@@ -2003,8 +2003,12 @@ function resetPoster() {
 el("poster-dialog").onclose = () => {
   if (!el("poster-dialog").open) resetPoster();
 };
-function showPoster(kind, comparison) {
+function showPoster(kind, options) {
   posterKind = kind;
+  // Checks belong in the preview, outside the values sent to the PNG renderer.
+  const { caution = kind === "naps" ? el("naps-warnings").textContent : "", ...comparison } = options ?? {};
+  put("poster-caution", caution);
+  el("poster-caution").hidden = !caution;
   refreshPosterLink();
   el("detailed").checked = false;
   el("detailed").closest("label").hidden = kind !== "art";
@@ -2020,9 +2024,7 @@ function showPoster(kind, comparison) {
     el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
     drawStepCard();
   } else if (kind === "days") {
-    const { dates, rows, description, caution } = comparison;
-    put("poster-caution", caution);
-    el("poster-caution").hidden = !caution;
+    const { dates, rows, description } = comparison;
     const code = el("gap-code");
     code.onchange = () => {
       put("poster-status", "");
@@ -2039,15 +2041,11 @@ function showPoster(kind, comparison) {
       ". Les anneaux indiquent la part de dates mesurées. Vérifiez les dates et les totaux avant de partager. Seul le plus long sommeil principal de chaque jour compte.",
     ));
   } else if (kind === "source") {
-    // Keep the checks in the dialog, outside the data sent to the PNG renderer.
-    const { caution, ...card } = comparison;
-    put("poster-caution", caution);
-    el("poster-caution").hidden = !caution;
     const code = el("gap-code");
     code.onchange = () => {
       put("poster-status", "");
       YearArt.gapPoster(el("print"), {
-        ...card,
+        ...comparison,
         link: posterAddress + (code.checked ? "" : "/#compare-devices"),
         invite: t("Compare your nights", "Comparez vos nuits"),
         // The card uses a 2× context, so every module is 11 whole pixels.
@@ -2078,10 +2076,11 @@ function showPoster(kind, comparison) {
       ". Pour une seule date, ces chiffres décrivent cette journée. Vérifiez l’image avant de la partager.",
     ));
   } else if (kind === "naps") {
-    const card = naps.card();
-    if (!card) return;
+    const summary = naps.card();
+    if (!summary) return;
+    const { coverage, ...card } = summary;
     YearArt.napPoster(el("print"), { ...card, link: posterAddress });
-    put("poster-warning", card.year + " · " + card.count + " " + card.label + t(
+    put("poster-warning", card.year + " · " + card.count + " " + card.label + ". " + coverage + t(
       ". Only the year and count are shown. Review the card before sharing.",
       ". La carte indique uniquement l’année et le nombre de siestes. Vérifiez-la avant de la partager.",
     ));

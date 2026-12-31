@@ -915,7 +915,10 @@ date was left out.
   with valid long sleeps. A dash on its own means no usable reading. Zero means
   sleep records but no reported naps. Gaps in wear or an incomplete
   export can lower the total.
-* **Preview annual nap card (PNG)** shows only the year and count. Anyone with the PNG can
+* Check how many calendar dates have a nap or a main sleep entry. The counter
+  includes dates flagged for review. It cannot tell how long you wore the ring.
+  This context and any warnings stay on screen.
+  **Preview annual nap card (PNG)** shows only the year and count. Anyone with the PNG can
   see both. The link to the empty tool carries neither. Close the nap window to
   clear its results. A saved sleep report and the nightly CSV have no nap records.
 

@@ -216,6 +216,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.setInputFiles("#naps-picker", ouraZip({ "sleep.csv": csv([late]) }));
     await page.waitForSelector("#naps-total");
     assert.match(await page.innerText("#naps-warnings"), /No sleep records for 2026. Showing 2027/);
+    assert.doesNotMatch(await page.innerText("#naps-warnings"), /Naps excluded/);
+    await page.locator("#naps-poster").press("Enter");
+    assert.match(await page.innerText("#poster-caution"), /No sleep records for 2026. Showing 2027/);
+    assert.match(await page.innerText("#poster-warning"), /1 \/ 365/);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#poster-caution").textContent);
     await page.locator("#naps-clear").press("Enter");
     assert.equal(await page.textContent("#naps-requested"), "");
     await page.locator("#naps-reuse").press("Enter");
@@ -306,7 +312,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.evaluate(() => window.link), "https://maximemichaud.github.io/oura-dashboard/#naps");
     const card = async () => {
       await page.locator("#naps-poster").press("Enter");
-      assert.match(await page.innerText("#poster-warning"), /2026.*2 siestes/);
+      assert.match(await page.innerText("#poster-warning"), /2026.*2 siestes.*2 \/ 365/);
+      assert.ok(await page.isHidden("#poster-caution"));
       const png = await download("#save-poster", "oura-naps-2026.png");
       assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1600, 2000]);
       await page.keyboard.press("Escape");
@@ -338,9 +345,24 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await text("method"), /toutes.*écartées/);
     await page.selectOption("#naps-year", "2026");
     assert.match(await text("warnings"), /chevauchement.*possible/i);
+    await page.locator("#naps-poster").press("Enter");
+    assert.match(await page.innerText("#poster-caution"), /chevauchement.*possible/i);
+    assert.match(await page.innerText("#poster-warning"), /1 \/ 365/);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#poster-caution").textContent);
     assert.match(await page.textContent("#naps-dates tbody th"), /2026-12-31 †/);
     await page.locator("#naps-clear").press("Enter");
     assert.equal(await page.textContent("#naps-warnings"), "");
+    // A day to review still counts as a date in the file. Keep it out of the nap count.
+    await open(file([noon.replaceAll("2026-12-31", "2024-02-29"),
+      late.replaceAll("2026-12-31", "2024-03-15").replace("2027-01-01", "2024-03-16").replaceAll("-05:00", "")]));
+    assert.match(await text("summary"), /1 sieste.*2 \/ 366/s);
+    await page.locator("#naps-poster").press("Enter");
+    assert.match(await page.innerText("#poster-caution"), /Siestes écartées cette année/);
+    assert.match(await page.innerText("#poster-warning"), /2024.*1 sieste.*2 \/ 366/);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#poster-caution").textContent);
+    await page.locator("#naps-clear").press("Enter");
     await open(file([noon, later.replace("T17:00:00", "T16:59:59")]));
     assert.match(await text("warnings"), /Chevauchements · 2/);
     assert.ok(await page.isHidden("#naps-poster"));

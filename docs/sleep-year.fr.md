@@ -985,7 +985,10 @@ le lecteur les a toutes écartées pour cette date.
   de sommeils longs valides. Un tiret seul indique l’absence de relevé utilisable.
   Un zéro indique un mois avec des relevés de sommeil et aucune sieste signalée. Un export incomplet ou une période
   sans bague peut réduire le total.
-* **Carte annuelle des siestes (PNG)** montre uniquement l’année et le nombre de siestes.
+* Vérifiez le nombre de dates avec une sieste ou un sommeil principal dans
+  le fichier. Ce nombre inclut les dates à vérifier. Il ne dit pas combien de
+  temps vous avez porté la bague. Cette indication et les avis restent à l’écran.
+  **Carte annuelle des siestes (PNG)** montre uniquement l’année et le nombre de siestes.
   Toute personne avec l’image voit ces deux éléments. Le lien vers l’outil vide
   n’en contient aucun. Fermez la fenêtre des siestes pour effacer le résultat.
   Le bilan HTML enregistré et le CSV des nuits ne contiennent aucune sieste distincte.
