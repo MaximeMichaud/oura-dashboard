@@ -1,6 +1,15 @@
 #!/bin/sh
-# Run the local reader in the existing Compose stack. Keep stdout clean for pipes and files.
+# ZIP paths are relative to the caller. Only database commands need the Compose stack.
 set -eu
-CDPATH='' cd -- "$(dirname -- "$0")"
+root=$(dirname -- "$0")
+if [ "${1-}" = zip ]; then
+    shift
+    if ! command -v node >/dev/null 2>&1; then
+        echo 'oura zip needs Node.js 22.17 or later. You can also open the ZIP in the offline viewer.' >&2
+        exit 1
+    fi
+    exec node "$root/scripts/oura-zip.mjs" "$@" </dev/null
+fi
+CDPATH='' cd -- "$root"
 # Compose forwards stdin even with -T. Leave the caller's loop or piped script intact.
 exec docker compose exec -T streamlit python -m oura_local "$@" </dev/null

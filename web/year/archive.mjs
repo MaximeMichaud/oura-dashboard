@@ -334,8 +334,8 @@ export const OuraArchive = (() => {
 
   // Read daily files from just one folder. An unrequested member must not
   // change the date range, cause an ambiguity or be decompressed.
-  async function dayFiles(file, includeNights = false, { includeStress, includeOxygen } = {}) {
-    const names = new Set(DAILY.values());
+  async function dayFiles(file, includeNights = false, { includeStress, includeOxygen, onlyDaily } = {}) {
+    const names = new Set([...DAILY.values()].filter(name => !onlyDaily || onlyDaily.has(name)));
     if (includeStress) names.add("dailystress.csv");
     if (includeOxygen) names.add("dailyspo2.csv");
     if (includeNights) names.add(TARGET);

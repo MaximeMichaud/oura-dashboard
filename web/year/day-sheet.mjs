@@ -21,10 +21,10 @@ export const DaySheet = (() => {
   };
   const error = (code) => Object.assign(new Error("Could not read the daily export."), { code });
 
-  async function open(selection, archive, includeNights, { includeStress, includeOxygen } = {}) {
+  async function open(selection, archive, includeNights, options = {}) {
     if (selection.length === 1 && await archive?.looksLikeZip(selection[0])) {
       try {
-        const files = await archive.dayFiles(selection[0], includeNights, { includeStress, includeOxygen });
+        const files = await archive.dayFiles(selection[0], includeNights, options);
         if (!files.size) throw error("EMPTY");
         return { members: files, zip: true };
       } catch (e) {
@@ -39,7 +39,7 @@ export const DaySheet = (() => {
     for (const file of selection) {
       const name = archive ? archive.csvName(file.name) : file.name.toLowerCase();
       if (!allowed.includes(name)) throw error("SELECTION");
-      if ((!includeStress && name === files.stress) || (!includeOxygen && name === files.spo2)) throw error("OPTION");
+      if ((!options.includeStress && name === files.stress) || (!options.includeOxygen && name === files.spo2)) throw error("OPTION");
       if (found.has(name)) throw Object.assign(error("AMBIGUOUS"), { duplicate: name });
       found.set(name, () => file);
     }
@@ -48,9 +48,9 @@ export const DaySheet = (() => {
 
   async function read(selection, archive, records, signal, {
     excluded = [], includeNights = false, includeBurn = false, includeTemperature = false,
-    includeStress = false, includeOxygen = false, allowPartial = false,
+    includeStress = false, includeOxygen = false, allowPartial = false, onlyDaily,
   } = {}) {
-    const { members: sources, zip } = await open(selection, archive, includeNights, { includeStress, includeOxygen });
+    const { members: sources, zip } = await open(selection, archive, includeNights, { includeStress, includeOxygen, onlyDaily });
     if (signal?.aborted) return null;
     const series = {}, unreadable = [];
     const canExclude = allowPartial && sources.size > 1;
@@ -237,7 +237,7 @@ export const DaySheet = (() => {
     return result;
   }
 
-  return { files, keys, dailyKeys, open, read, select, csv, value, totals, stressByDayType, wellness };
+  return { files, keys, columns, dailyKeys, open, read, select, csv, value, totals, stressByDayType, wellness };
 })();
 
 export const nonWearScores = (count, t) => t(

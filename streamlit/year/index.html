@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lAwPalOTWkMJuL9oXTrvn71u8vZHjO1RgNvkvehbP+k='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ud5RK4PzzhGdFeCP+4HmTG45bP2b9hFeNwbOjdLwajY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -8643,8 +8643,8 @@ return readCsv(file,entry).catch(explain);
 
 
 
-async function dayFiles(file,includeNights=false,{includeStress,includeOxygen}={}){
-const names=new Set(DAILY.values());
+async function dayFiles(file,includeNights=false,{includeStress,includeOxygen,onlyDaily}={}){
+const names=new Set([...DAILY.values()].filter(name=> !onlyDaily||onlyDaily.has(name)));
 if(includeStress)names.add("dailystress.csv");
 if(includeOxygen)names.add("dailyspo2.csv");
 if(includeNights)names.add(TARGET);
@@ -11292,10 +11292,10 @@ hrv:"hrv_ms",low:"lowest_hr_bpm",avgHr:"average_hr_bpm",bed:"bedtime_hh_mm",wake
 };
 const error=(code)=>Object.assign(new Error("Could not read the daily export."),{code});
 
-async function open(selection,archive,includeNights,{includeStress,includeOxygen}={}){
+async function open(selection,archive,includeNights,options={}){
 if(selection.length===1&&await archive?.looksLikeZip(selection[0])){
 try{
-const files=await archive.dayFiles(selection[0],includeNights,{includeStress,includeOxygen});
+const files=await archive.dayFiles(selection[0],includeNights,options);
 if(!files.size)throw error("EMPTY");
 return{members:files,zip:true};
 }catch(e){
@@ -11310,7 +11310,7 @@ if(!selection.length)throw error("SELECTION");
 for(const file of selection){
 const name=archive?archive.csvName(file.name):file.name.toLowerCase();
 if(!allowed.includes(name))throw error("SELECTION");
-if((!includeStress&&name===files.stress)||(!includeOxygen&&name===files.spo2))throw error("OPTION");
+if((!options.includeStress&&name===files.stress)||(!options.includeOxygen&&name===files.spo2))throw error("OPTION");
 if(found.has(name))throw Object.assign(error("AMBIGUOUS"),{duplicate:name});
 found.set(name,()=>file);
 }
@@ -11319,9 +11319,9 @@ return{members:found,zip:false};
 
 async function read(selection,archive,records,signal,{
 excluded=[],includeNights=false,includeBurn=false,includeTemperature=false,
-includeStress=false,includeOxygen=false,allowPartial=false,
+includeStress=false,includeOxygen=false,allowPartial=false,onlyDaily,
 }={}){
-const{members:sources,zip}=await open(selection,archive,includeNights,{includeStress,includeOxygen});
+const{members:sources,zip}=await open(selection,archive,includeNights,{includeStress,includeOxygen,onlyDaily});
 if(signal?.aborted)return null;
 const series={},unreadable=[];
 const canExclude=allowPartial&&sources.size>1;
@@ -11508,7 +11508,7 @@ if(weekdays.count||weekends.count)result.push({key,weekdays,weekends});
 return result;
 }
 
-return{files,keys,dailyKeys,open,read,select,csv,value,totals,stressByDayType,wellness};
+return{files,keys,columns,dailyKeys,open,read,select,csv,value,totals,stressByDayType,wellness};
 })();
 
 const nonWearScores=(count,t)=>t(

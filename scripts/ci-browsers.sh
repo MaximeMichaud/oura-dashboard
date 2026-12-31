@@ -34,7 +34,7 @@ mkdir -p "$output"
 docker run --rm --init --network "$network" --shm-size 1g --user "$(id -u):$(id -g)" \
   -e CI=true -e HOME=/tmp -e "TMPDIR=${BROWSER_TMPDIR:-/output}" \
   -e YEAR_VIEWER_BROWSERS -e YEAR_ARCHIVE_BROWSERS -e STREAMLIT_URL -e STREAMLIT_SEEDED_URL \
-  -v "$output:/output" -v "$PWD/scripts:/repo/scripts:ro" -v "$PWD/LICENSE:/repo/LICENSE:ro" \
+  -v "$output:/output" -v "$PWD/oura:/repo/oura:ro" -v "$PWD/scripts:/repo/scripts:ro" -v "$PWD/LICENSE:/repo/LICENSE:ro" \
   -v "$PWD/CONTRIBUTING.md:/repo/CONTRIBUTING.md:ro" -v "$PWD/README.md:/repo/README.md:ro" \
   -v "$PWD/streamlit:/repo/streamlit:ro" -v "$PWD/web:/repo/web:ro" -v "$PWD/docs:/repo/docs:ro" \
   "$image" "$@"
