@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-klbyTCzEsj86Yy6+yXnJTLqwWvlt+amUsIQqhJE+rKo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MH7C7BBr9TOlKYruVYmpSaqdLg8/TFS9fhe88FmEd9s='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1431,6 +1431,7 @@ margin-top:8px;
 font-size:0.955rem
 }
 #sleep-result{
+line-height:1.25;
 display:flex;
 align-items:baseline;
 gap:0 0.45em;
@@ -1438,7 +1439,8 @@ flex-wrap:wrap;
 margin-top:8px
 }
 #sleep-reading{
-font-size:1.5rem;
+font-size:clamp(1.125rem, 8vw, 1.5rem);
+text-wrap:balance;
 font-weight:580;
 letter-spacing:-0.035em;
 color:var(--mint)
@@ -18892,12 +18894,12 @@ put("totals-sum",total);
 const mean=duration(totals.mean,fmt);
 put("totals-mean",mean);
 
-const showReading=totals.count===1||model.manual;
-el("sleep-result").hidden= !showReading;
-put("sleep-reading",showReading?mean:"");
-put("sleep-caption",!showReading?"":totals.count===1
-?fmt.t("asleep","de sommeil")
-:fmt.t("per night on average","par nuit en moyenne"));
+const[reading,caption]=totals.count===1
+?[total,fmt.t("asleep","de sommeil")]
+:model.manual?["Total "+total,fmt.t("Average ","Moyenne ")+mean]:["",""];
+el("sleep-result").hidden= !reading;
+put("sleep-reading",reading);
+put("sleep-caption",caption);
 put("totals-label",fmt.t("Time asleep in ","Sommeil en ")+year+" · "+total);
 const rows=totals.months.map(({count,seconds,mean},i)=>{
 const row=node("tr","");

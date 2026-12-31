@@ -198,7 +198,8 @@ while you wait for the ZIP.
    With two or more nights in the selected week, check the total and average per recorded night
    below the entries. The seven days stay together across New Year.
 3. Select **View my report** to keep your edits in this tab. You can start with one night.
-   At the top, check the duration for one night or the average for the nights you entered in the selected year.
+   At the top, check the duration for one night or the total and average for the nights you entered in the selected year.
+   If you entered nights in December and January, switch years to see each total. Blank dates stay out of the average.
    With at least five entries in each week, **Two weeks** compares the medians, even if
    one week starts in December and ends in January.
 

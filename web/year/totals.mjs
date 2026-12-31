@@ -188,12 +188,12 @@ export const SleepTotals = (() => {
     const mean = duration(totals.mean, fmt);
     put("totals-mean", mean);
     // A single night gets its exact duration. A manual journal may span several years.
-    const showReading = totals.count === 1 || model.manual;
-    el("sleep-result").hidden = !showReading;
-    put("sleep-reading", showReading ? mean : "");
-    put("sleep-caption", !showReading ? "" : totals.count === 1
-      ? fmt.t("asleep", "de sommeil")
-      : fmt.t("per night on average", "par nuit en moyenne"));
+    const [reading, caption] = totals.count === 1
+      ? [total, fmt.t("asleep", "de sommeil")]
+      : model.manual ? ["Total " + total, fmt.t("Average ", "Moyenne ") + mean] : ["", ""];
+    el("sleep-result").hidden = !reading;
+    put("sleep-reading", reading);
+    put("sleep-caption", caption);
     put("totals-label", fmt.t("Time asleep in ", "Sommeil en ") + year + " · " + total);
     const rows = totals.months.map(({ count, seconds, mean }, i) => {
       const row = node("tr", "");

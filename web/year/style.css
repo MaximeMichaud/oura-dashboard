@@ -1405,6 +1405,7 @@ input[type="checkbox"] {
   font-size: 0.955rem;
 }
 #sleep-result {
+  line-height: 1.25;
   display: flex;
   align-items: baseline;
   gap: 0 0.45em;
@@ -1412,7 +1413,8 @@ input[type="checkbox"] {
   margin-top: 8px;
 }
 #sleep-reading {
-  font-size: 1.5rem;
+  font-size: clamp(1.125rem, 8vw, 1.5rem);
+  text-wrap: balance;
   font-weight: 580;
   letter-spacing: -0.035em;
   color: var(--mint);

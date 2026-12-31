@@ -108,6 +108,46 @@ test("a full leap year can total 8,784 hours without wrapping to a time of day",
 });
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " manual totals show only the displayed year's nights and average", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      offline: true, viewport: { width: 320, height: 568 }, timezoneId: "America/Toronto",
+    });
+    await page.clock.setFixedTime(new Date("2027-01-03T16:00:00Z"));
+    const viewer = new URL("../streamlit/year/index.html", import.meta.url).href;
+    await page.goto(viewer + "?lang=en#sleep-totals");
+    await page.click("#quick-start");
+    const fields = page.locator("#quick-rows input");
+    // Skip January 2. Only two of the four entries belong to the new year.
+    for (const [i, time] of ["7:12", null, "6:47", "8:00", "9:00"].entries()) {
+      if (!time) continue;
+      const [hours, minutes] = time.split(":");
+      await fields.nth(2 * i).fill(hours);
+      await fields.nth(2 * i + 1).fill(minutes);
+    }
+    await page.click("#quick-view");
+    await page.waitForSelector("#manual-unsaved");
+    const text = async id => (await page.innerText("#" + id)).replace(/\s+/g, " ");
+    assert.equal(await page.inputValue("#year"), "2027");
+    assert.equal(await text("sleep-reading"), "Total 13 h 59 min");
+    assert.equal(await text("sleep-caption"), "Average 6 h 59 min 30 s");
+    assert.equal(await page.isVisible("#other-year"), true);
+    await page.click("#other-year");
+    assert.equal(await page.inputValue("#year"), "2026");
+    assert.equal(await text("sleep-reading"), "Total 17 h");
+    assert.equal(await text("sleep-caption"), "Average 8 h 30 min");
+    await page.click("#language");
+    assert.equal(await text("sleep-caption"), "Moyenne 8 h 30 min");
+    await page.selectOption("#year", "2027");
+    assert.equal(await text("sleep-caption"), "Moyenne 6 h 59 min 30 s");
+    assert.equal(await text("sleep-reading"), "Total 13 h 59 min");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.click("#totals-jump");
+    await page.waitForSelector("#totals[open]");
+    assert.equal(await text("totals-sum"), "13 h 59 min");
+  });
+
   test(engine + " monthly totals are reachable from the first screen in both languages", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
