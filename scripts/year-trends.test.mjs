@@ -771,6 +771,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.ok(await page.isHidden("#trend-years"));
     await page.selectOption("#trend-unit", "year");
     const list = page.locator("#trend-annual li");
+    assert.match(await list.first().innerText(), /Median · /);
     assert.equal(await list.count(), 4);
     assert.match(await list.nth(0).innerText(), /1\/365 dates selected/);
     assert.equal(await page.locator("#trend-axis span").first().innerText(), "2023");
@@ -847,6 +848,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.inputValue("#trend-second"), "peakHrv");
     assert.equal(await page.isChecked("#trend-paired"), true);
     assert.deepEqual(await labels(), ["57 ms", "81 ms"]);
+    const headings = () => page.locator("#trend-charts h3").allTextContents();
+    const spoken = () => page.getAttribute("#trend-position", "aria-valuetext");
+    assert.deepEqual(await headings(), ["Average HRV", "Highest HRV (5 min)"]);
+    assert.doesNotMatch(await spoken(), /Median/);
     // The keyboard focus outline must leave the date below the slider readable.
     await page.locator("#trend-position").focus();
     assert.ok(await page.evaluate(() => {
@@ -879,6 +884,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.selectOption("#trend-unit", "month");
     assert.ok(await page.isHidden("#trend-open-peak"));
     assert.deepEqual(await labels(), ["49.8 ms · 2/5", "85.3 ms · 2/5"]);
+    assert.deepEqual(await headings(), ["Median · Average HRV", "Median · Highest HRV (5 min)"]);
+    assert.match(await spoken(), /Median · Highest HRV \(5 min\) 85\.3 ms/);
     assert.match(await page.textContent("#trend-samples"), /6\/8/);
     const monthly = (await download("#trend-csv")).toString().trim().split(/\r?\n/);
     assert.equal(monthly[2], "2027-01-01,2027-01-05,49.75,2,85.25,2,all,5,1,6,8,2,1");
@@ -887,6 +894,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.textContent("#trend-samples"), /10\/12/);
     await page.click("#language");
     assert.match(await page.textContent("#trend-note"), /maximum.*5 min/);
+    assert.deepEqual(await headings(), ["Médiane · VFC moyenne", "Médiane · VFC maximale (5 min)"]);
+    assert.match(await spoken(), /Médiane · VFC maximale \(5 min\)/);
     assert.equal(await page.inputValue("#trend-second"), "peakHrv");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.click("#export");

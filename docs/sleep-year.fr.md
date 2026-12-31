@@ -1411,7 +1411,7 @@ pas les décalages. Utilisez **Temps au lit** pour retrouver la durée.
 
 ### VFC maximale par nuit
 
-[Ouvrez Tendances](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) avec votre ZIP Oura
+[Ouvrez Tendances](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-trends) avec votre ZIP Oura
 d’origine ou `sleepmodel.csv`. Choisissez **VFC moyenne et maximale** pour suivre
 les deux sur la même échelle quand elles ont des nuits en commun. Si le fichier
 ne contient que les relevés, choisissez **VFC maximale (5 min)**.
@@ -1829,6 +1829,9 @@ Gardez ces fichiers privés. Le CSV de la période ajoute deux colonnes.
   rapprocher deux appareils. Un relevé du 31 décembre à 23 h 30 au décalage UTC−05:00
   donne `2027-01-01T04:30:00Z`, même si Oura date déjà la nuit du 1er janvier.
   Vérifiez `assumed_start` avant de rapprocher les relevés.
+  Gardez `day` avec `time_utc`. Deux nuits qui se chevauchent peuvent avoir des dates
+  Oura différentes et des relevés au même instant. Vérifiez les doublons avant de
+  joindre les fichiers sur l’heure seule.
 * `utc_offset_minutes` donne le décalage du fichier si les deux extrémités concordent
   et si l’heure locale est disponible. Un changement de décalage laisse cette colonne
   et `local_time` vides. Le lecteur ne déduit ni votre lieu ni un changement d’heure
@@ -2039,7 +2042,8 @@ Les bilans ne contiennent pas ces séries détaillées.
   ajoute [trois fichiers quotidiens](#ajouter-les-scores-et-les-pas).
 * Sous **Recommander l’outil**, le lien reprend le raccourci public par lequel vous êtes arrivé.
   Vous pouvez aussi choisir une autre destination, par exemple **Deux périodes**,
-  puis **Copier le lien public** pour transmettre [le comparateur vide](https://maximemichaud.github.io/oura-dashboard/#compare-dates).
+  puis **Copier le lien public** pour transmettre [le comparateur vide](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-dates).
+  Le lien copié laisse le navigateur du destinataire choisir la langue.
   Pour ouvrir le même outil sur un téléphone, choisissez **Outils** → **Recommander l’outil vide** →
   **Afficher le code QR**. Le code contient uniquement l’adresse publique indiquée en dessous.
   Le téléphone doit être connecté à Internet pour l’ouvrir. Le lecteur utilise la langue du téléphone.

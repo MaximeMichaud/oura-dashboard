@@ -13,6 +13,7 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
 
   const label = key => key === "hrv" && keys.includes("peakHrv")
     ? t("Average HRV", "VFC moyenne") : fmt.metricLabels[key];
+  const heading = key => (unit.value === "day" ? "" : t("Median · ", "Médiane · ")) + label(key);
 
   function reading(key, n) {
     if (OuraYear.isDuration(key)) {
@@ -62,7 +63,7 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
           if (n) slot.className = "recorded";
           bar.append(slot);
         });
-        cell.append(node("span", label(key)), node("strong", periodValue(key, point)),
+        cell.append(node("span", heading(key)), node("strong", periodValue(key, point)),
           node("span", point.count + "/" + point.yearDays));
         if (point.count) cell.append(node("span", covered(point)));
         cell.append(bar);
@@ -91,7 +92,7 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
     const marks = lines.map(({ key, points, values }, index) => {
       const header = node("div", ""), result = node("strong", ""), dot = node("b", "");
       header.className = "trend-reading";
-      header.append(node("h3", label(key)), result);
+      header.append(node("h3", heading(key)), result);
       if (index) header.classList.add("overlay");
       box.append(dot);
       row.append(header);
@@ -179,7 +180,7 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
         const total = p.yearDays ?? p.dates;
         result.textContent = periodValue(key, p) + (unit.value === "day" ? "" : " · " + p.count + "/" + total);
         if (p.firstReading) result.append(node("small", " · " + covered(p)));
-        return label(key) + " " + result.textContent;
+        return heading(key) + " " + result.textContent;
       });
     }
     return { mark, draw };

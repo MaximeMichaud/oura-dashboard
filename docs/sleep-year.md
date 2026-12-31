@@ -1697,6 +1697,8 @@ Keep these files private. The range CSV adds two columns.
 * `time_utc` is the start of the slot in UTC. Use it to line up devices. A reading
   at 23:30 on 31 December at UTC−05:00 gives `2027-01-01T04:30:00Z`, even if the
   date in Oura is already 1 January. Check `assumed_start` before matching samples.
+  Keep `day` alongside `time_utc`. Overlapping nights on different Oura dates can
+  include the same instant. Check for duplicates before joining on time alone.
 * `utc_offset_minutes` is the offset in the file when both ends agree and the
   clock is available. A change during the night leaves this and `local_time` blank.
   There is no inference of your location or any unrecorded clock change.
