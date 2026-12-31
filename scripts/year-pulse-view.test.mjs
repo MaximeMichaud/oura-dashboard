@@ -361,7 +361,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.selectOption("#trend-primary", "avgHr");
       await page.selectOption("#trend-second", "hrv");
       await page.selectOption("#trend-unit", "month");
+      const mean = page.locator("#trend-mean");
+      const label = lang === "fr" ? "VFC moyenne des nuits retenues" : "Average HRV for selected nights";
+      assert.equal(await mean.innerText(), label + " · 64 ms · 2/3 dates");
       await page.check("#trend-paired");
+      assert.equal(await mean.innerText(), label + " · 42 ms · 1/3 dates");
       assert.deepEqual(await page.locator(".trend-reading strong").allTextContents(), ["58 bpm · 1/3", "42 ms · 1/3"]);
     }
     assert.deepEqual(errors, []);

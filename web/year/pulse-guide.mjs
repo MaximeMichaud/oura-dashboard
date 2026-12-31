@@ -96,8 +96,12 @@ ${sharing}
   </details>
   <details id="monthly"><summary>${t("How can I compare my average heart rate and HRV by month?", "Comment comparer mon pouls moyen et ma VFC par mois ?")}</summary>
    <p>${t(
-    'Open <a href="' + viewer + '#sleep-trends">Sleep trends</a> with your Oura ZIP or <code>sleepmodel.csv</code>. Choose <b>Average heart rate (file)</b> and <b>HRV</b>, then <b>By month</b>. Each point is the median of that month’s nightly values.',
-    'Ouvrez les <a href="' + viewer + '#sleep-trends">tendances du sommeil</a> avec votre ZIP Oura ou <code>sleepmodel.csv</code>. Choisissez <b>Pouls moyen (fichier)</b> et <b>VFC</b>, puis <b>Par mois</b>. Chaque point indique la médiane des valeurs nocturnes du mois.',
+    'Open <a href="' + viewer + '#sleep-trends">Sleep trends</a> with your Oura ZIP or <code>sleepmodel.csv</code>. Choose <b>Average heart rate (file)</b> and <b>HRV</b> (or <b>Average HRV</b>), then <b>By month</b>. Each point is the median of that month’s nightly values.',
+    'Ouvrez les <a href="' + viewer + '#sleep-trends">tendances du sommeil</a> avec votre ZIP Oura ou <code>sleepmodel.csv</code>. Choisissez <b>Pouls moyen (fichier)</b> et <b>VFC</b> (ou <b>VFC moyenne</b>), puis <b>Par mois</b>. Chaque point indique la médiane des valeurs nocturnes du mois.',
+   )}</p>
+   <p>${t(
+    'For one average over the whole period, set <b>From</b> and <b>To</b>. Read <b>Average HRV for selected nights</b> above the chart. Each night with a reading counts once, even when you group by month.',
+    'Pour obtenir une moyenne sur toute la période, réglez <b>Du</b> et <b>Au</b>. Lisez <b>VFC moyenne des nuits retenues</b> au-dessus du graphique. Chaque nuit mesurée compte une fois, même si vous regroupez les nuits par mois.',
    )}</p>
    <p>${t(
     'Check <b>Use the same nights for both charts</b> to keep only nights with both readings. The nightly average comes from <code>average_heart_rate</code>. It can differ from the app, which averages five-minute blocks.',
