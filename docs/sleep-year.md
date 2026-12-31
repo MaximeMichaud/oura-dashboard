@@ -549,7 +549,10 @@ To start without a report, follow these steps.
 
 The rings show the fraction of selected dates with readings. Each total has its own
 count. Steps and active calories keep their activity date. Sleep includes only the
-longest main sleep on each date. A short gap in one file can affect just one total.
+longest main sleep on each date. If a series ends before the last selected date,
+the table shows its last reading in the selected range. For triple crowns, this is
+the last day with all three scores, even if none earned a crown. These individual
+dates stay off the card.
 
 **The PNG includes the date range and totals.** Review it before sharing. The optional
 QR code and **Copy link** both lead to the empty tool. No file or measurement is in

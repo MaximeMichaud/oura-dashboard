@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* [Daily totals](docs/sleep-year.md#make-one-card-with-my-sleep-steps-and-triple-crowns) show the last reading for each series that stops early. Only the selected date range appears on the card.
 * When you [compare two weeks](docs/sleep-year.md#compare-two-periods) after entering nights by hand, the comparison, card and CSV now keep the blank mornings at the end of your latest week.
 * [Check your last seven days](docs/sleep-year.md#how-close-did-i-get-to-my-sleep-goal) under the 14-day goal. See nights on target, total sleep and your average per recorded night across New Year.
 * [Make your own card](docs/sleep-year.md#work-offline) from the address on a shared image. Step totals, crowns, naps and sleep charts now point straight to their empty tools.

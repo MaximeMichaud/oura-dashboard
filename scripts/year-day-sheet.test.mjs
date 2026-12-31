@@ -317,20 +317,21 @@ test("totals use only selected days and columns, with a separate count for each 
   const plan = (...keys) => DaySheet.select(data, "2026-01-01", "2026-01-05", keys.length ? keys : data.keys);
   const items = DaySheet.totals(plan(), CrownCounts);
   assert.deepEqual(items, [
-    { key: "sleep", count: 2, total: 56061 },
-    { key: "steps", count: 3, total: 12602 },
-    { key: "burn", count: 4, total: 986 },
-    { key: "triple", count: 3, total: 1 },
+    { key: "sleep", count: 2, total: 56061, last: "2026-01-03" },
+    { key: "steps", count: 3, total: 12602, last: "2026-01-05" },
+    { key: "burn", count: 4, total: 986, last: "2026-01-05" },
+    { key: "triple", count: 3, total: 1, last: "2026-01-03" },
   ]);
   assert.deepEqual(DaySheet.totals(plan("steps", "readiness", "sleepScore"), CrownCounts), [items[1]]);
   assert.deepEqual(DaySheet.totals(DaySheet.select(data, "2026-01-03", "2026-01-03"), CrownCounts), [
-    { key: "sleep", count: 1, total: 29014 },
-    { key: "steps", count: 1, total: 0 },
-    { key: "burn", count: 1, total: 0 },
-    { key: "triple", count: 1, total: 0 },
+    { key: "sleep", count: 1, total: 29014, last: "2026-01-03" },
+    { key: "steps", count: 1, total: 0, last: "2026-01-03" },
+    { key: "burn", count: 1, total: 0, last: "2026-01-03" },
+    { key: "triple", count: 1, total: 0, last: "2026-01-03" },
   ]);
   assert.deepEqual(DaySheet.totals(DaySheet.select(data, "2026-01-04", "2026-01-05"), CrownCounts),
-    [{ key: "steps", count: 1, total: 7000 }, { key: "burn", count: 2, total: 683 }]);
+    [{ key: "steps", count: 1, total: 7000, last: "2026-01-05" },
+      { key: "burn", count: 2, total: 683, last: "2026-01-05" }]);
   const large = { rows: [{ steps: Number.MAX_SAFE_INTEGER }, { steps: 1 }], keys: ["steps"] };
   assert.deepEqual(DaySheet.totals(large, CrownCounts), []);
   assert.deepEqual(DaySheet.totals(null, CrownCounts), []);
@@ -397,6 +398,68 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.waitForSelector("#days-data");
     assert.equal(await page.inputValue("#days-first"), "2026-01-01");
     assert.equal(await page.isVisible("#days-sleep-sum"), false);
+    assert.deepEqual(errors, []);
+  });
+
+  test(engine + " shows where each series stops without putting individual dates on the card", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 650 } });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("request", r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+    const info = page.locator("#days-more-totals");
+    const open = async (files, lang) => {
+      const url = viewer + "?lang=" + lang + "#daily-csv";
+      if (page.url() === url) await page.click("#days-clear");
+      else await page.goto(url);
+      await page.check("#days-sleep");
+      await page.check("#days-burn");
+      await page.setInputFiles("#days-picker", ouraZip(files));
+      await page.selectOption("#days-month", "2026");
+      assert.ok(await info.isVisible());
+    };
+    const card = async () => {
+      await page.click("#days-poster");
+      assert.doesNotMatch(await page.innerText("#poster-warning"), /Jan 3|last reading/i);
+      const image = await page.locator("#print").evaluate(canvas => canvas.toDataURL());
+      await page.keyboard.press("Escape");
+      return image;
+    };
+    await open(cardFiles, "en");
+    assert.match(await info.innerText(), /Main sleep · Last reading Jan 3, 2026/);
+    assert.match(await info.innerText(), /All 3 scores · Last reading Jan 3, 2026/);
+    assert.doesNotMatch(await info.innerText(), /(?:Steps|Active calories) · Last reading/);
+    const early = await card();
+    await page.fill("#days-last", "2026-01-04");
+    assert.match(await info.innerText(), /Steps · Last reading Jan 3, 2026/); // A measured zero, then a conflict.
+    await page.uncheck('#days-totals [value="readiness"]');
+    assert.doesNotMatch(await info.innerText(), /All 3 scores/);
+    await page.fill("#days-last", "2026-01-03");
+    assert.doesNotMatch(await info.innerText(), /Last reading/);
+    await page.fill("#days-last", "");
+    assert.equal(await info.textContent(), "");
+
+    // Move one measured night and one non-crown day to the end, preserving all totals and counts.
+    await open({
+      ...cardFiles,
+      "sleepmodel.csv": cardFiles["sleepmodel.csv"].replace("01-03;long", "01-05;long"),
+      "dailyreadiness.csv": cardFiles["dailyreadiness.csv"].replace("01-03;91", "01-03;0").replace("01-05;0", "01-05;73"),
+    }, "en");
+    assert.doesNotMatch(await info.innerText(), /Last reading/);
+    assert.ok(await card() === early, "The PNG must not distinguish the two histories");
+
+    await open({ ...cardFiles,
+      "dailyactivity.csv": cardFiles["dailyactivity.csv"].replace("7000;353", "7000;"),
+    }, "fr");
+    assert.match(await info.innerText(), /Sommeil principal · Dernier relevé 3 janv. 2026/);
+    assert.match(await info.innerText(), /3 scores réunis · Dernier relevé 3 janv. 2026/);
+    assert.match(await info.innerText(), /Calories actives · Dernier relevé 4 janv. 2026/);
+    assert.ok(await page.locator("#days-dialog").evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.getElementById("days-more-totals").textContent);
+    assert.ok(await page.locator("#days-dialog").isHidden());
     assert.deepEqual(errors, []);
   });
 

@@ -187,7 +187,7 @@ export const DaySheet = (() => {
     for (const key of ["sleep", "steps", "burn", "triple"]) {
       const triple = key === "triple";
       if (!(triple ? crowns.keys : [key]).every(k => plan.keys.includes(k))) continue;
-      let count = 0, total = 0;
+      let count = 0, total = 0, last;
       for (const row of plan.rows) {
         if (triple) {
           if (!crowns.keys.every(k => row[k] != null)) continue;
@@ -196,9 +196,10 @@ export const DaySheet = (() => {
           if (row[key] == null) continue;
           total += row[key];
         }
+        last = row.day;
         count++;
       }
-      if (count && Number.isSafeInteger(total)) items.push({ key, count, total });
+      if (count && Number.isSafeInteger(total)) items.push({ key, count, total, last });
     }
     return items;
   }
@@ -492,8 +493,14 @@ export const daySheetPicker = ({ el, node, t, address, download, format, openSte
     // The sleep and step summaries above also give per-night and daily means.
     const extras = rows.filter(r => r.key === "triple" || r.key === "burn");
     const describe = r => [r.label, r.value, r.coverage].join(" · ");
-    info.textContent = extras.map(describe).join("\n");
-    info.hidden = !extras.length;
+    const details = extras.map(describe);
+    for (const item of items) {
+      if (item.last === last.value) continue;
+      const label = item.key === "triple" ? t("All 3 scores", "3 scores réunis") : names[item.key];
+      details.push(label + t(" · Last reading ", " · Dernier relevé ") + fmt.date(item.last, true));
+    }
+    info.textContent = details.join("\n");
+    info.hidden = !details.length;
     if (rows.length < 2) return;
     button.hidden = false;
     const dates = fmt.span(first.value, last.value, true);

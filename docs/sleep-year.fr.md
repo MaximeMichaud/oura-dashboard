@@ -592,7 +592,10 @@ Pour commencer sans bilan, suivez les étapes ci-dessous.
 
 Les anneaux indiquent la part des dates choisies avec des mesures. Chaque total a son
 propre décompte. Les pas et les calories actives gardent la date de l’activité. Seul le
-plus long sommeil principal de chaque date compte. Une lacune peut toucher un seul total.
+plus long sommeil principal de chaque date compte. Si une série s’arrête
+avant la fin de la période, le tableau indique la date du dernier relevé dans la période
+choisie. Pour les triples couronnes, il s’agit du dernier jour avec les trois scores,
+même si aucun n’a atteint 85. Ces dates individuelles restent hors de la carte.
 
 **Le PNG contient la période et les totaux.** Relisez-le avant de le partager. Le code
 QR facultatif et **Copier le lien** mènent tous deux à l’outil vide. Le lien ne contient
