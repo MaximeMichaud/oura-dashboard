@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="max-image-preview:large">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ya35tIH2UWBFnV9CgXCtWx9u8rWtxByJPB0DIgKoXtE='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CuUsSDjX2eqRNML0KoTZH/SK2EiMbQFeSHilDpGT/+Y='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Fichiers du ZIP Oura Ring et colonnes des CSV | Oura Dashboard</title>
 <meta name="description" content="Retrouvez le fichier, la colonne et l’unité du sommeil, de la VFC, du pouls, des séances, des pas, des scores ou des tags dans votre ZIP Oura. Vérifiez la date à utiliser.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/fichiers-export-oura/">
@@ -296,7 +296,7 @@ SOFTWARE.
    <p id="field-count" role="status"></p>
    <ul id="field-matches"></ul>
   </div>
-  <nav id="file-index" aria-label="Fichiers par sujet"><a href="#sleepmodel">Sommeil et siestes</a><a href="#dailysleep">Score de sommeil</a><a href="#dailyreadiness">Score de préparation</a><a href="#dailyactivity">Activité, pas et calories</a><a href="#workout">Entraînements par activité</a><a href="#heartrate">Pouls horodaté</a><a href="#tag">Dates des tags</a><a href="#customtagtype">Noms des tags personnalisés</a><a href="#enhancedtag">Dates de début des tags</a></nav>
+  <nav id="file-index" aria-label="Fichiers par sujet"><a href="#sleepmodel">Sommeil et siestes</a><a href="#dailysleep">Score de sommeil</a><a href="#dailyreadiness">Score de préparation</a><a href="#dailyactivity">Activité, pas et calories</a><a href="#dailystress">Stress et récupération en journée</a><a href="#dailyspo2">Oxygène pendant la nuit</a><a href="#workout">Entraînements par activité</a><a href="#heartrate">Pouls horodaté</a><a href="#tag">Dates des tags</a><a href="#customtagtype">Noms des tags personnalisés</a><a href="#enhancedtag">Dates de début des tags</a></nav>
   <p class="note">Cette liste décrit les colonnes utilisées par le lecteur hors ligne. Votre export peut contenir d’autres fichiers ou omettre certaines colonnes.</p>
  </div>
 </section>
@@ -402,6 +402,10 @@ SOFTWARE.
     <dt><code>score</code><b>Score quotidien</b></dt>
     <dd>De 1 à 100. Le lecteur traite un zéro comme une absence de mesure. Un score de 85 ou plus compte pour une couronne.<span class="field-action"><code>dailyreadiness.csv</code><a href="../../index.html?lang=fr#daily-csv">Voir les scores par jour <span aria-hidden="true">→</span></a></span></dd>
    </div>
+   <div id="dailyreadiness-temperature_deviation" data-words="celsius" tabindex="-1">
+    <dt><code>temperature_deviation</code><b>Écart de température</b></dt>
+    <dd>Écart en °C par rapport à votre référence Oura. Cochez <b>Ajouter l’écart de température</b> avant d’ouvrir le fichier.<span class="field-action"><code>dailyreadiness.csv</code><a href="../../index.html?lang=fr#daily-csv">Choisir les colonnes par jour <span aria-hidden="true">→</span></a></span></dd>
+   </div>
   </dl>
  </section>
  <section class="export-file" aria-labelledby="dailyactivity" data-alias="">
@@ -431,6 +435,46 @@ SOFTWARE.
    <div id="dailyactivity-non_wear_time" data-words="non port wear time" tabindex="-1">
     <dt><code>non_wear_time</code><b>Temps sans la bague</b></dt>
     <dd>Secondes. À partir de 86 400, le lecteur écarte les pas et calories actives. Pour conserver un zéro, il exige une durée de non-port valide et inférieure à ce seuil.<span class="field-action"><code>dailyactivity.csv</code><a href="../../index.html?lang=fr#daily-csv">Voir les scores par jour <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+  </dl>
+ </section>
+ <section class="export-file" aria-labelledby="dailystress" data-alias="">
+  <div>
+   <h2 id="dailystress" tabindex="-1"><code>dailystress.csv</code></h2>
+   <h3>Stress et récupération en journée</h3>
+   <p>Cochez <b>Stress et récupération (s)</b> avant d’ouvrir le fichier. Gardez les zéros dans vos calculs et laissez les mesures absentes vides.</p>
+   <div class="file-actions"><a href="../../index.html?lang=fr#daily-csv">Choisir les colonnes par jour <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="dailystress-day" data-words="" tabindex="-1">
+    <dt><code>day</code><b>Date Oura</b></dt>
+    <dd>Gardez la date du fichier, même si un changement de fuseau donnerait une autre date.<span class="field-action"><code>dailystress.csv</code><a href="../../index.html?lang=fr#daily-csv">Choisir les colonnes par jour <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+   <div id="dailystress-stress_high" data-words="stress_high_seconds duration durée" tabindex="-1">
+    <dt><code>stress_high</code><b>Stress élevé</b></dt>
+    <dd>Secondes dans la zone de stress élevé. Divisez par 60 pour obtenir des minutes.<span class="field-action"><code>dailystress.csv</code><a href="../../index.html?lang=fr#daily-csv">Choisir les colonnes par jour <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+   <div id="dailystress-recovery_high" data-words="recovery_high_seconds duration durée" tabindex="-1">
+    <dt><code>recovery_high</code><b>Récupération élevée</b></dt>
+    <dd>Secondes dans la zone de récupération élevée à la même date Oura.<span class="field-action"><code>dailystress.csv</code><a href="../../index.html?lang=fr#daily-csv">Choisir les colonnes par jour <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+  </dl>
+ </section>
+ <section class="export-file" aria-labelledby="dailyspo2" data-alias="SpO₂">
+  <div>
+   <h2 id="dailyspo2" tabindex="-1"><code>dailyspo2.csv</code></h2>
+   <h3>Oxygène pendant la nuit</h3>
+   <p>Cochez <b>SpO₂ moyenne de la nuit</b> avant d’ouvrir le fichier. La moyenne ne permet pas de dater une variation.</p>
+   <div class="file-actions"><a href="../../index.html?lang=fr#daily-csv">Choisir les colonnes par jour <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="dailyspo2-day" data-words="" tabindex="-1">
+    <dt><code>day</code><b>Date Oura</b></dt>
+    <dd>Gardez la date du fichier, même si un changement de fuseau donnerait une autre date.<span class="field-action"><code>dailyspo2.csv</code><a href="../../index.html?lang=fr#daily-csv">Choisir les colonnes par jour <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+   <div id="dailyspo2-spo2_percentage" data-words="spo2 oxygen oxygène spo2_average_percent" tabindex="-1">
+    <dt><code>spo2_percentage</code><b>SpO₂ moyenne</b></dt>
+    <dd>Le lecteur reprend le pourcentage dans <code>average</code> ou la valeur numérique seule. Si le fichier indique 97,5, la cellule contient 97,5.<span class="field-action"><code>dailyspo2.csv</code><a href="../../index.html?lang=fr#daily-csv">Choisir les colonnes par jour <span aria-hidden="true">→</span></a></span></dd>
    </div>
   </dl>
  </section>
@@ -574,7 +618,7 @@ SOFTWARE.
   const choices = byId("field-matches");
   const count = byId("field-count");
   const fr = document.documentElement.lang === "fr";
-  const fold = value => value.toLowerCase().normalize("NFD")
+  const fold = value => value.toLowerCase().replaceAll("₂", "2").normalize("NFD")
     .replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim();
 
   // Index only the public vocabulary printed in this guide. Every link leads to
@@ -607,7 +651,12 @@ SOFTWARE.
       if (file.keys.includes(query)) return [file];
       const rows = file.fields.filter(row => terms.some(term => includes(row.words, term)) &&
         terms.every(term => includes(row.words, term) || includes(file.words, term)));
-      if (rows.length) hits.push(...rows);
+      // A named column takes precedence over a word shared with the file
+      // title, as in stress_high and recovery_high.
+      const exact = rows.find(row => row.keys.some(key =>
+        query === key || file.keys.some(name => query === name + " " + key)));
+      if (exact) hits.push(exact);
+      else if (rows.length) hits.push(...rows);
       else if (terms.every(term => includes(file.words, term))) hits.push(file);
     }
     return hits.sort((a, b) => Number(b.keys.includes(query)) - Number(a.keys.includes(query)));
@@ -620,7 +669,7 @@ SOFTWARE.
       return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
     }
     const text = value.trim().replace(/^App Data[\\/]/i, "")
-      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|workout)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
+      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|dailystress|dailyspo2|workout)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
         (full, name, start, end) => start <= end && validDay(start) && validDay(end) ? name + ".csv" : full)
       .replace(/\bheartrate_(?:0|[1-9]\d{0,2})\.csv\b/gi, "heartrate.csv");
     const key = fold(text)
