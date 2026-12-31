@@ -2005,6 +2005,24 @@ Save the private HTML to keep all your nights and the charts.
 
 ### What percentage of a month was deep or REM sleep?
 
+Open [Trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends), set **From**
+and **To** to the month you want and choose **Deep sleep** or **REM sleep**.
+Above the charts you’ll see the average duration per measured night, the percentage of
+time asleep and the number of nights with that stage out of the selected dates.
+
+For example, 1 hour of deep sleep in a 5-hour night and 2 in a 7-hour night give
+an average of 1 h 30 per night. Deep sleep accounts for 3 of the 12 hours asleep, or 25%.
+A night with no deep sleep reading contributes to neither sum. A recorded zero counts.
+
+Choose both stages and check **Use the same nights for both charts** to compare
+them on matching dates. Changing the grouping leaves the figures above the charts
+alone. Each weekly, monthly or yearly point still shows a median duration. You can
+also choose light sleep or Apple Health’s core sleep if your file includes it.
+If the recorded stages exceed time asleep or a complete set falls short, the
+reader flags the discrepancy and keeps the durations in the file.
+
+**Check the percentage in a spreadsheet**
+
 In [the spreadsheet tool](https://maximemichaud.github.io/oura-dashboard/#spreadsheet), select your month and **XLSX**.
 Keep only **Time asleep**, **Deep sleep** and **REM sleep**, in addition to the date.
 Check that sleep is in B, deep sleep in C and REM sleep in D.

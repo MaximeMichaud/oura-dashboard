@@ -750,7 +750,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       const share = page.locator("#stage-share");
       assert.equal(await share.locator("code").innerText(),
         lang === "en" ? '=SUM(C2:C8)/SUMIF(C2:C8,"<>",B2:B8)' : '=SOMME(C2:C8)/SOMME.SI(C2:C8;"<>";B2:B8)');
-      assert.equal(await share.locator("a").evaluate(a => a.hash), "#spreadsheet");
+      assert.deepEqual(await share.locator("a").evaluateAll(links => links.map(a => a.hash)), ["#sleep-trends", "#spreadsheet"]);
+      await page.locator("#movement summary").press("Enter");
+      assert.match(await page.innerText("#movement"), lang === "en" ? /times are estimates/ : /heures de mouvement sont estimées/);
+      assert.equal(await page.locator("#movement a").evaluate(a => a.hash), "#overnight");
       await page.locator("#one-time summary").press("Enter");
       const label = await page.locator("#one-time b").first().textContent();
       const time = await page.locator("#one-time b").last().textContent();

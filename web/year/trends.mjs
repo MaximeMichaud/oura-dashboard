@@ -298,6 +298,7 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
     charts.replaceChildren();
     get("mean").hidden = true;
     get("mean").textContent = "";
+    get("stages").replaceChildren();
     get("samples").textContent = "";
     get("samples").hidden = true;
     peakLink();
@@ -346,7 +347,8 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
     const trend = key => OuraYear.trend(source, key, first.value, last.value, unit.value, days.value);
     const times = selected.some(OuraYear.isClock) ? { bed: trend("bed"), wake: trend("wake") } : {};
     const hrv = selected.includes("hrv");
-    const nights = hrv || (times.bed && unit.value !== "day")
+    const stages = selected.filter(key => ["deep", "light", "core", "rem"].includes(key));
+    const nights = hrv || stages.length || (times.bed && unit.value !== "day")
       ? [...source.days.values()].filter(row => row.day >= first.value && row.day <= last.value &&
         OuraYear.trendDay(Date.parse(row.day), days.value))
       : [];
@@ -362,16 +364,37 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
       get("problem").hidden = false;
       return;
     }
+    const dates = points.reduce((sum, point) => sum + point.dates, 0);
+    const coverage = count => " · " + count + "/" + dates + (dates === 1 ? " date" : " dates");
     if (hrv) {
       const { count, average } = OuraYear.meanHrv(nights);
-      const dates = points.reduce((sum, point) => sum + point.dates, 0);
       const value = count ? String(average).replace(".", t(".", ",")) + " ms" : t("No reading", "Aucune mesure");
       get("mean").replaceChildren(
         t("Average HRV for selected nights", "VFC moyenne des nuits retenues") + " · ",
-        node("strong", value), " · " + count + "/" + dates + (dates === 1 ? " date" : " dates"),
+        node("strong", value), coverage(count),
       );
       get("mean").hidden = false;
     }
+    for (const key of stages) {
+      const { count, average, percent } = OuraYear.stageSummary(nights, key);
+      const row = node("p", label(key) + " · ");
+      if (count) {
+        const share = String(percent).replace(".", t(".", ","));
+        row.append(node("strong", SleepTotals.clock(average)), t(" per night on average", " par nuit en moyenne"),
+          " · ", node("strong", share + t("%", " %")), t(" of time asleep", " du sommeil"));
+      } else row.append(t("No reading", "Aucune mesure"));
+      row.append(coverage(count));
+      get("stages").append(row);
+    }
+    if (stages.length === 2 && !paired.checked && common.single) get("stages").append(node("div", t(
+      "The two stages cover different nights. Select the same nights to compare them.",
+      "Les deux phases portent sur des nuits différentes. Sélectionnez les mêmes nuits pour les comparer.",
+    )));
+    if (stages.length && nights.some(night => stages.some(key => night[key] != null) && OuraYear.stageMismatch(night)))
+      get("stages").append(node("div", t(
+        "Some stage totals disagree with time asleep. These figures use the recorded durations.",
+        "Certains totaux de phases diffèrent du temps de sommeil. Les calculs utilisent les durées enregistrées.",
+      )));
     plots = selected.map((key, i) => ({
       key, points: series[i], values: axes[key]?.values ?? series[i].map(p => p.median),
       separate: axes[key]?.separate ?? false,

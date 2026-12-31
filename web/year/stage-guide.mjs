@@ -92,8 +92,12 @@ ${sharing}
   <details id="stage-share">
    <summary>${t("What percentage of my sleep was deep or REM this month?", "Ce mois-ci, quelle part de mon sommeil était profonde ou paradoxale ?")}</summary>
    <p>${t(
-    'Choose the month in the <a href="' + viewer + '#spreadsheet">spreadsheet tool</a>. Keep <b>Time asleep</b>, <b>Deep sleep</b> and <b>REM sleep</b>. In the XLSX, add up deep sleep, then divide by total time asleep on just the nights with a deep sleep reading. Keep measured zeros. Do the same for REM sleep using its own nights.',
-    'Choisissez le mois dans le <a href="' + viewer + '#spreadsheet">tableur</a>. Gardez <b>Sommeil</b>, <b>Sommeil profond</b> et <b>Sommeil paradoxal</b>. Dans le XLSX, additionnez le sommeil profond, puis divisez par le sommeil total des seules nuits où le sommeil profond est mesuré. Gardez les zéros mesurés. Refaites le calcul sur les nuits où le sommeil paradoxal est mesuré.',
+    'Open <a href="' + viewer + '#sleep-trends">Trends</a> with your Oura ZIP. Set <b>From</b> and <b>To</b> to the start and end of the month. Choose <b>Deep sleep</b> or <b>REM sleep</b>. Above the chart you’ll see the average duration per night, the percentage of time asleep and the number of nights with a reading.',
+    'Ouvrez <a href="' + viewer + '#sleep-trends">Tendances</a> avec votre ZIP Oura. Entrez le premier et le dernier jour du mois dans <b>Du</b> et <b>Au</b>. Choisissez <b>Sommeil profond</b> ou <b>Sommeil paradoxal</b>. Au-dessus de la courbe, vous verrez la durée moyenne par nuit, la part du sommeil en pourcentage et le nombre de nuits mesurées.',
+   )}</p>
+   <p>${t(
+    'To check the result, choose the month in the <a href="' + viewer + '#spreadsheet">spreadsheet tool</a>. Keep <b>Time asleep</b>, <b>Deep sleep</b> and <b>REM sleep</b>. In the XLSX, add up deep sleep, then divide by total time asleep on just the nights with a deep sleep reading. Keep measured zeros. Do the same for REM sleep using its own nights.',
+    'Pour vérifier le résultat, choisissez le mois dans le <a href="' + viewer + '#spreadsheet">tableur</a>. Gardez <b>Sommeil</b>, <b>Sommeil profond</b> et <b>Sommeil paradoxal</b>. Dans le XLSX, additionnez le sommeil profond, puis divisez par le sommeil total des seules nuits où le sommeil profond est mesuré. Gardez les zéros mesurés. Refaites le calcul sur les nuits où le sommeil paradoxal est mesuré.',
    )}</p>
    <p>${t(
     'For rows 2 through 8 with time asleep in B and deep sleep in C, format this result as a percentage.',
@@ -103,6 +107,13 @@ ${sharing}
    <p>${t(
     'Change all three 8s to the last row. For REM in D, use D instead of C both times. If there are no readings for a stage, its share is unknown.',
     'Remplacez les trois 8 par le numéro de la dernière ligne. Pour le sommeil paradoxal en D, remplacez chaque C par D. Sans aucun relevé pour une phase, sa part est inconnue.',
+   )}</p>
+  </details>
+  <details id="movement">
+   <summary>${t("Can I see when the ring detected movement?", "Quand la bague a-t-elle détecté des mouvements ?")}</summary>
+   <p>${t(
+    'Choose <b>Movement</b> in <a href="' + viewer + '#overnight">one night</a> if your file has a complete <code>movement_30_sec</code> series. Then look up a time to see the movement code alongside the stage. The first interval is assumed to start at bedtime, so movement times are estimates. A movement code cannot tell you whether you were awake.',
+    'Choisissez <b>Mouvements</b> dans le <a href="' + viewer + '#overnight">détail d’une nuit</a> si la série <code>movement_30_sec</code> est complète. Cherchez une heure pour voir le code de mouvement à côté de la phase. Les heures de mouvement sont estimées à partir du coucher, début supposé de la série. Un mouvement ne permet pas de savoir si vous étiez éveillé.',
    )}</p>
   </details>
   <details id="one-time">

@@ -230,11 +230,29 @@ export const ToolSearch = (() => {
   }
 
   // Stage totals and the five-minute timeline are separate parts of an export.
-  function stageDuration(text) {
-    if (!/\b(heures?|hours?|minutes?|duree|duration|long|much|averages?|moyennes?)\b/.test(text)) return;
-    if (/\b(sommeil profond|deep sleep)\b/.test(text)) return "deep";
+  function stageMetric(text) {
+    if (/\b(sommeil (?:lent )?profond|deep sleep)\b/.test(text)) return "deep";
     if (/\b(sommeil paradoxal|rem)\b/.test(text)) return "rem";
     if (/\b(sommeil leger|light sleep)\b/.test(text)) return "light";
+    if (/\b(sommeil lent|core sleep)\b/.test(text)) return "core";
+  }
+
+  const stageWords = new Set(words(
+    "percent percentage proportion share average averages sleep deep light core rem time asleep over last past " +
+    "day days night nights week weeks weekly month months monthly year years " +
+    "pourcentage part moyenne moyennes sommeil profond léger lent paradoxal temps jour jours nuit nuits semaine " +
+    "semaines mois année années dernier derniers dernière dernières"
+  ));
+
+  function stageStatistic(query, text, tokens) {
+    if (!query.includes("%") && !/\b(percent(?:age)?|pourcentage|proportion|part|averages?|moyennes?|share of)\b/.test(text) &&
+        !text.endsWith(" share")) return;
+    if (!tokens.every(w => stageWords.has(w))) return;
+    return stageMetric(text.replace(/\bsleep (?:is|was) (deep|light|core)\b/, "$1 sleep"));
+  }
+
+  function stageDuration(text) {
+    if (/\b(heures?|hours?|minutes?|duree|duration|long|much|temps|averages?|moyennes?)\b/.test(text)) return stageMetric(text);
   }
 
   const knownFiles = new Set(Object.values(terms).join(" ").match(/\w+\.csv/g));
@@ -686,12 +704,14 @@ export const ToolSearch = (() => {
     const month = table && monthFile(query, text, tokens);
     const dated = table && datedSheet(text, tokens);
     const needed = dated === "sheet" ? "steps" : activity;
+    const stage = table && stageStatistic(query, text, tokens);
+    const missingStage = stage && available && !available.includes(stage);
     const missingActivity = needed && available && !available.includes(needed);
     const rank = (mode, tool, alternate) => original.map(({ section, items }) => {
       const rows = items.map(item => {
         // “Pas” can negate a question. Two matches on “pas” and “semaine”
         // alone must not send a sleep question to the step counter.
-        if (missingActivity || (!tool && mode === "partial" && week && !weekly && item.dataset.tool === "steps")) return { item, points: -1 };
+        if (missingStage || missingActivity || (!tool && mode === "partial" && week && !weekly && item.dataset.tool === "steps")) return { item, points: -1 };
         // A few generic matches on “year” or “report” do not identify a destination.
         if (!tool && mode === "partial" && ["annual", "viewer", "latest"].includes(item.dataset.tool)) return { item, points: -1 };
         if (tool) {
@@ -742,8 +762,9 @@ export const ToolSearch = (() => {
     const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (temperature || review || highs || month || weekly || stepChecks || regularity || hrvSpan || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || oneNight || combined || dated || weekday) hint = true;
-    let ranked = temperature ? rank("partial", "days")
+    if (stage || temperature || review || highs || month || weekly || stepChecks || regularity || hrvSpan || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || oneNight || combined || dated || weekday) hint = true;
+    let ranked = stage ? rank("partial", "trends")
+      : temperature ? rank("partial", "days")
       : review ? rank("partial", "annual") : highs ? rank("partial", "crowns") : month ? rank("partial", month) : weekly || stepChecks ? rank("partial", "steps") : omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : combined ? rank("partial", "naps")
       : oneNight ? rank("partial", oneNight)
@@ -751,9 +772,9 @@ export const ToolSearch = (() => {
       : minimum || peak || regularity || hrvSpan ? rank("partial", "trends")
       : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv || tagDays ? rank("partial", "tags")
       : weekday ? rank("partial", "weekday") : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
-    const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
+    const suggested = !stage && ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
-    let homeTool, duration;
+    let homeTool, duration = stage;
     if (review && available) homeTool = "annual";
     else if (missingActivity) homeTool = dated || "measures";
     else if ((chart || stageTime || samples) && ranked[0]?.best < 0) homeTool = chart || "night";

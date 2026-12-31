@@ -2166,6 +2166,26 @@ Le bilan HTML privé conserve toutes vos nuits et les graphiques.
 
 ### Quelle part du sommeil du mois est profonde ou paradoxale ?
 
+Ouvrez [Tendances](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-trends),
+réglez **Du** et **Au** sur le mois voulu et choisissez **Sommeil profond** ou
+**Sommeil paradoxal**. Au-dessus des courbes figurent la durée moyenne par nuit
+mesurée, la part du sommeil et le nombre de nuits avec un relevé sur les dates retenues.
+
+Par exemple, 1 h de sommeil profond sur une nuit de 5 h et 2 h sur une nuit de 7 h
+donnent une moyenne de 1 h 30 par nuit. Le sommeil profond représente 3 des 12 h de
+sommeil, soit 25 %. Une nuit sans relevé de sommeil profond reste hors des deux sommes.
+Un zéro mesuré compte.
+
+Choisissez les deux phases et cochez **Utiliser les mêmes nuits pour les deux courbes**
+pour les comparer aux mêmes dates. Le regroupement ne change pas les chiffres
+au-dessus des courbes. Chaque point par semaine, mois ou année indique toujours une
+durée médiane. Vous pouvez aussi choisir le sommeil léger ou le sommeil lent
+d’Apple Santé si votre fichier le contient.
+Si la somme des phases dépasse le temps de sommeil ou si le total des trois
+phases lui est inférieur, le lecteur le signale et conserve les durées du fichier.
+
+**Vérifier le pourcentage dans un tableur**
+
 Dans [le tableur](https://maximemichaud.github.io/oura-dashboard/?lang=fr#spreadsheet), choisissez votre mois et **XLSX**.
 Gardez seulement **Sommeil**, **Sommeil profond** et **Sommeil paradoxal**, en plus de la date.
 Vérifiez que les trois durées figurent dans les colonnes B, C et D, dans cet ordre.

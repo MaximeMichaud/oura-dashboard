@@ -571,7 +571,8 @@ function showStages(day) {
   strip.setAttribute("aria-hidden", "true");
   const series = node("dl", "");
   const complete = values.every((n) => n != null);
-  const addsUp = complete && values.reduce((a, b) => a + b) === night.sleep;
+  const mismatch = OuraYear.stageMismatch(night);
+  const addsUp = complete && !mismatch;
   const two = (part) => String(part).padStart(2, "0");
   const time = (n) => Math.floor(n / 3600) + ":" + two(Math.floor(n / 60) % 60) + ":" + two(n % 60);
   for (const [i, seconds] of values.entries()) {
@@ -588,7 +589,7 @@ function showStages(day) {
   if (addsUp) box.append(strip);
   box.append(series);
   box.append(node("p", t("Time asleep", "Temps de sommeil") + " · " + time(night.sleep) + " (h:mm:ss)"));
-  if (complete && !addsUp)
+  if (mismatch)
     box.append(node("p", t("These stages don’t add up to time asleep.", "Le total des phases diffère de la durée du sommeil.")));
 }
 function downloadTrace(rows, key, utc = false) {
@@ -2467,11 +2468,11 @@ function filterTools() {
       ? t("No HRV readings in this report. Trends shows the measures you have.",
           "Ce bilan ne contient aucun relevé de VFC. Tendances affiche les mesures disponibles.")
     : hrvSpan
-      ? t("Suggestion · Set From and To in Trends. Choose Each night for nightly HRV or By month for medians.",
-          "Suggestion · Réglez Du et Au dans Tendances. Choisissez Chaque nuit pour la VFC nocturne ou Par mois pour les médianes.")
+      ? t("Suggestion · Set From and To in Trends. Read the average for those nights above the chart or choose By month for medians.",
+          "Suggestion · Réglez Du et Au dans Tendances. Lisez la VFC moyenne au-dessus du graphique ou choisissez Par mois pour les médianes.")
     : duration && matches[0].dataset.tool === "trends"
-      ? t("Suggestions. Choose a stage in Trends for nightly durations or group medians.",
-          "Suggestions. Choisissez une phase dans Tendances pour voir les durées par nuit ou les médianes.")
+      ? t("Suggestions. Choose a stage in Trends for its nightly average and share of time asleep.",
+          "Suggestions. Choisissez une phase dans Tendances pour voir sa durée moyenne par nuit et sa part du sommeil.")
     : suggested ? t("Suggestions. Choose a tool below.", "Suggestions. Choisissez un outil ci-dessous.")
     : matches.length === 1 ? t("1 result", "1 résultat") : matches.length + t(" results", " résultats"));
   const home = el("tool-home");

@@ -368,6 +368,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.fill(q);
         assert.ok(!(await results(page)).includes("totals"));
       }
+      for (const q of ["Deep sleep %", "How much of my sleep was deep sleep this year?", "What % of my sleep was deep?",
+        "Light sleep percentage", "REM sleep share", "Share of core sleep", "Monthly deep sleep average",
+        "Pourcentage de sommeil profond", "Quelle part de mon sommeil est du sommeil paradoxal ?",
+        "Sommeil léger en %", "Pourcentage de sommeil lent", "Part de sommeil profond en mars 2025"]) {
+        await query(q, "trends");
+        assert.match(await notice.innerText(), /share of time asleep|sa part du sommeil/, q);
+      }
+      for (const q of ["Fat percentage", "Share my REM sleep chart", "What percentage of REM is normal?",
+        "Quelle part de sommeil profond devrais-je avoir ?", "Partager mon sommeil paradoxal", "REM sleep to Google Sheets"]) {
+        await input.fill(q);
+        assert.doesNotMatch(await notice.innerText(), /share of time asleep|sa part du sommeil/, q);
+      }
       await query("what can I print for my sleep appointment?", "log");
       await query("Si je ferme cet onglet, mes données restent-elles ?", "privacy");
       await query("Can I do this from my iPhone?", "apple");
@@ -560,6 +572,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await page.fill("#date", "2026-12-31");
       await page.click("#tools");
       assert.equal(await page.inputValue("#date"), "2026-12-31");
+      await query("What percentage of my sleep was deep sleep?", "trends");
+      await query("Pourcentage de sommeil lent profond", "trends");
+      await input.fill("Sommeil paradoxal en pourcentage");
+      assert.deepEqual(await results(page), []);
+      assert.match(await notice.innerText(), /No readings for this stage|Aucun relevé pour cette phase/);
       for (const [q, key] of [
         ["Faire une sauvegarde de mon bilan avant de fermer", "save"],
         ["If I close this tab will it all be gone?", "save"],

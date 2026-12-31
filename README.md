@@ -128,7 +128,9 @@ with the median gap and counts at 5, 15 and 30 minutes. The card leaves out date
   Check the latest night in your file against [the previous 28 days](docs/sleep-year.md#compare-one-night-with-the-previous-28-days).
   Each of the three measures shows how many earlier nights had a reading.
 * **How much of last night was REM sleep?** Choose a date below the circle to see
-  [sleep stages](docs/sleep-year.md#check-one-night). Select **REM sleep** to see how it varied over the year.
+  [sleep stages](docs/sleep-year.md#check-one-night). For a whole month, select **REM sleep** in
+  [Trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) and set both dates.
+  You’ll see your [nightly average and the percentage of sleep spent in REM](docs/sleep-year.md#what-percentage-of-a-month-was-deep-or-rem-sleep).
 * Switch to time asleep, heart rate variability (HRV), lowest heart rate, bedtime or wake-up.
   Zoom into a month or [save the year as CSV](docs/sleep-year.md#save-your-nights-as-a-spreadsheet).
 * **How has my HRV changed over the years?** Pick **By year** in

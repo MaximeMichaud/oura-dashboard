@@ -4,6 +4,30 @@ import test from "node:test";
 import playwright from "playwright";
 import { OuraYear } from "../web/year/summary.mjs";
 
+test("a missing stage can explain a shortfall, but cannot explain an excess", () => {
+  const night = { deep: 3000, rem: 5000, sleep: 21600 };
+  for (const rest of [{}, { light: null }, { core: 13600 }, { light: 13600 }])
+    assert.equal(OuraYear.stageMismatch({ ...night, ...rest }), false);
+  for (const rest of [{ light: 0 }, { core: 13601 }, { sleep: 7999 }])
+    assert.equal(OuraYear.stageMismatch({ ...night, ...rest }), true);
+});
+
+test("stage percentages use the sum of sleep on the nights with that stage", () => {
+  const nights = [
+    { sleep: 21600, deep: 3600, rem: 3600, core: 14400 },
+    { sleep: 28800, deep: 7200 },
+    { sleep: 18000, deep: 0, rem: 5400 },
+    { sleep: 32400, deep: null, rem: 8100 },
+  ];
+  const stage = key => OuraYear.stageSummary(nights, key);
+  assert.deepEqual(stage("deep"), { count: 3, average: 3600, percent: 15.79 });
+  assert.deepEqual(stage("rem"), { count: 3, average: 5700, percent: 23.75 });
+  assert.deepEqual(stage("core"), { count: 1, average: 14400, percent: 66.67 });
+  assert.deepEqual(stage("light"), { count: 0, average: null, percent: null });
+  assert.deepEqual(OuraYear.stageSummary([{ sleep: 10000, light: 0 }, { sleep: 10000, light: 201 }], "light"),
+    { count: 2, average: 101, percent: 1.01 });
+});
+
 test("HRV for a whole selection averages the original nightly values and rounds only at the end", () => {
   const mean = (...values) => OuraYear.meanHrv(values.map(hrv => ({ hrv })));
   assert.deepEqual(mean(null, undefined), { count: 0, average: null });
@@ -361,6 +385,60 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await csv(), /2026-06-01,2026-06-02,41\.1,2,,2/);
     await page.locator("#clear").press("Enter");
     assert.equal(await page.textContent("#trend-note"), "");
+  });
+
+  test(engine + " shows each stage’s average and share across the selected nights, including zero", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 640 } });
+    page.setDefaultTimeout(8000);
+    const csv = [
+      "day,type,total_sleep_duration,deep_sleep_duration,rem_sleep_duration,light_sleep_duration",
+      "2026-12-25,long_sleep,21600,3600,3600,14400",
+      "2026-12-26,long_sleep,28800,7200,,21601",
+      "2026-12-27,long_sleep,18000,0,5400,",
+      "2026-12-28,long_sleep,32400,,8100,",
+      "2026-12-29,long_sleep,27000,,,",
+    ];
+    const file = { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(csv.join("\n")) };
+    await page.goto(viewer.href + "?lang=en#sleep-trends");
+    await page.setInputFiles("#picker", file);
+    await page.waitForSelector("#trends[open] canvas");
+    await page.selectOption("#trend-primary", "deep");
+    await page.selectOption("#trend-second", "rem");
+    const readings = () => page.locator("#trend-stages p").allTextContents();
+    const all = [
+      "Deep sleep · 1:00:00 per night on average · 15.79% of time asleep · 3/5 dates",
+      "REM sleep · 1:35:00 per night on average · 23.75% of time asleep · 3/5 dates",
+    ];
+    for (const unit of ["day", "week", "month", "year"]) {
+      await page.selectOption("#trend-unit", unit);
+      assert.deepEqual(await readings(), all);
+      assert.match(await page.textContent("#trend-stages"), /different nights.*stage totals disagree/);
+    }
+    await page.locator("#trend-paired").check();
+    assert.equal(await page.locator("#trend-stages div").count(), 0);
+    const common = await readings();
+    assert.match(common[0], /0:30:00.*9\.09%.*2\/5/);
+    assert.match(common[1], /1:15:00.*22\.73%.*2\/5/);
+    await page.click("#language");
+    assert.match((await readings())[0], /Sommeil profond.*9,09\s% du sommeil/);
+    await page.uncheck("#trend-paired");
+    assert.match(await page.textContent("#trend-stages"), /nuits différentes.*totaux de phases/);
+    await page.check("#trend-paired");
+    await page.selectOption("#trend-days", "sat_sun");
+    const weekend = await readings();
+    assert.match(weekend[0], /0:00:00.*0\s%.*1\/2/);
+    assert.match(weekend[1], /1:30:00.*30\s%.*1\/2/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.selectOption("#trend-days", "all");
+    await page.fill("#trend-first", "2026-12-29");
+    assert.deepEqual(await readings(), [
+      "Sommeil profond · Aucune mesure · 0/1 date",
+      "Sommeil paradoxal · Aucune mesure · 0/1 date",
+    ]);
+    await page.locator("#clear").press("Enter");
+    assert.deepEqual(await readings(), []);
   });
 
   test(engine + " can limit both trend medians to the same nights without dropping calendar dates", async t => {

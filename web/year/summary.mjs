@@ -301,6 +301,30 @@ export const OuraYear = (() => {
     return { count, average: count ? Number((total + hundredth / 2n) / hundredth) / 100 : null };
   }
 
+  // A missing stage can account for a shortfall, never for an excess.
+  function stageMismatch({ light, core, deep, rem, sleep }) {
+    const parts = [light ?? core, deep, rem];
+    const total = parts.reduce((sum, value) => sum + (value ?? 0), 0);
+    return total > sleep || (total < sleep && parts.every(value => value != null));
+  }
+
+  // Give each measured night one vote for the mean. For the percentage,
+  // weight it by its sleep duration. A recorded zero belongs in both.
+  function stageSummary(nights, key) {
+    let count = 0, seconds = 0, asleep = 0;
+    for (const night of nights) {
+      if (night[key] == null) continue;
+      count++;
+      seconds += night[key];
+      asleep += night.sleep;
+    }
+    return {
+      count,
+      average: count ? Math.round(seconds / count) : null,
+      percent: count ? Math.round(10000 * seconds / asleep) / 100 : null,
+    };
+  }
+
   // Keep the calendar intact. The object used for drawing can omit nights,
   // but the first and last dates, weekday filter and denominators stay fixed.
   function trendOverlap(model, a, b, from, to, filter) {
@@ -600,6 +624,8 @@ export const OuraYear = (() => {
     trend,
     trendDay,
     meanHrv,
+    stageSummary,
+    stageMismatch,
     trendOverlap,
     trendClocks,
     clockStart,
