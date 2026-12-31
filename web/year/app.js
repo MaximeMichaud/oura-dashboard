@@ -2254,6 +2254,19 @@ action("check-help", () => {
 // report's selected dates, file name or private URL.
 const toolFilter = el("tool-filter");
 let toolGroups = [];
+function scheduleHint(metrics) {
+  const hours = ["bed", "wake"].filter(key => !metrics || metrics.includes(key));
+  if (!hours.length) return t(
+    "This report has no bedtimes or wake-up times. Duration alone cannot show how your schedule varies.",
+    "Ce bilan ne contient pas d’horaires. Les durées seules ne permettent pas de voir si les heures varient.",
+  );
+  const names = hours.map(key => fmt.metricLabels[key]).join(t(" or ", " ou "));
+  return t(
+    "Suggestion · In Trends, choose " + names + ", then Last 90 days. Compare individual nights on the same chart.",
+    "Suggestion · Dans Tendances, choisissez " + names + ", puis 90 derniers jours. Comparez les nuits sur un même graphique.",
+  );
+}
+
 function activityHint(key, missing) {
   const calories = key === "burn";
   const lead = missing
@@ -2271,7 +2284,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, weekly, stepChecks, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, weekly, stepChecks, regularity, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   const totals = list.querySelector("[data-tool=totals]");
   if (totals && totals.hasAttribute("data-picks") !== picks) {
     totals.toggleAttribute("data-picks", picks);
@@ -2308,6 +2321,8 @@ function filterTools() {
           "Suggestion · Ouvrez Marquer des nuits, puis Utiliser mes séances Oura. Choisissez la première nuit de chaque séance.")
     : activity && (!model || homeTool)
     ? activityHint(activity, !!model)
+    : regularity
+    ? scheduleHint(metrics)
     : stepChecks
     ? t("Suggestion · Open “Why are some step counts missing?” A blank alone cannot confirm a day without the ring.",
         "Suggestion · Ouvrez « Pourquoi manque-t-il des pas ? ». Une case vide ne suffit pas à confirmer une journée sans bague.")

@@ -479,6 +479,24 @@ export const ToolSearch = (() => {
 
   // A nightly maximum needs the original series. Avoid interpreting
   // questions about causes, targets or health as requests for a chart.
+  // Compare actual times on a single axis. A weekly median can hide
+  // large changes from night to night, and a duration cannot locate them.
+  const scheduleWords = new Set(words(
+    "sleep slept sleeping schedule times time bedtime bedtimes bed wake up waking nights night going " +
+    "regularity irregularity regular irregular regularly consistent consistency same variability vary more am are " +
+    "daily every always each day now lately recently over year years " +
+    "sommeil dors dormir dormi horaires horaire heures heure coucher couche lève lever réveil nuit nuits jours " +
+    "régularité régulier régulière réguliers régulières irrégulier irrégulière irréguliers irrégulières régulièrement " +
+    "varie varient variabilité change changent même mêmes me se toujours plus est sont suis ils elles elle il " +
+    "chaque avant maintenant récemment dernièrement année années autre qu"
+  ));
+  function scheduleTrend(text, tokens) {
+    if (!tokens.length || !tokens.every(w => scheduleWords.has(w))) return false;
+    if (/^(regularity|regularite)$/.test(text)) return true;
+    return /\b(sleep(?:ing)?|slept|schedule|bedtimes?|bed|wak(?:e|ing)|sommeil|dors|dormir|dormi|horaires?|couche[rs]?|leve[rs]?|reveil)\b/.test(text) &&
+      /\b((?:ir)?regular(?:ity|ly)?|consisten(?:t|cy)|variability|vary|same time|(?:ir)?reguli(?:ers?|eres?|erement)|regularite|varie(?:nt)?|variabilite|change(?:nt)?|memes? heures?)\b/.test(text);
+  }
+
   const peakWords = new Set(words(
     "hrv vfc avghr average avg mean moyenne moyennes compare comparer versus vs max maximum maxima maximal maximale maximales " +
     "highest peak peaks point points pic pics plus elevee haute hauts valeur valeurs readings samples releves " +
@@ -576,6 +594,7 @@ export const ToolSearch = (() => {
     const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query.replace(/\b20\d\d\b/g, "")) && weeklySteps(text, tokens);
     const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
     const stepChecks = /^non_wear_time$/i.test(query.trim()) || table && checkSteps(text, tokens);
+    const regularity = table && scheduleTrend(text, tokens);
     const highs = table && highScores(text, tokens);
     const month = table && monthFile(query, text, tokens);
     const dated = table && datedSheet(text, tokens);
@@ -627,11 +646,11 @@ export const ToolSearch = (() => {
     const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (highs || month || weekly || stepChecks || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || picks || combined || dated || weekday) hint = true;
+    if (highs || month || weekly || stepChecks || regularity || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || picks || combined || dated || weekday) hint = true;
     let ranked = highs ? rank("partial", "crowns") : month ? rank("partial", month) : weekly || stepChecks ? rank("partial", "steps") : omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : combined ? rank("partial", "naps")
       : mean || picks ? rank("partial", "totals") : years ? rank("partial", "years")
-      : minimum || peak ? rank("partial", "trends")
+      : minimum || peak || regularity ? rank("partial", "trends")
       : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv || tagDays ? rank("partial", "tags")
       : weekday ? rank("partial", "weekday") : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
@@ -675,7 +694,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, weekly, stepChecks, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, weekly, stepChecks, regularity, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

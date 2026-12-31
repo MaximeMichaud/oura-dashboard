@@ -1298,6 +1298,18 @@ To include your sleep and readiness scores in the charts, check **Add scores and
 before opening your Oura ZIP. With a report already open, expand
 **Track one or two measures over time** below the calendar.
 
+### Are my bedtimes getting more consistent?
+
+In [Trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends), choose
+**Bedtime**, then **Last 90 days**. This shows **Each night**. Look at earlier
+and later nights together on the same scale. Two weeks can have the same median
+bedtime even if one varies by several hours and the other by a few minutes.
+A missing night tells you nothing about your schedule.
+
+Choose **Wake-up** to check mornings. For Oura, these times mark the limits of
+time in bed. Apple Health uses **Sleep start** and **Sleep end**. You need a file
+with times. Durations alone cannot show when you went to bed.
+
 ### Time in bed and time asleep
 
 Open your Oura ZIP and choose **Compare sleep and time in bed**. The solid line

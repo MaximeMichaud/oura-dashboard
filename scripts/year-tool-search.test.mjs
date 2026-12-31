@@ -262,6 +262,19 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.fill(control);
         assert.notEqual((await results(page))[0], "night", control);
       }
+      for (const q of ["sleep regularity", "irregular schedule", "how consistent is my wake-up time",
+        "do I go to bed at the same time?", "régularité", "horaires irréguliers", "je me couche plus régulièrement",
+        "est-ce que je me lève à la même heure ?", "mes heures de coucher sont-elles régulières ?"]) {
+        await query(q, "trends");
+        assert.match(await notice.innerText(), /Bedtime or Wake-up|Coucher ou Lever/);
+        assert.match(await notice.innerText(), /Last 90 days|90 derniers jours/);
+      }
+      for (const q of ["regular steps", "pas réguliers", "regular medication", "score de régularité",
+        "irregular heart rate", "rythme irrégulier", "cycles irréguliers", "how to fix irregular sleep",
+        "why is my sleep irregular?", "my usual bedtime", "quand je me couche le vendredi"]) {
+        await input.fill(q);
+        assert.doesNotMatch(await notice.innerText(), /Bedtime or Wake-up|Coucher ou Lever/, q);
+      }
       for (const q of ["missing steps", "days with no steps", "non_wear_time", "days without my ring",
         "non-wear days", "0 steps", "which days did I not wear my ring?", "jours de non-port",
         "jours sans ma bague", "pas manquants", "zéro pas", "pas en conflit", "jours sans pas"]) {

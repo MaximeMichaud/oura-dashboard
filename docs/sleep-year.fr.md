@@ -1398,6 +1398,21 @@ Pour inclure vos scores de sommeil et de préparation dans les courbes, cochez *
 avant d’ouvrir votre ZIP Oura. Dans un bilan déjà ouvert, dépliez **Suivre une ou deux mesures dans
 le temps** sous le calendrier.
 
+### Mes heures de coucher sont-elles plus régulières ?
+
+Dans [Tendances](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-trends),
+choisissez **Coucher**, puis **90 derniers jours**. Le graphique montre
+**Chaque nuit**. Gardez les premières et les dernières nuits sur le même
+graphique pour les comparer à la même échelle. Deux semaines peuvent avoir
+la même heure médiane de coucher, même si les horaires varient de plusieurs
+heures la première semaine et de quelques minutes la seconde. Une nuit absente
+ne renseigne pas sur vos horaires.
+
+Choisissez **Lever** pour examiner les matins. Chez Oura, ces deux horaires
+délimitent le temps au lit. Apple Santé donne le **Début du sommeil** et la
+**Fin du sommeil**. Il faut un fichier avec des horaires. La durée seule ne
+permet pas de connaître l’heure du coucher.
+
 ### Temps au lit et temps de sommeil
 
 Ouvrez le ZIP Oura et choisissez **Comparer le sommeil au temps au lit**.
