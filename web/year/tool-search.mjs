@@ -706,6 +706,13 @@ export const ToolSearch = (() => {
       table && tokens.includes("temperature") && tokens.every(w =>
         /^(temperature|deviation|body|skin|daily|day|export|download|csv|excel|xlsx|spreadsheet|ecart|corporelle|cutanee|quotidienne|jour|exporter|telecharger|tableur)$/.test(w));
     const stepChecks = /^non_wear_time$/i.test(query.trim()) || table && checkSteps(text, tokens);
+    // A series across nights, not a stage chart within a single night.
+    const sleepCurve = table && /\b(sleep|slept|sommeil|nuits)\b/.test(text) &&
+      !/\b(one|une|cette|last) (nuit|night)\b/.test(text) && !/\d[-/.:]/.test(query) &&
+      (/\d/.test(text)
+        ? text.match(/\d+/g).length === 1 && /\b[1-9]\d{0,2} (derniers? )?(days|jours|months|mois)\b/.test(text)
+        : /\b(chart|graph|plot|graphique|courbe|tracer|evolution|diagramme)\b/.test(text)) &&
+      tokens.every(w => /^(graph|chart|line|plot|sleep|slept|nightly|night|each|every|duration|time|hours|over|past|days?|months|courbe|graphique|diagramme|tracer|sommeil|temps|durees?|heures|nuits?|apres|evolution|derniers?|jours?|mois|ligne|\d+)$/.test(w));
     const hrvSpan = table && !/\d[-/.:]/.test(query) && hrvHistory(text, tokens);
     const regularity = table && scheduleTrend(text, tokens);
     const daytime = table && daytimePulse(text, tokens);
@@ -773,8 +780,8 @@ export const ToolSearch = (() => {
       : !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens));
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (twoExports || stage || dailyExtra || temperature || review || highs || month || weekly || stepChecks || regularity || hrvSpan || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || oneNight || combined || dated || weekday) hint = true;
-    let ranked = twoExports ? rank("partial", "coverage") : stage ? rank("partial", "trends")
+    if (twoExports || stage || dailyExtra || temperature || review || highs || month || weekly || stepChecks || regularity || hrvSpan || timed || omit || range || mean || watchEntry || years || monthPair || sleepCurve || tagCsv || tagDays || activity || trained || workouts || peak || minimum || oneNight || combined || dated || weekday) hint = true;
+    let ranked = twoExports ? rank("partial", "coverage") : stage || sleepCurve ? rank("partial", "trends")
       : dailyExtra || temperature ? rank("partial", "days")
       : review ? rank("partial", "annual") : highs ? rank("partial", "crowns") : month ? rank("partial", month) : weekly || stepChecks ? rank("partial", "steps") : omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : combined ? rank("partial", "naps")
@@ -826,7 +833,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, twoExports, dailyExtra, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, movement, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, twoExports, dailyExtra, temperature, weekly, stepChecks, regularity, hrvSpan, sleepCurve, daytime, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, movement, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

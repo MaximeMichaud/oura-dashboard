@@ -349,6 +349,18 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.ok(await link.isHidden());
         assert.ok(await reset.isVisible());
       }
+      for (const q of ["courbe de la durée de sommeil", "sleep duration graph", "tracer mon sommeil nuit après nuit",
+        "my sleep over 90 days", "mon sommeil sur 90 jours", "heures de sommeil sur 6 mois",
+        "graph of hours slept each night", "sleep time line graph", "my nightly sleep over 6 months"]) {
+        await query(q, "trends");
+        assert.match(await notice.innerText(), /Each night|Chaque nuit/, q);
+      }
+      for (const q of ["sleep graph one night", "courbe du sommeil de cette nuit", "sleep score graph",
+        "sleep stages graph", "ma VFC pendant la nuit", "graph of hours slept last night", "mes pas sur 7 jours",
+        "mon sommeil sur 30 jours vs 60 jours", "duration 90 days", "sleep hours to Excel"]) {
+        await input.fill(q);
+        assert.doesNotMatch(await notice.innerText(), /Each night and|Chaque nuit et/, q);
+      }
       await query("Export Oura custom tags to Excel", "tags");
       for (const q of ["All tags xlsx", "export all my tags with dates to Excel", "tous mes tags dans un tableur",
         "exporter l’historique des étiquettes", "Excel · Tous les tags de cet historique"]) {
