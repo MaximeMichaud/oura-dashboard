@@ -323,12 +323,12 @@ export const OuraArchive = (() => {
     check(name, "Unknown type of daily file.");
     // The usual advice is to choose sleepmodel.csv alone, which would not bring this file.
     const explain = (error) => {
-      throw new Error(error?.message === UNREADABLE ? UNREADABLE : `${name} could not be read from this ZIP.`);
+      throw new Error(error?.message === UNREADABLE ? UNREADABLE : name + " could not be read from this ZIP.");
     };
     const [entry, duplicate] = await findBeside(file, name).catch(explain);
     if (!entry) return null;
-    if (duplicate) throw fileError("AMBIGUOUS", `${name} appears more than once in this ZIP.`);
-    check(entry.size <= MAX_CSV, `${name} is over 64 MiB, the most this page can open.`);
+    if (duplicate) throw fileError("AMBIGUOUS", name + " appears more than once in this ZIP.");
+    check(entry.size <= MAX_CSV, name + " is over 64 MiB, the most this page can open.");
     return readCsv(file, entry).catch(explain);
   }
 

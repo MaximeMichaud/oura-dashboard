@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-q3EwefwVelrnQSYUS0ubpfJF1AbIbSastUQ6O53K9bU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3/khpAmd+emc+JSYBHOWWOgUo+6RoOoZB6dpkfCV9AA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -8100,310 +8100,310 @@ const BY_HAND = "unzip the download on your computer and choose only sleepmodel.
   const UNSUPPORTED = `This page cannot open this type of ZIP. Instead, ${BY_HAND}`;
   const ENCRYPTED = `This ZIP is protected by a password. Instead, ${BY_HAND}`;
   const OLD_BROWSER = `This browser cannot open compressed ZIP files. Update the browser, or ${BY_HAND}`;
-  const MISSING = "This ZIP has no sleepmodel.csv or supported sleep CSV in App Data. You can check for daily scores and steps separately.";
-  const DUPLICATE =
-    "This ZIP has more than one possible sleep CSV. Unzip it and choose one sleepmodel.csv or sleep.csv file.";
-  const TOO_LARGE = "The sleep CSV is over 64 MiB, the most this page can open.";
-  const UNREADABLE = "The browser could not read this file. Check that it is still there and choose it again.";
+const MISSING = "This ZIP has no sleepmodel.csv or supported sleep CSV in App Data. You can check for daily scores and steps separately.";
+const DUPLICATE =
+"This ZIP has more than one possible sleep CSV. Unzip it and choose one sleepmodel.csv or sleep.csv file.";
+const TOO_LARGE = "The sleep CSV is over 64 MiB, the most this page can open.";
+const UNREADABLE = "The browser could not read this file. Check that it is still there and choose it again.";
 
-  const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
-    for (let bit = 0; bit < 8; bit++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1;
-    return n;
-  });
+const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
+for (let bit = 0; bit < 8; bit++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1;
+return n;
+});
 
-  // Accept a previous checksum so the streaming reader and the spreadsheet
-  // writer use the same ZIP checksum without buffering a whole input file.
-  function crc32(bytes, previous = 0) {
-    let value = previous ^ -1;
-    for (let i = 0; i < bytes.length; i++) value = CRC_TABLE[(value ^ bytes[i]) & 0xff] ^ (value >>> 8);
-    return (value ^ -1) >>> 0;
-  }
 
-  function check(condition, message) {
-    if (!condition) throw new Error(message);
-  }
 
-  async function bytes(file, start, end) {
-    let buffer;
-    try {
-      buffer = await file.slice(start, end).arrayBuffer();
-    } catch {
-      throw fileError("UNREADABLE", UNREADABLE);
-    }
-    if (buffer.byteLength !== end - start) throw fileError("UNREADABLE", UNREADABLE);
-    return new DataView(buffer);
-  }
+function crc32(bytes, previous = 0) {
+let value = previous ^ -1;
+for (let i = 0; i < bytes.length; i++) value = CRC_TABLE[(value ^ bytes[i]) & 0xff] ^ (value >>> 8);
+return (value ^ -1) >>> 0;
+}
 
-  // The end record is the last 22 bytes unless a comment follows it, so widen the search gradually.
-  async function findDirectory(file) {
-    const furthest = Math.min(file.size, END_SIZE + MAX_COMMENT);
-    for (let length = END_SIZE; ; length = Math.min(furthest, length * 2)) {
-      const start = file.size - length;
-      const tail = await bytes(file, start, file.size);
-      for (let at = length - END_SIZE; at >= 0; at--) {
-        if (tail.getUint32(at, true) !== 0x06054b50) continue;
-        if (at + END_SIZE + tail.getUint16(at + 20, true) !== length) continue;
-        const count = tail.getUint16(at + 10, true);
-        const size = tail.getUint32(at + 12, true);
-        const offset = tail.getUint32(at + 16, true);
-        const zip64 = count === 0xffff || size === 0xffffffff || offset === 0xffffffff;
-        const split = tail.getUint32(at + 4, true) !== 0 || tail.getUint16(at + 8, true) !== count;
-        check(!zip64 && !split && size <= MAX_DIRECTORY, UNSUPPORTED);
-        check(offset + size <= start + at, DAMAGED);
-        return { count, offset, size };
-      }
-      check(length < furthest, DAMAGED);
-    }
-  }
+function check(condition, message) {
+if (!condition) throw new Error(message);
+}
 
-  // Some tools write "./" prefixes or Windows separators. macOS adds __MACOSX/._ copies.
-  function visiblePath(name) {
-    const path = name
-      .toLowerCase()
-      .split(/[\\/]/)
-      .filter((part) => part !== ".");
-    return path.some((part) => part === "__macosx" || part.startsWith(".")) ? [] : path;
-  }
+async function bytes(file, start, end) {
+let buffer;
+try {
+buffer = await file.slice(start, end).arrayBuffer();
+} catch {
+throw fileError("UNREADABLE", UNREADABLE);
+}
+if (buffer.byteLength !== end - start) throw fileError("UNREADABLE", UNREADABLE);
+return new DataView(buffer);
+}
 
-  // Use the metric name internally, never an archive path or the dates from
-  // a filename. The CSV header determines the format and its rows give the dates.
-  function csvName(name) {
-    const lower = name.toLowerCase();
-    const match = /^(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|workout)_(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.csv$/.exec(lower);
-    if (match) {
-      const [, kind, first, last] = match;
-      if (first > last || ![first, last].every(validDate)) return lower;
-      return kind === "sleep" ? TARGET : kind + ".csv";
-    }
-    return lower === "sleep.csv" ? TARGET : lower;
-  }
 
-  function validDate(date) {
-    const time = Date.parse(date);
-    return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
-  }
+async function findDirectory(file) {
+const furthest = Math.min(file.size, END_SIZE + MAX_COMMENT);
+for (let length = END_SIZE; ; length = Math.min(furthest, length * 2)) {
+const start = file.size - length;
+const tail = await bytes(file, start, file.size);
+for (let at = length - END_SIZE; at >= 0; at--) {
+if (tail.getUint32(at, true) !== 0x06054b50) continue;
+if (at + END_SIZE + tail.getUint16(at + 20, true) !== length) continue;
+const count = tail.getUint16(at + 10, true);
+const size = tail.getUint32(at + 12, true);
+const offset = tail.getUint32(at + 16, true);
+const zip64 = count === 0xffff || size === 0xffffffff || offset === 0xffffffff;
+const split = tail.getUint32(at + 4, true) !== 0 || tail.getUint16(at + 8, true) !== count;
+check(!zip64 && !split && size <= MAX_DIRECTORY, UNSUPPORTED);
+check(offset + size <= start + at, DAMAGED);
+return { count, offset, size };
+}
+check(length < furthest, DAMAGED);
+}
+}
 
-  // Keep accepting exact Oura names at the ZIP root. A generic sleep.csv
-  // elsewhere could belong to an unrelated app.
-  function entryName(path) {
-    const file = path.at(-1);
-    return path.at(-2) === "app data" ? csvName(file) : file;
-  }
 
-  const ANDROID_BACKUP = "health_connect_export.db";
-  function entryType(path) {
-    const file = entryName(path);
-    if (file === TARGET) return "oura";
-    if (file === ANDROID_BACKUP) return "android";
-    // The filename can be localized. A medical summary (export_cda.xml) isn't the record stream.
-    if (
-      file === "export.xml" ||
-      (path.at(-2) === "apple_health_export" && file?.endsWith(".xml") && !file.includes("cda"))
-    )
-      return "health";
-    return null;
-  }
+function visiblePath(name) {
+const path = name
+.toLowerCase()
+.split(/[\\/]/)
+.filter((part) => part !== ".");
+return path.some((part) => part === "__macosx" || part.startsWith(".")) ? [] : path;
+}
 
-  function fileError(code, message) {
-    return Object.assign(new Error(message), { code });
-  }
 
-  async function hasZipSignature(file) {
-    return file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
-  }
 
-  // A file manager may drop the suffix. This only selects the reader.
-  // listEntries still validates the contents of every archive.
-  async function looksLikeZip(file) {
-    return /\.zip$/i.test(file.name) || hasZipSignature(file);
-  }
+function csvName(name) {
+const lower = name.toLowerCase();
+const match = /^(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|workout)_(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.csv$/.exec(lower);
+if (match) {
+const [, kind, first, last] = match;
+if (first > last || ![first, last].every(validDate)) return lower;
+return kind === "sleep" ? TARGET : kind + ".csv";
+}
+return lower === "sleep.csv" ? TARGET : lower;
+}
 
-  async function* listEntries(file) {
-    check(typeof file?.slice === "function" && file.size >= END_SIZE, NOT_ZIP);
-    check(await hasZipSignature(file), NOT_ZIP);
-    const { count, offset, size } = await findDirectory(file);
-    const directory = await bytes(file, offset, offset + size);
-    const decoder = new TextDecoder();
-    let at = 0;
-    for (let i = 0; i < count; i++) {
-      check(at + 46 <= size && directory.getUint32(at, true) === 0x02014b50, DAMAGED);
-      const nameEnd = at + 46 + directory.getUint16(at + 28, true);
-      const next = nameEnd + directory.getUint16(at + 30, true) + directory.getUint16(at + 32, true);
-      check(next <= size, DAMAGED);
-      const name = new Uint8Array(directory.buffer, at + 46, nameEnd - at - 46);
-      yield {
-        path: visiblePath(decoder.decode(name)),
-        name,
-        encrypted: (directory.getUint16(at + 8, true) & 1) === 1,
-        method: directory.getUint16(at + 10, true),
-        crc: directory.getUint32(at + 16, true),
-        packed: directory.getUint32(at + 20, true),
-        size: directory.getUint32(at + 24, true),
-        offset: directory.getUint32(at + 42, true),
-        limit: offset,
-      };
-      at = next;
-    }
-    check(at === size, DAMAGED);
-  }
+function validDate(date) {
+const time = Date.parse(date);
+return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
+}
 
-  function androidBackup() {
-    return fileError(
-      "HEALTH_CONNECT",
-      "This is a Health Connect backup. To read your Oura data, choose Export data in Oura Membership Hub and download the Oura ZIP.",
-    );
-  }
 
-  async function findEntry(file, type) {
-    let entry = null;
-    let hasHealth = false;
-    let hasAndroidBackup = false;
-    for await (const candidate of listEntries(file)) {
-      const kind = entryType(candidate.path);
-      if (kind === "health") hasHealth = true;
-      if (kind === "android") hasAndroidBackup = true;
-      if (kind === type) {
-        check(!entry, DUPLICATE);
-        entry = candidate;
-      }
-    }
-    if (!entry && type === "oura" && hasHealth) throw fileError("ASK_HEALTH", MISSING);
-    if (!entry && type === "oura" && hasAndroidBackup) throw androidBackup();
-    if (!entry && type === "oura") throw fileError("NO_SLEEP_FILE", MISSING);
-    check(entry, MISSING);
-    return entry;
-  }
 
-  // Match file names without regard to case, but never collapse two distinct
-  // exports such as Home/App Data/ and home/App Data/ into one person's nights.
-  const folderDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-  function folderOf(entry) {
-    const full = folderDecoder.decode(entry.name).replaceAll("\\", "/");
-    return full.slice(0, full.lastIndexOf("/") + 1).split("/").filter((part) => part !== ".").join("/");
-  }
+function entryName(path) {
+const file = path.at(-1);
+return path.at(-2) === "app data" ? csvName(file) : file;
+}
 
-  async function findBeside(file, name) {
-    const found = [];
-    let source = null;
-    for await (const entry of listEntries(file)) {
-      const metric = entryName(entry.path);
-      if (metric !== TARGET && metric !== name) continue;
-      const folder = folderOf(entry);
-      if (metric === TARGET) {
-        check(source === null, DUPLICATE);
-        source = folder;
-      }
-      if (metric === name) found.push({ folder, entry });
-    }
-    check(source !== null, MISSING);
-    return found.filter(({ folder }) => folder === source).map(({ entry }) => entry);
-  }
+const ANDROID_BACKUP = "health_connect_export.db";
+function entryType(path) {
+const file = entryName(path);
+if (file === TARGET) return "oura";
+if (file === ANDROID_BACKUP) return "android";
 
-  // The local header repeats the name. A mismatch means the directory points at something else.
-  async function findData(file, entry) {
-    const nameEnd = 30 + entry.name.length;
-    check(entry.offset + nameEnd <= entry.limit, DAMAGED);
-    const header = await bytes(file, entry.offset, entry.offset + nameEnd);
-    check(
-      header.getUint32(0, true) === 0x04034b50 &&
-        header.getUint16(8, true) === entry.method &&
-        header.getUint16(26, true) === entry.name.length &&
-        entry.name.every((byte, i) => byte === header.getUint8(30 + i)),
-      DAMAGED,
-    );
-    const start = entry.offset + nameEnd + header.getUint16(28, true);
-    check(start + entry.packed <= entry.limit, DAMAGED);
-    return file.slice(start, start + entry.packed);
-  }
+if (
+file === "export.xml" ||
+(path.at(-2) === "apple_health_export" && file?.endsWith(".xml") && !file.includes("cda"))
+)
+return "health";
+return null;
+}
 
-  function inflate(data) {
-    let inflater;
-    try {
-      inflater = new DecompressionStream("deflate-raw");
-    } catch {
-      throw new Error(OLD_BROWSER);
-    }
-    const pieces = new TransformStream({
-      transform(chunk, controller) {
-        for (let at = 0; at < chunk.length; at += PIECE) controller.enqueue(chunk.subarray(at, at + PIECE));
-      },
-    });
-    return data.stream().pipeThrough(pieces).pipeThrough(inflater);
-  }
+function fileError(code, message) {
+return Object.assign(new Error(message), { code });
+}
 
-  async function consume(file, entry, push, signal) {
-    const data = entry ? await findData(file, entry) : file;
-    const reader = (entry?.method === 8 ? inflate(data) : data.stream()).getReader();
-    const total = entry ? entry.size : file.size;
-    const cancel = () => reader.cancel().catch(() => {});
-    signal?.addEventListener("abort", cancel, { once: true });
-    let size = 0;
-    let crc = 0;
-    let start = Date.now();
-    try {
-      for (;;) {
-        signal?.throwIfAborted();
-        const { done, value } = await reader.read().catch(() => {
-          size = -1;
-          return { done: true };
-        });
-        signal?.throwIfAborted();
-        if (done) break;
-        size += value.length;
-        if (size > total) break;
-        if (entry) crc = crc32(value, crc);
-        push(value, size, total);
-        // A local stream may resolve every read synchronously. Let the user cancel long imports.
-        if (signal && Date.now() - start >= 48) {
-          await new Promise((resolve) => setTimeout(resolve, 0));
-          start = Date.now();
-        }
-      }
-    } finally {
-      signal?.removeEventListener("abort", cancel);
-      cancel();
-    }
-    if (size !== total || (entry && crc !== entry.crc)) {
-      // A plain XML stream has no decompression or ZIP integrity check to fail.
-      if (!entry) throw fileError("UNREADABLE", UNREADABLE);
-      // Browsers report bad data and a file removed midway with the same error. Reading the
-      // signature again tells them apart.
-      await bytes(file, 0, 2);
-      // The directory and local header agreed, but this member failed to
-      // decompress or its contents did not match the declared size or CRC.
-      throw fileError("DAMAGED_MEMBER", DAMAGED);
-    }
-  }
+async function hasZipSignature(file) {
+return file.size >= 2 && (await bytes(file, 0, 2)).getUint16(0) === 0x504b;
+}
 
-  function checkEntry(entry) {
-    check(!entry.encrypted, ENCRYPTED);
-    check(entry.method === 0 || entry.method === 8, UNSUPPORTED);
-    check(entry.packed !== 0xffffffff && entry.size !== 0xffffffff && entry.offset !== 0xffffffff, UNSUPPORTED);
-    check(entry.method === 8 || entry.packed === entry.size, DAMAGED);
-    return entry;
-  }
 
-  async function readCsv(file, entry, signal) {
-    check(checkEntry(entry).size <= MAX_CSV, TOO_LARGE);
-    const chunks = [];
-    await consume(file, entry, (chunk) => chunks.push(chunk), signal);
-    return new Blob(chunks, { type: "text/csv" });
-  }
 
-  const read = async (file) => readCsv(file, await findEntry(file, "oura"));
+async function looksLikeZip(file) {
+return /\.zip$/i.test(file.name) || hasZipSignature(file);
+}
 
-  // Call this after read() has opened the same ZIP. It resolves to null when the file is absent.
-  async function readDaily(file, kind) {
-    const name = DAILY.get(kind);
-    check(name, "Unknown type of daily file.");
-    // The usual advice is to choose sleepmodel.csv alone, which would not bring this file.
-    const explain = (error) => {
-      throw new Error(error?.message === UNREADABLE ? UNREADABLE : `${name} could not be read from this ZIP.`);
-    };
-    const [entry, duplicate] = await findBeside(file, name).catch(explain);
-    if (!entry) return null;
-    if (duplicate) throw fileError("AMBIGUOUS", `${name} appears more than once in this ZIP.`);
-    check(entry.size <= MAX_CSV, `${name} is over 64 MiB, the most this page can open.`);
+async function* listEntries(file) {
+check(typeof file?.slice === "function" && file.size >= END_SIZE, NOT_ZIP);
+check(await hasZipSignature(file), NOT_ZIP);
+const { count, offset, size } = await findDirectory(file);
+const directory = await bytes(file, offset, offset + size);
+const decoder = new TextDecoder();
+let at = 0;
+for (let i = 0; i < count; i++) {
+check(at + 46 <= size && directory.getUint32(at, true) === 0x02014b50, DAMAGED);
+const nameEnd = at + 46 + directory.getUint16(at + 28, true);
+const next = nameEnd + directory.getUint16(at + 30, true) + directory.getUint16(at + 32, true);
+check(next <= size, DAMAGED);
+const name = new Uint8Array(directory.buffer, at + 46, nameEnd - at - 46);
+yield {
+path: visiblePath(decoder.decode(name)),
+name,
+encrypted: (directory.getUint16(at + 8, true) & 1) === 1,
+method: directory.getUint16(at + 10, true),
+crc: directory.getUint32(at + 16, true),
+packed: directory.getUint32(at + 20, true),
+size: directory.getUint32(at + 24, true),
+offset: directory.getUint32(at + 42, true),
+limit: offset,
+};
+at = next;
+}
+check(at === size, DAMAGED);
+}
+
+function androidBackup() {
+return fileError(
+"HEALTH_CONNECT",
+"This is a Health Connect backup. To read your Oura data, choose Export data in Oura Membership Hub and download the Oura ZIP.",
+);
+}
+
+async function findEntry(file, type) {
+let entry = null;
+let hasHealth = false;
+let hasAndroidBackup = false;
+for await (const candidate of listEntries(file)) {
+const kind = entryType(candidate.path);
+if (kind === "health") hasHealth = true;
+if (kind === "android") hasAndroidBackup = true;
+if (kind === type) {
+check(!entry, DUPLICATE);
+entry = candidate;
+}
+}
+if (!entry && type === "oura" && hasHealth) throw fileError("ASK_HEALTH", MISSING);
+if (!entry && type === "oura" && hasAndroidBackup) throw androidBackup();
+if (!entry && type === "oura") throw fileError("NO_SLEEP_FILE", MISSING);
+check(entry, MISSING);
+return entry;
+}
+
+
+
+const folderDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+function folderOf(entry) {
+const full = folderDecoder.decode(entry.name).replaceAll("\\", "/");
+return full.slice(0, full.lastIndexOf("/") + 1).split("/").filter((part) => part !== ".").join("/");
+}
+
+async function findBeside(file, name) {
+const found = [];
+let source = null;
+for await (const entry of listEntries(file)) {
+const metric = entryName(entry.path);
+if (metric !== TARGET && metric !== name) continue;
+const folder = folderOf(entry);
+if (metric === TARGET) {
+check(source === null, DUPLICATE);
+source = folder;
+}
+if (metric === name) found.push({ folder, entry });
+}
+check(source !== null, MISSING);
+return found.filter(({ folder }) => folder === source).map(({ entry }) => entry);
+}
+
+
+async function findData(file, entry) {
+const nameEnd = 30 + entry.name.length;
+check(entry.offset + nameEnd <= entry.limit, DAMAGED);
+const header = await bytes(file, entry.offset, entry.offset + nameEnd);
+check(
+header.getUint32(0, true) === 0x04034b50 &&
+header.getUint16(8, true) === entry.method &&
+header.getUint16(26, true) === entry.name.length &&
+entry.name.every((byte, i) => byte === header.getUint8(30 + i)),
+DAMAGED,
+);
+const start = entry.offset + nameEnd + header.getUint16(28, true);
+check(start + entry.packed <= entry.limit, DAMAGED);
+return file.slice(start, start + entry.packed);
+}
+
+function inflate(data) {
+let inflater;
+try {
+inflater = new DecompressionStream("deflate-raw");
+} catch {
+throw new Error(OLD_BROWSER);
+}
+const pieces = new TransformStream({
+transform(chunk, controller) {
+for (let at = 0; at < chunk.length; at += PIECE) controller.enqueue(chunk.subarray(at, at + PIECE));
+},
+});
+return data.stream().pipeThrough(pieces).pipeThrough(inflater);
+}
+
+async function consume(file, entry, push, signal) {
+const data = entry ? await findData(file, entry) : file;
+const reader = (entry?.method === 8 ? inflate(data) : data.stream()).getReader();
+const total = entry ? entry.size : file.size;
+const cancel = () => reader.cancel().catch(() => {});
+signal?.addEventListener("abort", cancel, { once: true });
+let size = 0;
+let crc = 0;
+let start = Date.now();
+try {
+for (;;) {
+signal?.throwIfAborted();
+const { done, value } = await reader.read().catch(() => {
+size = -1;
+return { done: true };
+});
+signal?.throwIfAborted();
+if (done) break;
+size += value.length;
+if (size > total) break;
+if (entry) crc = crc32(value, crc);
+push(value, size, total);
+
+if (signal && Date.now() - start >= 48) {
+await new Promise((resolve) => setTimeout(resolve, 0));
+start = Date.now();
+}
+}
+} finally {
+signal?.removeEventListener("abort", cancel);
+cancel();
+}
+if (size !== total || (entry && crc !== entry.crc)) {
+
+if (!entry) throw fileError("UNREADABLE", UNREADABLE);
+
+
+await bytes(file, 0, 2);
+
+
+throw fileError("DAMAGED_MEMBER", DAMAGED);
+}
+}
+
+function checkEntry(entry) {
+check(!entry.encrypted, ENCRYPTED);
+check(entry.method === 0 || entry.method === 8, UNSUPPORTED);
+check(entry.packed !== 0xffffffff && entry.size !== 0xffffffff && entry.offset !== 0xffffffff, UNSUPPORTED);
+check(entry.method === 8 || entry.packed === entry.size, DAMAGED);
+return entry;
+}
+
+async function readCsv(file, entry, signal) {
+check(checkEntry(entry).size <= MAX_CSV, TOO_LARGE);
+const chunks = [];
+await consume(file, entry, (chunk) => chunks.push(chunk), signal);
+return new Blob(chunks, { type: "text/csv" });
+}
+
+const read = async (file) => readCsv(file, await findEntry(file, "oura"));
+
+
+async function readDaily(file, kind) {
+const name = DAILY.get(kind);
+check(name, "Unknown type of daily file.");
+
+const explain = (error) => {
+throw new Error(error?.message === UNREADABLE ? UNREADABLE : name + " could not be read from this ZIP.");
+};
+const [entry, duplicate] = await findBeside(file, name).catch(explain);
+if (!entry) return null;
+if (duplicate) throw fileError("AMBIGUOUS", name + " appears more than once in this ZIP.");
+check(entry.size <= MAX_CSV, name + " is over 64 MiB, the most this page can open.");
 return readCsv(file, entry).catch(explain);
 }
 
@@ -8685,728 +8685,733 @@ function trimPadding(cells, width = 0) {
 while (cells.length > width && cells.at(-1).trim() === "") cells.pop();
 }
 
-async function sleepRows(blob, timeline, membershipOnly) {
+function checkCSV(blob) {
 if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
-    const text = decode(await bytes(blob), !membershipOnly);
-    if (text.trim() === "") throw new Error("This file is empty.");
+}
 
-    return open(text, timeline, membershipOnly);
-  }
+async function sleepRows(blob, timeline, membershipOnly) {
+checkCSV(blob);
+const text = decode(await bytes(blob), !membershipOnly);
+if (text.trim() === "") throw new Error("This file is empty.");
 
-  // Used only when someone asks for naps. Yield only the fields needed to
-  // check the sleep intervals. Don't retain raw rows, clock labels or comments.
-  async function episodes(blob) {
-    const { columns, width, records, delimiter } = await sleepRows(blob, null, true);
-    return (function* () {
-      for (const cells of records) {
-        trimPadding(cells, width);
-        if (cells.length !== width) {
-          yield null;
-          continue;
-        }
-        const value = (key) => columns[key] == null ? null : present(cells[columns[key]]);
-        const seconds = whole(value("sleep"), delimiter);
-        yield {
-          day: isoDay(value("day")),
-          type: value("type")?.toLowerCase(),
-          id: value("id"),
-          start: instant(value("start"))?.at,
-          end: instant(value("end"))?.at,
-          sleep: seconds > 0 && seconds <= DAY_SECONDS ? seconds : null,
-        };
-      }
-    })();
-  }
+return open(text, timeline, membershipOnly);
+}
 
-  async function read(blob, timeline, { membershipOnly = false, clockContext = false, sessionDates = false } = {}) {
-    const { format, columns, width, records, delimiter } = await sleepRows(blob, timeline, membershipOnly);
-    const nights = new Map();
-    const multiple = new Map();
-    // A daily spreadsheet needs to explain omissions without loading any
-    // traces or retaining the other sessions' measurements.
-    const extras = sessionDates && format.source === "membership"
-      ? { main: new Set(), nap: new Set() } : null;
-    const unread = {};
-    const seen = new Map();
-    let provenance;
-    let skipped = 0;
-    let shifted = 0;
-    let unproven = 0;
-    let untimed = 0;
-    for (const cells of records) {
-      trimPadding(cells, width);
-      if (cells.length !== width) {
-        // The columns are shifted. Only leave the row out of the count when it is surely not a main sleep.
-        const words = cells.map((cell) => cell.trim().toLowerCase());
-        if (words.includes("long_sleep") || !words.some((word) => OTHER_SLEEP.includes(word))) {
-          skipped += 1;
-          shifted += 1;
-        }
-        continue;
-      }
-      const row = {};
-      for (const [name, index] of Object.entries(columns)) row[name] = present(cells[index]);
-      if ("provenance" in row) {
-        provenance ??= row.provenance;
-        if (!["oura", "apple-health", "demo", "manual"].includes(provenance) || row.provenance !== provenance)
-          throw new Error(MALFORMED);
-      }
 
-      if (provenance === "manual") {
-        // Hand-entered nights have only a date and a duration in whole minutes.
-        const minutes = row.sleep ?? "";
-        const extra = ["deep", "hrv", "low", "avgHr", "inBed", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
-        if (!/^\d{1,4}$/.test(minutes) || extra.some((key) => row[key] != null)) throw new Error(MALFORMED);
-      }
-      if (extras && ["sleep", "late_nap"].includes(row.type?.toLowerCase())) {
-        const day = isoDay(row.day);
-        const duration = whole(row.sleep, delimiter);
-        if (day && duration > 0 && duration <= DAY_SECONDS) extras.nap.add(day);
-      }
-      const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
-      if (timeline && format.source === "membership" && night?.day && night.sleep)
-        night.trace = timeline.read(row, night, instant);
-      if (repeated(seen, row, night, format.source) || !night) continue;
-      if (format.source === "trends" && row.sleep !== null && (!night.sleep || !provesSeconds(night))) {
-        unproven += 1;
-        if (!night.start || !night.end) untimed += 1;
-        night.sleep = null;
-      }
-      if (night.day === null || night.sleep === null) {
-        skipped += 1;
-        continue;
-      }
-      if (format.source === "dashboard") {
-        // A blank is expected. A nonempty cell the viewer couldn't use needs a visible count.
-        for (const key of ["deep", "hrv", "low", "avgHr", "inBed", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]) {
-          if (row[key] != null && (night[key] ?? night.stages[key] ?? night.daily[key]) == null)
-            unread[key] = (unread[key] || 0) + 1;
-        }
-        if (row.fromClock && night.bed == null) unread.bed = (unread.bed || 0) + 1;
-        if (row.toClock && night.wake == null) unread.wake = (unread.wake || 0) + 1;
-      }
-      const other = nights.get(night.day);
-      if (other && extras) extras.main.add(night.day);
-      if (other && timeline && format.source === "membership") {
-        const group = multiple.get(night.day) ?? [other];
-        group.push(night);
-        multiple.set(night.day, group);
-      }
-      if (!other || ranksBefore(night, other)) nights.set(night.day, night);
-    }
 
-    if (nights.size === 0) {
-      const missing = "No main sleep with a YYYY-MM-DD date and a sleep duration was found in this file.";
-      if (format.source === "membership") {
-        if (shifted && shifted === skipped)
-          throw Object.assign(new Error(
-            "The sleep rows have a different number of columns than the header. Try an unedited sleep CSV or another export.",
-          ), { code: "SHIFTED_ROWS" });
-        const message = skipped ? missing : "No main sleep in this export. Try a new export after your ring syncs a full night.";
-        throw Object.assign(new Error(message), { code: "NO_MAIN_SLEEP" });
-      }
-      if (unproven && untimed === unproven)
-        throw new Error("Check Bedtime Start and Bedtime End in this Trends CSV. Both need a date, a time and a UTC offset such as -05:00 or Z.");
-      throw new Error(unproven > 0
-        ? "The durations in this trends file do not match its bedtimes in seconds, so they cannot be read safely."
-        : missing);
-    }
-    const source = provenance === "oura" || !provenance ? format.source : provenance;
-    const result = { source, ...finish([...nights.values()]), skipped };
-    if (extras && (extras.main.size || extras.nap.size)) result.extraSleeps = extras;
-    // Keep clock context outside the exportable rows. Only the selected
-    // sleep has a say. A literal -00:00 denotes an unknown local offset.
-    if (clockContext && (source === "membership" || source === "trends")) {
-      const changes = new Map();
-      const windows = new Map();
-      for (const { day, bed, wake } of result.nights) {
-        const { start, end, sleep } = nights.get(day);
-        if (!start || !end || !plausibleWindow(start, end, sleep)) continue;
-        // We can compare UTC instants even if local clocks are hidden.
-        windows.set(day, [start.at, end.at]);
-        if (bed == null || wake == null || start.offset === end.offset) continue;
-        if (Object.is(start.offset, -0) || Object.is(end.offset, -0)) continue;
-        changes.set(day, [start.offset, end.offset]);
-      }
-      if (windows.size) result.windows = windows;
-      if (changes.size) result.offsetChanges = changes;
-    }
-    if (source === "membership") {
-      for (const row of nights.values()) {
-        for (const key of ["avgHr", "inBed"]) if (row[key] === null) unread[key] = (unread[key] || 0) + 1;
-      }
-    }
-    if (timeline && source === "membership") {
-      // Only the winning session for each day can supply a timeline. Keep
-      // these separate from the summary rows used by HTML, CSV and XLSX.
-      const traces = new Map();
-      for (const [day, night] of nights) {
-        if (multiple.get(day)?.some((entry) => entry.trace))
-          traces.set(day, { ...(night.trace ?? { error: "totals" }), multiple: true });
-        else if (night.trace) traces.set(day, night.trace);
-      }
-      if (traces.size) result.traces = traces;
-    }
-    if ((timeline || sessionDates) && source === "membership") {
-      // A sleep ending in the evening may be assigned to tomorrow by Oura.
-      // Keep the date from the winning timestamp only when its clock is usable.
-      const otherEndDates = new Map();
-      for (const { day, wake } of result.nights) {
-        const end = nights.get(day).end;
-        if (end?.offset && wake != null && end.day !== day) otherEndDates.set(day, end.day);
-      }
-      if (otherEndDates.size) result.otherEndDates = otherEndDates;
-      // A shorter main sleep may have ended the previous evening. Keep each
-      // interval separate, without its ID or readings, in the original view only.
-      if (timeline && multiple.size) {
-        const local = (stamp) => stamp?.offset ? { day: stamp.day, clock: stamp.clock } : null;
-        result.mainSleeps = new Map();
-        for (const [day, group] of multiple) {
-          const winner = nights.get(day);
-          const ordered = [winner, ...group.filter((entry) => entry !== winner)];
-          result.mainSleeps.set(day, ordered.map(({ sleep, start, end }) => {
-            const valid = plausibleWindow(start, end, sleep);
-            return { sleep, start: valid ? local(start) : null, end: valid ? local(end) : null };
-          }));
-        }
-      }
-    }
-    if (Object.keys(unread).length) result.unread = unread;
-    // Older Streamlit downloads identify synthetic records only in the filename.
-    if (!provenance && source === "dashboard" && /^oura-demo-nightly-readings\b/i.test(blob.name))
-      result.source = "demo";
-    if (result.source === "dashboard" && result.nights.some((row) => row.sleep <= 24 * 60))
-      result.checkMinutes = true;
-    if (source === "apple-health") result.fromCsv = true;
-    return result;
-  }
+async function episodes(blob) {
+const { columns, width, records, delimiter } = await sleepRows(blob, null, true);
+return (function* () {
+for (const cells of records) {
+trimPadding(cells, width);
+if (cells.length !== width) {
+yield null;
+continue;
+}
+const value = (key) => columns[key] == null ? null : present(cells[columns[key]]);
+const seconds = whole(value("sleep"), delimiter);
+yield {
+day: isoDay(value("day")),
+type: value("type")?.toLowerCase(),
+id: value("id"),
+start: instant(value("start"))?.at,
+end: instant(value("end"))?.at,
+sleep: seconds > 0 && seconds <= DAY_SECONDS ? seconds : null,
+};
+}
+})();
+}
 
-  async function bytes(blob) {
-    try {
-      return new Uint8Array(await blob.arrayBuffer());
-    } catch {
-      throw new Error("The browser could not open this file. Choose it again.");
-    }
-  }
+async function read(blob, timeline, { membershipOnly = false, clockContext = false, sessionDates = false } = {}) {
+const { format, columns, width, records, delimiter } = await sleepRows(blob, timeline, membershipOnly);
+const nights = new Map();
+const multiple = new Map();
 
-  // An old spreadsheet copy may have a single-byte degree sign in an
-  // unused temperature label. Never guess the encoding of a data row.
-  function legacyTrends(data) {
-    const end = data.subarray(0, 8192).findIndex((byte) => byte === 10 || byte === 13);
-    if (end <= 0) return;
-    const header = new TextDecoder("windows-1252").decode(data.subarray(0, end));
-    if (!/°[CF]\b/i.test(header) || !/^[\t -~]+$/.test(header.replace(/°[CF]\b/gi, ""))) return;
-    try {
-      if (open(header).format.source === "trends")
-        return header + new TextDecoder("utf-8", { fatal: true }).decode(data.subarray(end));
-    } catch {
-      // Keep the original encoding error for damaged headers or unreadable rows.
-    }
-  }
 
-  function decode(data, allowTrends = false) {
-    if (data[0] === 0x50 && data[1] === 0x4b && data[2] === 0x03 && data[3] === 0x04) {
-      throw new Error("This is a ZIP archive. Choose the sleep CSV inside it.");
-    }
-    try {
-      return new TextDecoder("utf-8", { fatal: true }).decode(data);
-    } catch {
-      const text = allowTrends && legacyTrends(data);
-      if (text) return text;
-      throw new Error("This file is not UTF-8 text. Choose the original CSV, before any spreadsheet saved it.");
-    }
-  }
+const extras = sessionDates && format.source === "membership"
+? { main: new Set(), nap: new Set() } : null;
+const unread = {};
+const seen = new Map();
+let provenance;
+let skipped = 0;
+let shifted = 0;
+let unproven = 0;
+let untimed = 0;
+for (const cells of records) {
+trimPadding(cells, width);
+if (cells.length !== width) {
 
-  // The right separator is the one that gives a known header.
-  function open(text, timeline, membershipOnly) {
-    // A sleep file inside a ZIP must match the Oura export schema. Do not
-    // reinterpret an unrelated sleep.csv as a watch template or viewer file.
-    const required = membershipOnly
-      ? Object.values(FORMATS.find((format) => format.source === "membership").required)
-      : null;
-    for (const delimiter of [";", ",", "\t"]) {
-      const records = split(text, delimiter);
-      let header;
-      try {
-        header = (records.next().value ?? []).map((cell) => cell.trim().toLowerCase());
-      } catch {
-        continue;
-      }
-      trimPadding(header);
-      if (required && !required.every((name) => header.includes(name))) continue;
-      if (header.length === 2 && header.includes("day") && header.includes("sleep_minutes"))
-        throw new Error(
-          "This is a comparison template. Open your Oura export first, then choose Compare with another device and Open filled CSV.",
-        );
-      // Older Trends exports used "Time" instead of "Duration". Resolve the aliases
-      // before duplicate detection, and still require each row to prove its units.
-      if (header.includes("date")) {
-        header = header.map((name) => name.replace(/^(total|deep) sleep time$/, "$1 sleep duration"));
-      }
-      for (const format of FORMATS) {
-        if (!Object.values(format.required).every((name) => header.includes(name))) continue;
-        const columns = {};
-        const extra = format.source === "membership" ? timeline?.columns : null;
-        for (const [key, name] of Object.entries({ ...format.required, ...format.optional, ...extra })) {
-          const index = header.indexOf(name);
-          if (index !== header.lastIndexOf(name)) {
-            throw new Error("This CSV repeats a column name. Choose the original file.");
-          }
-          if (index >= 0) columns[key] = index;
-        }
-        // Selected viewer CSVs can omit either measure. Other dashboard
-        // exports still need both headers to distinguish them from templates.
-        if (format.source === "dashboard" && columns.provenance == null && (columns.deep == null || columns.hrv == null))
-          continue;
-        return { format, columns, width: header.length, records, delimiter };
-      }
-      if (header.includes("day") && header.includes("viewer_source") && !header.includes("sleep_minutes"))
-        throw new Error("To reopen these nights, export the CSV again and include Time asleep.");
-      if (header.includes("date") && header.includes("total sleep duration")) {
-        throw new Error(
-          "This trends file has no unit for its sleep durations. " +
-            "It needs the Bedtime Start, Bedtime End and Total Bedtime columns to confirm them.",
-        );
-      }
-    }
-    if (membershipOnly)
-      throw new Error(
-        "The sleep CSV needs the Oura columns day, type and total_sleep_duration. Choose the original Oura export or its sleepmodel.csv.",
-      );
-    throw new Error(UNSUPPORTED);
-  }
+const words = cells.map((cell) => cell.trim().toLowerCase());
+if (words.includes("long_sleep") || !words.some((word) => OTHER_SLEEP.includes(word))) {
+skipped += 1;
+shifted += 1;
+}
+continue;
+}
+const row = {};
+for (const [name, index] of Object.entries(columns)) row[name] = present(cells[index]);
+if ("provenance" in row) {
+provenance ??= row.provenance;
+if (!["oura", "apple-health", "demo", "manual"].includes(provenance) || row.provenance !== provenance)
+throw new Error(MALFORMED);
+}
 
-  // One array of cells per line. A quote only has a meaning at the start of a cell, as in Python's csv module.
-  function* split(text, delimiter) {
-    const stop = new RegExp(`[${delimiter}\r\n]`, "g");
-    let cells = [];
-    let at = 0;
-    while (true) {
-      let value = "";
-      if (text[at] === '"') {
-        let from = at + 1;
-        while (true) {
-          const quote = text.indexOf('"', from);
-          if (quote < 0) throw new Error(MALFORMED);
-          value += text.slice(from, quote);
-          at = quote + 1;
-          if (text[at] !== '"') break;
-          value += '"';
-          from = at + 1;
-        }
-      } else {
-        stop.lastIndex = at;
-        const end = stop.exec(text)?.index ?? text.length;
-        value = text.slice(at, end);
-        at = end;
-      }
-      cells.push(value);
-      const next = text[at];
-      if (next === delimiter) {
-        if (cells.length >= MAX_COLUMNS) throw new Error(MALFORMED);
-        at += 1;
-        continue;
-      }
-      if (next !== undefined && next !== "\r" && next !== "\n") throw new Error(MALFORMED);
-      // Blank lines are left out, including the empty one between a carriage return and its line feed.
-      if (cells.some((cell) => cell.trim() !== "")) yield cells;
-      cells = [];
-      at += 1;
-      if (at >= text.length) return;
-    }
-  }
+if (provenance === "manual") {
 
-  function present(cell) {
-    const value = cell.trim();
-    return ["", "null", "none"].includes(value.toLowerCase()) ? null : value;
-  }
+const minutes = row.sleep ?? "";
+const extra = ["deep", "hrv", "low", "avgHr", "inBed", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)];
+if (!/^\d{1,4}$/.test(minutes) || extra.some((key) => row[key] != null)) throw new Error(MALFORMED);
+}
+if (extras && ["sleep", "late_nap"].includes(row.type?.toLowerCase())) {
+const day = isoDay(row.day);
+const duration = whole(row.sleep, delimiter);
+if (day && duration > 0 && duration <= DAY_SECONDS) extras.nap.add(day);
+}
+const night = holdsNight(row, format.source) ? measure(row, format.source, delimiter) : null;
+if (timeline && format.source === "membership" && night?.day && night.sleep)
+night.trace = timeline.read(row, night, instant);
+if (repeated(seen, row, night, format.source) || !night) continue;
+if (format.source === "trends" && row.sleep !== null && (!night.sleep || !provesSeconds(night))) {
+unproven += 1;
+if (!night.start || !night.end) untimed += 1;
+night.sleep = null;
+}
+if (night.day === null || night.sleep === null) {
+skipped += 1;
+continue;
+}
+if (format.source === "dashboard") {
 
-  function holdsNight(row, source) {
-    // A type that is missing or unknown could be a main sleep, so its row is counted as unreadable later.
-    if (source === "membership") return !OTHER_SLEEP.includes(row.type?.toLowerCase());
-    // Both daily files keep a row for a day without a night. Nothing was lost there.
-    return ["sleep", "deep", "hrv", "low", "avgHr", "inBed", "start", "end", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]
-      .some((name) => row[name] != null);
-  }
+for (const key of ["deep", "hrv", "low", "avgHr", "inBed", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]) {
+if (row[key] != null && (night[key] ?? night.stages[key] ?? night.daily[key]) == null)
+unread[key] = (unread[key] || 0) + 1;
+}
+if (row.fromClock && night.bed == null) unread.bed = (unread.bed || 0) + 1;
+if (row.toClock && night.wake == null) unread.wake = (unread.wake || 0) + 1;
+}
+const other = nights.get(night.day);
+if (other && extras) extras.main.add(night.day);
+if (other && timeline && format.source === "membership") {
+const group = multiple.get(night.day) ?? [other];
+group.push(night);
+multiple.set(night.day, group);
+}
+if (!other || ranksBefore(night, other)) nights.set(night.day, night);
+}
 
-  function measure(row, source, delimiter) {
-    // A comma inside a value from a comma-separated file survived split()
-    // because it was quoted. Calc writes minutes and readings this way.
-    const amount = (value) => number(value, source === "dashboard" || delimiter !== ",");
-    // Oura writes whole seconds. A fraction there would be another unit or a thousands separator.
-    const seconds = (value) => {
-      // Whole seconds round to 0, 1, 2 or 4 places in our CSV. A third place
-      // can mean a thousands separator after a spreadsheet saves the file.
-      if (row.provenance && !/^\d+(?:[.,](?:\d{1,2}|\d{4}))?$/.test(value)) return null;
-      const n = source === "membership" ? whole(value, delimiter) : amount(value);
-      if (n === null) return null;
-      if (source === "dashboard") return Math.round(n * 60);
-      return Number.isInteger(n) ? n : null;
-    };
-    const known = source !== "membership" || row.type?.toLowerCase() === "long_sleep";
-    const total = known ? seconds(row.sleep) : null;
-    // Oura only confirms a sleep with time asleep in it, so a zero is a missing measurement.
-    const sleep = total > 0 && total <= DAY_SECONDS ? total : null;
-    // Use the recorded duration even when local clock labels are unavailable.
-    // Never fill it by subtracting the displayed times.
-    const inBed = seconds(row.inBed);
-    const start = instant(row.start), end = instant(row.end);
-    // Membership timestamps include UTC offsets. A CSV saved by this viewer
-    // keeps the validated minutes, but only local clock labels.
-    const checked = source === "membership" ? provesSeconds({ sleep, inBed, start, end })
-      : source === "trends" || row.provenance === "oura" || row.provenance === "demo";
-    const deep = seconds(row.deep);
-    const stages = {};
-    // Never infer a missing stage from the rest. Apple Core and Oura light
-    // are different measurements, even when the column units agree.
-    const kind = row.provenance === "apple-health" ? "core" : "light";
-    for (const key of [kind, "rem"]) {
-      const value = seconds(row[key]);
-      if (value != null && sleep != null && value <= sleep) stages[key] = value;
-    }
-    const reading = (value, max) => {
-      // Some spreadsheets strip the last zero from 47,1250. Accept that
-      // decimal only when the grouped integer is outside this field's range.
-      if (row.provenance && /^\d{1,15}[.,]\d{3}$/.test(value))
-        return Number(value.replace(/[.,]/, "")) > max ? Number(value.replace(",", ".")) : null;
-      return amount(value);
-    };
-    const hrv = reading(row.hrv, 1000);
-    const low = reading(row.low, 300);
-    // Keep the exported average separate from the minimum and the sampled
-    // series. A missing column is normal. A bad reading needs a warning.
-    const avgHr = reading(row.avgHr, 300);
-    const daily = {};
-    if (row.provenance === "oura" || row.provenance === "demo") {
-      for (const key of Object.keys(dailyColumns)) {
-        // These columns already belong to the night. In particular, do not shift steps twice.
-        let value = row[key];
-        if ((key === "steps" || key === "burn") && /^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+$/.test(value))
-          value = value.replace(/[ \u00a0\u202f]/g, "");
-        const n = /^\d{1,15}$/.test(value) ? Number(value) : null;
-        if (Number.isSafeInteger(n) && (key === "steps" || key === "burn" ? n >= 0 : n >= 1 && n <= 100)) daily[key] = n;
-      }
-    }
-    return {
-      daily,
-      stages,
-      id: row.id ?? "",
-      day: isoDay(row.day),
-      sleep,
-      deep: deep !== null && sleep !== null && deep <= sleep ? deep : null,
-      hrv: hrv >= 0.01 && hrv <= 1000 ? hrv : null,
-      low: low >= 1 && low <= 300 ? low : null,
-      avgHr: row.avgHr == null || row.provenance === "apple-health" ? undefined
-        : avgHr >= 1 && avgHr <= 300 ? avgHr : null,
-      inBed: row.inBed == null || row.provenance === "apple-health" ? undefined
-        : checked && sleep && inBed >= sleep && inBed <= DAY_SECONDS ? inBed : null,
-      start, end,
-      bed: row.provenance ? parseClock(row.fromClock) : null,
-      wake: row.provenance ? parseClock(row.toClock) : null,
-    };
-  }
+if (nights.size === 0) {
+const missing = "No main sleep with a YYYY-MM-DD date and a sleep duration was found in this file.";
+if (format.source === "membership") {
+if (shifted && shifted === skipped)
+throw Object.assign(new Error(
+"The sleep rows have a different number of columns than the header. Try an unedited sleep CSV or another export.",
+), { code: "SHIFTED_ROWS" });
+const message = skipped ? missing : "No main sleep in this export. Try a new export after your ring syncs a full night.";
+throw Object.assign(new Error(message), { code: "NO_MAIN_SLEEP" });
+}
+if (unproven && untimed === unproven)
+throw new Error("Check Bedtime Start and Bedtime End in this Trends CSV. Both need a date, a time and a UTC offset such as -05:00 or Z.");
+throw new Error(unproven > 0
+? "The durations in this trends file do not match its bedtimes in seconds, so they cannot be read safely."
+: missing);
+}
+const source = provenance === "oura" || !provenance ? format.source : provenance;
+const result = { source, ...finish([...nights.values()]), skipped };
+if (extras && (extras.main.size || extras.nap.size)) result.extraSleeps = extras;
 
-  // Three digits after a comma could also mean thousands.
-  function number(value, decimalComma) {
-    if (value === null || value === undefined) return null;
-    if (/^\d{1,15}(?:\.\d+)?$/.test(value)) return Number(value);
-    if (decimalComma && /^\d{1,15},(?:\d{1,2}|\d{4,})$/.test(value)) return Number(value.replace(",", "."));
-    return null;
-  }
 
-  function isoDay(value) {
-    const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? "");
-    if (!parts || parts[1] < "2000" || parts[1] > "2100") return null;
-    const date = new Date(`${value}T00:00:00Z`);
-    // February 30 either fails to parse or moves to March.
-    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : null;
-  }
+if (clockContext && (source === "membership" || source === "trends")) {
+const changes = new Map();
+const windows = new Map();
+for (const { day, bed, wake } of result.nights) {
+const { start, end, sleep } = nights.get(day);
+if (!start || !end || !plausibleWindow(start, end, sleep)) continue;
 
-  // The clock shown in the text, its UTC offset in minutes and the instant in seconds.
-  function instant(value) {
-    const parts = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?(Z|([+-])(\d{2}):?(\d{2}))$/.exec(
-      value ?? "",
-    );
-    if (!parts || isoDay(parts[1]) === null) return null;
-    const [, day, hour, minute, second = "0", , sign, offsetHour = "0", offsetMinute = "0"] = parts;
-    const offset = (sign === "-" ? -1 : 1) * (Number(offsetHour) * 60 + Number(offsetMinute));
-    if (hour > 23 || minute > 59 || second >= 60 || offsetMinute > 59 || Math.abs(offset) > 14 * 60) return null;
-    const clock = Number(hour) * 60 + Number(minute);
-    return { day, clock, offset, at: Date.parse(`${day}T00:00:00Z`) / 1000 + (clock - offset) * 60 + Number(second) };
-  }
+windows.set(day, [start.at, end.at]);
+if (bed == null || wake == null || start.offset === end.offset) continue;
+if (Object.is(start.offset, -0) || Object.is(end.offset, -0)) continue;
+changes.set(day, [start.offset, end.offset]);
+}
+if (windows.size) result.windows = windows;
+if (changes.size) result.offsetChanges = changes;
+}
+if (source === "membership") {
+for (const row of nights.values()) {
+for (const key of ["avgHr", "inBed"]) if (row[key] === null) unread[key] = (unread[key] || 0) + 1;
+}
+}
+if (timeline && source === "membership") {
 
-  function provesSeconds({ sleep, inBed, start, end }) {
-    if (inBed == null || !start || !end) return false;
-    return sleep <= inBed && Math.abs(end.at - start.at - inBed) <= 1;
-  }
 
-  // Two copies can agree on the entire summary but disagree on the optional timeline.
-  // Keep the totals in that case. Never splice samples or prefer whichever copy came last.
-  function repeated(seen, row, night, source) {
-    let key = night?.day;
-    if (source === "membership")
-      key = row.id ? `id ${row.id}` : night && JSON.stringify([row.day, row.start, row.end]);
-    if (!key) return false;
-    if (!seen.has(key)) {
-      // Each date normally occurs once. Serialize only on a collision,
-      // especially when a night also has a full set of pulse readings.
-      seen.set(key, source === "trends" && night ? { ...night } : night);
-      return false;
-    }
-    const previous = seen.get(key);
-    // Preserve the night when copies disagree only on these optional fields.
-    // A third copy cannot resolve a disputed value.
-    if (source === "membership" && previous && night) {
-      for (const key of ["avgHr", "inBed"]) if (previous[key] !== night[key]) previous[key] = night[key] = null;
-    }
-    if (previous?.trace !== undefined && night?.trace !== undefined) {
-      const { trace: first, ...left } = previous;
-      const { trace: second, ...right } = night;
-      if (JSON.stringify(left) === JSON.stringify(right)) {
-        if (JSON.stringify(first) !== JSON.stringify(second)) previous.trace = { error: "conflict" };
-        return true;
-      }
-    } else if (JSON.stringify(previous) === JSON.stringify(night)) return true;
-    const error = new Error("This file has two different versions of the same night. Choose a single original CSV.");
-    throw Object.assign(error, { code: "NIGHT_CONFLICT" });
-  }
+const traces = new Map();
+for (const [day, night] of nights) {
+if (multiple.get(day)?.some((entry) => entry.trace))
+traces.set(day, { ...(night.trace ?? { error: "totals" }), multiple: true });
+else if (night.trace) traces.set(day, night.trace);
+}
+if (traces.size) result.traces = traces;
+}
+if ((timeline || sessionDates) && source === "membership") {
 
-  // Longest sleep first, then the identifier, like the main session everywhere else in this project.
-  function ranksBefore(night, other) {
-    return night.sleep !== other.sleep ? night.sleep > other.sleep : night.id < other.id;
-  }
 
-  // A reversed window, a whole day in bed or more time asleep than in
-  // bed means at least one endpoint cannot be trusted.
-  function plausibleWindow(start, end, sleep) {
-    if (!start || !end) return true;
-    const window = end.at - start.at;
-    return window > 0 && window < DAY_SECONDS && window + 1 >= sleep;
-  }
+const otherEndDates = new Map();
+for (const { day, wake } of result.nights) {
+const end = nights.get(day).end;
+if (end?.offset && wake != null && end.day !== day) otherEndDates.set(day, end.day);
+}
+if (otherEndDates.size) result.otherEndDates = otherEndDates;
 
-  function finish(nights) {
-    const moments = nights.flatMap(({ start, end }) => [start, end]).filter(Boolean);
-    // Times converted to UTC look like a stay in London. A zero offset is only a local time when the file
-    // also has other offsets, or when this device is at UTC on that date too.
-    const local = moments.some(({ offset }) => offset !== 0);
-    let hiddenClocks = false;
-    const clock = (moment) => {
-      if (!moment) return null;
-      if (local || new Date(moment.at * 1000).getTimezoneOffset() === 0) return moment.clock;
-      hiddenClocks = true;
-      return null;
-    };
-    const results = nights
-      .sort((a, b) => (a.day < b.day ? -1 : 1))
-      .map(({ day, sleep, deep, hrv, low, avgHr, inBed, start, end, bed: localBed, wake: localWake, daily, stages }) => {
-        const plausible = plausibleWindow(start, end, sleep);
-        const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
-        return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake,
-          ...(avgHr != null ? { avgHr } : {}), ...(inBed != null ? { inBed } : {}), ...stages, ...daily };
-      });
-    return hiddenClocks ? { nights: results, hiddenClocks } : { nights: results };
-  }
 
-  function parseClock(value) {
-    if (!value) return null;
-    const ampm = /^(0?[1-9]|1[0-2]):([0-5]\d)(?::00)?[ \u00a0\u202f]+(am|pm)$/i.exec(value);
-    if (ampm) {
-      const hour = Number(ampm[1]) % 12 + (ampm[3].toLowerCase() === "pm" ? 12 : 0);
-      return hour * 60 + Number(ampm[2]);
-    }
-    const match = /^([01]?\d|2[0-3]):([0-5]\d)(?::00)?$/.exec(value);
-    if (!match) throw new Error("Use HH:MM for clock times, for example 07:05. Reopen the original CSV if a spreadsheet changed them.");
-    return Number(match[1]) * 60 + Number(match[2]);
-  }
+if (timeline && multiple.size) {
+const local = (stamp) => stamp?.offset ? { day: stamp.day, clock: stamp.clock } : null;
+result.mainSleeps = new Map();
+for (const [day, group] of multiple) {
+const winner = nights.get(day);
+const ordered = [winner, ...group.filter((entry) => entry !== winner)];
+result.mainSleeps.set(day, ordered.map(({ sleep, start, end }) => {
+const valid = plausibleWindow(start, end, sleep);
+return { sleep, start: valid ? local(start) : null, end: valid ? local(end) : null };
+}));
+}
+}
+}
+if (Object.keys(unread).length) result.unread = unread;
 
-  // Omit unchecked readings rather than writing empty columns for them. Keep
-  // the source on every row, even for a single measure from a demo or a watch.
-  const nightlyColumns = {
-    sleep: "sleep_minutes",
-    deep: "deep_minutes",
-    hrv: "hrv_ms",
-    low: "lowest_hr_bpm",
-    bed: "start_hh_mm",
-    wake: "end_hh_mm",
-  };
+if (!provenance && source === "dashboard" && /^oura-demo-nightly-readings\b/i.test(blob.name))
+result.source = "demo";
+if (result.source === "dashboard" && result.nights.some((row) => row.sleep <= 24 * 60))
+result.checkMinutes = true;
+if (source === "apple-health") result.fromCsv = true;
+return result;
+}
 
-  function selectionCSV({ source, keys, rows }, decimalComma = false) {
-    const delimiter = decimalComma ? ";" : ",";
-    const pad = (n) => String(Math.floor(n)).padStart(2, "0");
-    const fields = { day: "day", ...nightlyColumns, avgHr: "average_hr_bpm", inBed: "time_in_bed_minutes", source: "viewer_source", ...dailyColumns, ...stageColumns };
-    const columns = Object.keys(fields).filter((key) => key === "day" || key === "source" || keys.includes(key));
+async function bytes(blob) {
+try {
+return new Uint8Array(await blob.arrayBuffer());
+} catch {
+throw new Error("The browser could not open this file. Choose it again.");
+}
+}
 
-    function cell(row, key) {
-      if (key === "source") return source;
-      const value = row[key];
-      if (value == null) return "";
-      if (key === "day") return value;
-      if (key === "bed" || key === "wake") return pad(value / 60) + ":" + pad(value % 60);
-      // Four decimals of a minute preserve each whole second on reimport.
-      const duration = key === "sleep" || key === "deep" || key === "inBed" || key in stageColumns;
-      const n = duration ? Number((value / 60).toFixed(4)) : value;
-      if (!decimalComma) return String(n);
-      // 47,125 could mean thousands. The fourth digit makes the unit clear.
-      return String(n).replace(/\.\d{3}$/, "$&0").replace(".", ",");
-    }
 
-    const header = columns.map((key) => fields[key]).join(delimiter);
-    const lines = rows.map((row) => columns.map((key) => cell(row, key)).join(delimiter));
-    return [header, ...lines.sort()].join("\n") + "\n";
-  }
 
-  // Keep the original full-year columns even when a measure has no readings.
-  function csv(model, year) {
-    const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
-    const rows = model.byYear.get(year);
-    const extra = ["avgHr", "inBed", ...Object.keys(dailyColumns)].filter((key) => !model.apple && rows.some((row) => row[key] != null));
-    const stages = Object.keys(stageColumns).filter((key) => rows.some((row) => row[key] != null));
-    return selectionCSV({ source, rows, keys: [...Object.keys(nightlyColumns), ...extra, ...stages] });
-  }
+function legacyTrends(data) {
+const end = data.subarray(0, 8192).findIndex((byte) => byte === 10 || byte === 13);
+if (end <= 0) return;
+const header = new TextDecoder("windows-1252").decode(data.subarray(0, end));
+if (!/°[CF]\b/i.test(header) || !/^[\t -~]+$/.test(header.replace(/°[CF]\b/gi, ""))) return;
+try {
+if (open(header).format.source === "trends")
+return header + new TextDecoder("utf-8", { fatal: true }).decode(data.subarray(end));
+} catch {
 
-  // The daily files next to the sleep file: dailysleep.csv, dailyreadiness.csv and dailyactivity.csv.
-  // Only the date and the columns below are read. The time without the ring is in seconds.
-  const MAX_DAILY_ROWS = 40000;
-  const DAILY = new Map([
-    ["sleepScore", { day: "day", value: "score" }],
-    ["readiness", { day: "day", value: "score" }],
-    ["steps", { day: "day", value: "steps", unworn: "non_wear_time" }],
-  ]);
+}
+}
 
-  // Night comparisons associate the previous day's activity with the following sleep.
-  // A standalone daily table instead preserves the source dates, even without a night.
-  async function daily(blob, kind) {
-    const series = await readDaily(blob, kind, null);
-    return series[kind];
-  }
+function decode(data, allowTrends = false) {
+if (data[0] === 0x50 && data[1] === 0x4b && data[2] === 0x03 && data[3] === 0x04) {
+throw new Error("This is a ZIP archive. Choose the sleep CSV inside it.");
+}
+try {
+return new TextDecoder("utf-8", { fatal: true }).decode(data);
+} catch {
+const text = allowTrends && legacyTrends(data);
+if (text) return text;
+throw new Error("This file is not UTF-8 text. Choose the original CSV, before any spreadsheet saved it.");
+}
+}
 
-  // Read both measures in one pass only when the person requests active calories.
-  const activity = (blob) => readDaily(blob, "steps", null, true);
 
-  async function dayTable(blob, kind, includeBurn = false) {
-    const days = new Set();
-    const series = await readDaily(blob, kind, days, kind === "steps" && includeBurn);
-    return { series, days };
-  }
+function open(text, timeline, membershipOnly) {
 
-  async function readDaily(blob, kind, days, burn = false) {
-    let names = DAILY.get(kind);
-    if (!names) throw new Error("Choose sleepScore, readiness or steps.");
-    if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
-    if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
-    if (days && kind === "steps") names = { ...names, activityScore: "score" };
-    if (burn) names = { ...names, burn: "active_calories" };
-    const { columns, width, records, delimiter } = openDaily(decode(await bytes(blob)), names);
-    const series = {};
-    const fields = [];
-    for (const [key, index] of [[kind, columns.value], ["activityScore", columns.activityScore], ["burn", columns.burn]]) {
-      if (index === undefined) continue;
-      const data = { values: new Map(), skipped: 0, conflicts: 0 };
-      series[key] = data;
-      fields.push({ key, index, data, disputed: new Set() });
-    }
-    const off = new Set();
-    let rows = 0;
-    for (const cells of records) {
-      rows += 1;
-      if (rows > MAX_DAILY_ROWS)
-        throw new Error("This daily CSV has more than 40,000 rows. Choose the original file.");
-      // A split number like 12,000 in a comma-delimited file could shift the later columns.
-      if (delimiter !== "," || fields.every(({ index }) => index === width - 1))
-        trimPadding(cells, width);
-      const day = isoDay(cells[columns.day]?.trim());
-      if (day && cells.length === width) days?.add(day);
-      const date = !days && day && kind === "steps" ? nextDay(day) : day;
-      // Wear time applies even when this row has no usable activity values.
-      const unworn = kind === "steps" && cells.length === width
-        ? nonWear(present(cells[columns.unworn] ?? ""), delimiter) : NaN;
-      if (date && unworn >= DAY_SECONDS) off.add(date);
-      for (const { key, index, data, disputed } of fields) {
-        const value = cells.length === width ? dailyValue(cells[index], delimiter, key, unworn) : NaN;
-        if (value === null) continue;
-        if (Number.isNaN(value) || !date) {
-          data.skipped += 1;
-        } else if (data.values.has(date) && data.values.get(date) !== value) {
-          // A third copy cannot resolve a conflict, even if it matches the first.
-          disputed.add(date);
-        } else {
-          data.values.set(date, value);
-        }
-      }
-    }
-    for (const { key, data, disputed } of fields) {
-      // One row cannot establish activity on a date also marked as fully unworn.
-      if ((key === "steps" || key === "burn") && off.size) {
-        for (const date of off) if (data.values.has(date)) disputed.add(date);
-        if (days) data.offDays = off.size;
-      }
-      for (const date of disputed) data.values.delete(date);
-      data.conflicts = disputed.size;
-      // Keep Oura's scores, including on days without step counts. Flag only
-      // the dates that still have a score after resolving repeated rows.
-      if (key === "activityScore" && off.size) {
-        const kept = new Set([...off].filter(date => data.values.has(date)));
-        if (kept.size) data.unworn = kept;
-      }
-    }
-    return series;
-  }
 
-  function openDaily(text, names) {
-    for (const delimiter of [";", ",", "\t"]) {
-      const records = split(text, delimiter);
-      let header;
-      try {
-        header = (records.next().value ?? []).map((cell) => cell.trim().toLowerCase());
-      } catch {
-        continue;
-      }
-      trimPadding(header);
-      if (!header.includes(names.day) || ![names.value, names.activityScore, names.burn].some(name => name && header.includes(name))) continue;
-      const columns = {};
-      for (const [key, name] of Object.entries(names)) {
-        const index = header.indexOf(name);
-        if (index !== header.lastIndexOf(name)) {
-          throw new Error("This CSV repeats a column name. Choose the original file.");
-        }
-        if (index >= 0) columns[key] = index;
-      }
-      return { columns, width: header.length, records, delimiter };
-    }
-    throw new Error("This is not the expected daily CSV. Choose the original file from Oura's App Data folder.");
-  }
+const required = membershipOnly
+? Object.values(FORMATS.find((format) => format.source === "membership").required)
+: null;
+for (const delimiter of [";", ",", "\t"]) {
+const records = split(text, delimiter);
+let header;
+try {
+header = (records.next().value ?? []).map((cell) => cell.trim().toLowerCase());
+} catch {
+continue;
+}
+trimPadding(header);
+if (required && !required.every((name) => header.includes(name))) continue;
+if (header.length === 2 && header.includes("day") && header.includes("sleep_minutes"))
+throw new Error(
+"This is a comparison template. Open your Oura export first, then choose Compare with another device and Open filled CSV.",
+);
 
-  // A reading, null for no reading, or NaN for an unusable row.
-  function dailyValue(cell, delimiter, kind, unworn) {
-    const text = present(cell);
-    if (text === null) return null;
-    const value = whole(text, delimiter);
-    // Oura scores start at 1, so a zero is a missing measurement.
-    if (kind !== "steps" && kind !== "burn") return value === 0 ? null : value <= 100 ? value : NaN;
-    if (Number.isNaN(value)) return NaN;
-    if (unworn >= DAY_SECONDS) return null;
-    // A zero may mean that the ring stayed off. Require evidence of wear.
-    return value > 0 || unworn >= 0 ? value : NaN;
-  }
 
-  function nonWear(text, delimiter) {
-    // Even the whole seconds establish a day off. Never use a fractional
-    // or ambiguous shorter duration to turn a missing step count into zero.
-    const parts = /^(\d{1,15})([.,])\d+$/.exec(text ?? "");
-    if (parts && (parts[2] === "." || delimiter !== ",") && Number(parts[1]) >= DAY_SECONDS)
-      return DAY_SECONDS;
-    return whole(text, delimiter);
-  }
+if (header.includes("date")) {
+header = header.map((name) => name.replace(/^(total|deep) sleep time$/, "$1 sleep duration"));
+}
+for (const format of FORMATS) {
+if (!Object.values(format.required).every((name) => header.includes(name))) continue;
+const columns = {};
+const extra = format.source === "membership" ? timeline?.columns : null;
+for (const [key, name] of Object.entries({ ...format.required, ...format.optional, ...extra })) {
+const index = header.indexOf(name);
+if (index !== header.lastIndexOf(name)) {
+throw new Error("This CSV repeats a column name. Choose the original file.");
+}
+if (index >= 0) columns[key] = index;
+}
 
-  // Three digits after a separator could be thousands: 12.000 must not become 12 steps.
-  function whole(text, delimiter) {
-    const n = number(text, delimiter !== ",");
-    return Number.isInteger(n) && !/[.,]\d{3}$/.test(text) ? n : NaN;
-  }
 
-  function nextDay(day) {
-    return isoDay(new Date(Date.parse(`${day}T00:00:00Z`) + DAY_SECONDS * 1000).toISOString().slice(0, 10));
+if (format.source === "dashboard" && columns.provenance == null && (columns.deep == null || columns.hrv == null))
+continue;
+return { format, columns, width: header.length, records, delimiter };
+}
+if (header.includes("day") && header.includes("viewer_source") && !header.includes("sleep_minutes"))
+throw new Error("To reopen these nights, export the CSV again and include Time asleep.");
+if (header.includes("date") && header.includes("total sleep duration")) {
+throw new Error(
+"This trends file has no unit for its sleep durations. " +
+"It needs the Bedtime Start, Bedtime End and Total Bedtime columns to confirm them.",
+);
+}
+}
+if (membershipOnly)
+throw new Error(
+"The sleep CSV needs the Oura columns day, type and total_sleep_duration. Choose the original Oura export or its sleepmodel.csv.",
+);
+throw new Error(UNSUPPORTED);
+}
+
+
+function* split(text, delimiter) {
+const stop = new RegExp("[" + delimiter + "\r\n]", "g");
+let cells = [];
+let at = 0;
+while (true) {
+let value = "";
+if (text[at] === '"') {
+let from = at + 1;
+while (true) {
+const quote = text.indexOf('"', from);
+if (quote < 0) throw new Error(MALFORMED);
+value += text.slice(from, quote);
+at = quote + 1;
+if (text[at] !== '"') break;
+value += '"';
+from = at + 1;
+}
+} else {
+stop.lastIndex = at;
+const end = stop.exec(text)?.index ?? text.length;
+value = text.slice(at, end);
+at = end;
+}
+cells.push(value);
+const next = text[at];
+if (next === delimiter) {
+if (cells.length >= MAX_COLUMNS) throw new Error(MALFORMED);
+at += 1;
+continue;
+}
+if (next !== undefined && next !== "\r" && next !== "\n") throw new Error(MALFORMED);
+
+if (cells.some((cell) => cell.trim() !== "")) yield cells;
+cells = [];
+at += 1;
+if (at >= text.length) return;
+}
+}
+
+function present(cell) {
+const value = cell.trim();
+return ["", "null", "none"].includes(value.toLowerCase()) ? null : value;
+}
+
+function holdsNight(row, source) {
+
+if (source === "membership") return !OTHER_SLEEP.includes(row.type?.toLowerCase());
+
+return ["sleep", "deep", "hrv", "low", "avgHr", "inBed", "start", "end", "fromClock", "toClock", ...Object.keys(stageColumns), ...Object.keys(dailyColumns)]
+.some((name) => row[name] != null);
+}
+
+function measure(row, source, delimiter) {
+
+
+const amount = (value) => number(value, source === "dashboard" || delimiter !== ",");
+
+const seconds = (value) => {
+
+
+if (row.provenance && !/^\d+(?:[.,](?:\d{1,2}|\d{4}))?$/.test(value)) return null;
+const n = source === "membership" ? whole(value, delimiter) : amount(value);
+if (n === null) return null;
+if (source === "dashboard") return Math.round(n * 60);
+return Number.isInteger(n) ? n : null;
+};
+const known = source !== "membership" || row.type?.toLowerCase() === "long_sleep";
+const total = known ? seconds(row.sleep) : null;
+
+const sleep = total > 0 && total <= DAY_SECONDS ? total : null;
+
+
+const inBed = seconds(row.inBed);
+const start = instant(row.start), end = instant(row.end);
+
+
+const checked = source === "membership" ? provesSeconds({ sleep, inBed, start, end })
+: source === "trends" || row.provenance === "oura" || row.provenance === "demo";
+const deep = seconds(row.deep);
+const stages = {};
+
+
+const kind = row.provenance === "apple-health" ? "core" : "light";
+for (const key of [kind, "rem"]) {
+const value = seconds(row[key]);
+if (value != null && sleep != null && value <= sleep) stages[key] = value;
+}
+const reading = (value, max) => {
+
+
+if (row.provenance && /^\d{1,15}[.,]\d{3}$/.test(value))
+return Number(value.replace(/[.,]/, "")) > max ? Number(value.replace(",", ".")) : null;
+return amount(value);
+};
+const hrv = reading(row.hrv, 1000);
+const low = reading(row.low, 300);
+
+
+const avgHr = reading(row.avgHr, 300);
+const daily = {};
+if (row.provenance === "oura" || row.provenance === "demo") {
+for (const key of Object.keys(dailyColumns)) {
+
+let value = row[key];
+if ((key === "steps" || key === "burn") && /^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+$/.test(value))
+value = value.replace(/[ \u00a0\u202f]/g, "");
+const n = /^\d{1,15}$/.test(value) ? Number(value) : null;
+if (Number.isSafeInteger(n) && (key === "steps" || key === "burn" ? n >= 0 : n >= 1 && n <= 100)) daily[key] = n;
+}
+}
+return {
+daily,
+stages,
+id: row.id ?? "",
+day: isoDay(row.day),
+sleep,
+deep: deep !== null && sleep !== null && deep <= sleep ? deep : null,
+hrv: hrv >= 0.01 && hrv <= 1000 ? hrv : null,
+low: low >= 1 && low <= 300 ? low : null,
+avgHr: row.avgHr == null || row.provenance === "apple-health" ? undefined
+: avgHr >= 1 && avgHr <= 300 ? avgHr : null,
+inBed: row.inBed == null || row.provenance === "apple-health" ? undefined
+: checked && sleep && inBed >= sleep && inBed <= DAY_SECONDS ? inBed : null,
+start, end,
+bed: row.provenance ? parseClock(row.fromClock) : null,
+wake: row.provenance ? parseClock(row.toClock) : null,
+};
+}
+
+
+function number(value, decimalComma) {
+if (value === null || value === undefined) return null;
+if (/^\d{1,15}(?:\.\d+)?$/.test(value)) return Number(value);
+if (decimalComma && /^\d{1,15},(?:\d{1,2}|\d{4,})$/.test(value)) return Number(value.replace(",", "."));
+return null;
+}
+
+const midnightUTC = day => Date.parse(day + "T00:00:00Z");
+
+function isoDay(value) {
+const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? "");
+if (!parts || parts[1] < "2000" || parts[1] > "2100") return null;
+const date = new Date(midnightUTC(value));
+
+return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : null;
+}
+
+
+function instant(value) {
+const parts = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?(Z|([+-])(\d{2}):?(\d{2}))$/.exec(
+value ?? "",
+);
+if (!parts || isoDay(parts[1]) === null) return null;
+const [, day, hour, minute, second = "0", , sign, offsetHour = "0", offsetMinute = "0"] = parts;
+const offset = (sign === "-" ? -1 : 1) * (Number(offsetHour) * 60 + Number(offsetMinute));
+if (hour > 23 || minute > 59 || second >= 60 || offsetMinute > 59 || Math.abs(offset) > 14 * 60) return null;
+const clock = Number(hour) * 60 + Number(minute);
+return { day, clock, offset, at: midnightUTC(day) / 1000 + (clock - offset) * 60 + Number(second) };
+}
+
+function provesSeconds({ sleep, inBed, start, end }) {
+if (inBed == null || !start || !end) return false;
+return sleep <= inBed && Math.abs(end.at - start.at - inBed) <= 1;
+}
+
+
+
+function repeated(seen, row, night, source) {
+let key = night?.day;
+if (source === "membership")
+key = row.id ? "id " + row.id : night && JSON.stringify([row.day, row.start, row.end]);
+if (!key) return false;
+if (!seen.has(key)) {
+
+
+seen.set(key, source === "trends" && night ? { ...night } : night);
+return false;
+}
+const previous = seen.get(key);
+
+
+if (source === "membership" && previous && night) {
+for (const key of ["avgHr", "inBed"]) if (previous[key] !== night[key]) previous[key] = night[key] = null;
+}
+if (previous?.trace !== undefined && night?.trace !== undefined) {
+const { trace: first, ...left } = previous;
+const { trace: second, ...right } = night;
+if (JSON.stringify(left) === JSON.stringify(right)) {
+if (JSON.stringify(first) !== JSON.stringify(second)) previous.trace = { error: "conflict" };
+return true;
+}
+} else if (JSON.stringify(previous) === JSON.stringify(night)) return true;
+const error = new Error("This file has two different versions of the same night. Choose a single original CSV.");
+throw Object.assign(error, { code: "NIGHT_CONFLICT" });
+}
+
+
+function ranksBefore(night, other) {
+return night.sleep !== other.sleep ? night.sleep > other.sleep : night.id < other.id;
+}
+
+
+
+function plausibleWindow(start, end, sleep) {
+if (!start || !end) return true;
+const window = end.at - start.at;
+return window > 0 && window < DAY_SECONDS && window + 1 >= sleep;
+}
+
+function finish(nights) {
+const moments = nights.flatMap(({ start, end }) => [start, end]).filter(Boolean);
+
+
+const local = moments.some(({ offset }) => offset !== 0);
+let hiddenClocks = false;
+const clock = (moment) => {
+if (!moment) return null;
+if (local || new Date(moment.at * 1000).getTimezoneOffset() === 0) return moment.clock;
+hiddenClocks = true;
+return null;
+};
+const results = nights
+.sort((a, b) => (a.day < b.day ? -1 : 1))
+.map(({ day, sleep, deep, hrv, low, avgHr, inBed, start, end, bed: localBed, wake: localWake, daily, stages }) => {
+const plausible = plausibleWindow(start, end, sleep);
+const [bed, wake] = plausible ? [clock(start), clock(end)] : [null, null];
+return { day, sleep, deep, hrv, low, bed: localBed ?? bed, wake: localWake ?? wake,
+...(avgHr != null ? { avgHr } : {}), ...(inBed != null ? { inBed } : {}), ...stages, ...daily };
+});
+return hiddenClocks ? { nights: results, hiddenClocks } : { nights: results };
+}
+
+function parseClock(value) {
+if (!value) return null;
+const ampm = /^(0?[1-9]|1[0-2]):([0-5]\d)(?::00)?[ \u00a0\u202f]+(am|pm)$/i.exec(value);
+if (ampm) {
+const hour = Number(ampm[1]) % 12 + (ampm[3].toLowerCase() === "pm" ? 12 : 0);
+return hour * 60 + Number(ampm[2]);
+}
+const match = /^([01]?\d|2[0-3]):([0-5]\d)(?::00)?$/.exec(value);
+if (!match) throw new Error("Use HH:MM for clock times, for example 07:05. Reopen the original CSV if a spreadsheet changed them.");
+return Number(match[1]) * 60 + Number(match[2]);
+}
+
+
+
+const nightlyColumns = {
+sleep: "sleep_minutes",
+deep: "deep_minutes",
+hrv: "hrv_ms",
+low: "lowest_hr_bpm",
+bed: "start_hh_mm",
+wake: "end_hh_mm",
+};
+
+function selectionCSV({ source, keys, rows }, decimalComma = false) {
+const delimiter = decimalComma ? ";" : ",";
+const pad = (n) => String(Math.floor(n)).padStart(2, "0");
+const fields = { day: "day", ...nightlyColumns, avgHr: "average_hr_bpm", inBed: "time_in_bed_minutes", source: "viewer_source", ...dailyColumns, ...stageColumns };
+const columns = Object.keys(fields).filter((key) => key === "day" || key === "source" || keys.includes(key));
+
+function cell(row, key) {
+if (key === "source") return source;
+const value = row[key];
+if (value == null) return "";
+if (key === "day") return value;
+if (key === "bed" || key === "wake") return pad(value / 60) + ":" + pad(value % 60);
+
+const duration = key === "sleep" || key === "deep" || key === "inBed" || key in stageColumns;
+const n = duration ? Number((value / 60).toFixed(4)) : value;
+if (!decimalComma) return String(n);
+
+return String(n).replace(/\.\d{3}$/, "$&0").replace(".", ",");
+}
+
+const header = columns.map((key) => fields[key]).join(delimiter);
+const lines = rows.map((row) => columns.map((key) => cell(row, key)).join(delimiter));
+return [header, ...lines.sort()].join("\n") + "\n";
+}
+
+
+function csv(model, year) {
+const source = model.demo ? "demo" : model.apple ? "apple-health" : model.manual ? "manual" : "oura";
+const rows = model.byYear.get(year);
+const extra = ["avgHr", "inBed", ...Object.keys(dailyColumns)].filter((key) => !model.apple && rows.some((row) => row[key] != null));
+const stages = Object.keys(stageColumns).filter((key) => rows.some((row) => row[key] != null));
+return selectionCSV({ source, rows, keys: [...Object.keys(nightlyColumns), ...extra, ...stages] });
+}
+
+
+
+const MAX_DAILY_ROWS = 40000;
+const DAILY = new Map([
+["sleepScore", { day: "day", value: "score" }],
+["readiness", { day: "day", value: "score" }],
+["steps", { day: "day", value: "steps", unworn: "non_wear_time" }],
+]);
+
+
+
+async function daily(blob, kind) {
+const series = await readDaily(blob, kind, null);
+return series[kind];
+}
+
+
+const activity = (blob) => readDaily(blob, "steps", null, true);
+
+async function dayTable(blob, kind, includeBurn = false) {
+const days = new Set();
+const series = await readDaily(blob, kind, days, kind === "steps" && includeBurn);
+return { series, days };
+}
+
+async function readDaily(blob, kind, days, burn = false) {
+let names = DAILY.get(kind);
+if (!names) throw new Error("Choose sleepScore, readiness or steps.");
+checkCSV(blob);
+if (days && kind === "steps") names = { ...names, activityScore: "score" };
+if (burn) names = { ...names, burn: "active_calories" };
+const { columns, width, records, delimiter } = openDaily(decode(await bytes(blob)), names);
+const series = {};
+const fields = [];
+for (const [key, index] of [[kind, columns.value], ["activityScore", columns.activityScore], ["burn", columns.burn]]) {
+if (index === undefined) continue;
+const data = { values: new Map(), skipped: 0, conflicts: 0 };
+series[key] = data;
+fields.push({ key, index, data, disputed: new Set() });
+}
+const off = new Set();
+let rows = 0;
+for (const cells of records) {
+rows += 1;
+if (rows > MAX_DAILY_ROWS)
+throw new Error("This daily CSV has more than 40,000 rows. Choose the original file.");
+
+if (delimiter !== "," || fields.every(({ index }) => index === width - 1))
+trimPadding(cells, width);
+const day = isoDay(cells[columns.day]?.trim());
+if (day && cells.length === width) days?.add(day);
+const date = !days && day && kind === "steps" ? nextDay(day) : day;
+
+const unworn = kind === "steps" && cells.length === width
+? nonWear(present(cells[columns.unworn] ?? ""), delimiter) : NaN;
+if (date && unworn >= DAY_SECONDS) off.add(date);
+for (const { key, index, data, disputed } of fields) {
+const value = cells.length === width ? dailyValue(cells[index], delimiter, key, unworn) : NaN;
+if (value === null) continue;
+if (Number.isNaN(value) || !date) {
+data.skipped += 1;
+} else if (data.values.has(date) && data.values.get(date) !== value) {
+
+disputed.add(date);
+} else {
+data.values.set(date, value);
+}
+}
+}
+for (const { key, data, disputed } of fields) {
+
+if ((key === "steps" || key === "burn") && off.size) {
+for (const date of off) if (data.values.has(date)) disputed.add(date);
+if (days) data.offDays = off.size;
+}
+for (const date of disputed) data.values.delete(date);
+data.conflicts = disputed.size;
+
+
+if (key === "activityScore" && off.size) {
+const kept = new Set([...off].filter(date => data.values.has(date)));
+if (kept.size) data.unworn = kept;
+}
+}
+return series;
+}
+
+function openDaily(text, names) {
+for (const delimiter of [";", ",", "\t"]) {
+const records = split(text, delimiter);
+let header;
+try {
+header = (records.next().value ?? []).map((cell) => cell.trim().toLowerCase());
+} catch {
+continue;
+}
+trimPadding(header);
+if (!header.includes(names.day) || ![names.value, names.activityScore, names.burn].some(name => name && header.includes(name))) continue;
+const columns = {};
+for (const [key, name] of Object.entries(names)) {
+const index = header.indexOf(name);
+if (index !== header.lastIndexOf(name)) {
+throw new Error("This CSV repeats a column name. Choose the original file.");
+}
+if (index >= 0) columns[key] = index;
+}
+return { columns, width: header.length, records, delimiter };
+}
+throw new Error("This is not the expected daily CSV. Choose the original file from Oura's App Data folder.");
+}
+
+
+function dailyValue(cell, delimiter, kind, unworn) {
+const text = present(cell);
+if (text === null) return null;
+const value = whole(text, delimiter);
+
+if (kind !== "steps" && kind !== "burn") return value === 0 ? null : value <= 100 ? value : NaN;
+if (Number.isNaN(value)) return NaN;
+if (unworn >= DAY_SECONDS) return null;
+
+return value > 0 || unworn >= 0 ? value : NaN;
+}
+
+function nonWear(text, delimiter) {
+
+
+const parts = /^(\d{1,15})([.,])\d+$/.exec(text ?? "");
+if (parts && (parts[2] === "." || delimiter !== ",") && Number(parts[1]) >= DAY_SECONDS)
+return DAY_SECONDS;
+return whole(text, delimiter);
+}
+
+
+function whole(text, delimiter) {
+const n = number(text, delimiter !== ",");
+return Number.isInteger(n) && !/[.,]\d{3}$/.test(text) ? n : NaN;
+}
+
+function nextDay(day) {
+return isoDay(new Date(midnightUTC(day) + DAY_SECONDS * 1000).toISOString().slice(0, 10));
 }
 
 

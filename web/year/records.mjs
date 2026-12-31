@@ -81,9 +81,13 @@ export const OuraRecords = (() => {
     while (cells.length > width && cells.at(-1).trim() === "") cells.pop();
   }
 
-  async function sleepRows(blob, timeline, membershipOnly) {
+  function checkCSV(blob) {
     if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
     if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
+  }
+
+  async function sleepRows(blob, timeline, membershipOnly) {
+    checkCSV(blob);
     const text = decode(await bytes(blob), !membershipOnly);
     if (text.trim() === "") throw new Error("This file is empty.");
 
@@ -375,7 +379,7 @@ export const OuraRecords = (() => {
 
   // One array of cells per line. A quote only has a meaning at the start of a cell, as in Python's csv module.
   function* split(text, delimiter) {
-    const stop = new RegExp(`[${delimiter}\r\n]`, "g");
+    const stop = new RegExp("[" + delimiter + "\r\n]", "g");
     let cells = [];
     let at = 0;
     while (true) {
@@ -511,10 +515,12 @@ export const OuraRecords = (() => {
     return null;
   }
 
+  const midnightUTC = day => Date.parse(day + "T00:00:00Z");
+
   function isoDay(value) {
     const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? "");
     if (!parts || parts[1] < "2000" || parts[1] > "2100") return null;
-    const date = new Date(`${value}T00:00:00Z`);
+    const date = new Date(midnightUTC(value));
     // February 30 either fails to parse or moves to March.
     return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : null;
   }
@@ -529,7 +535,7 @@ export const OuraRecords = (() => {
     const offset = (sign === "-" ? -1 : 1) * (Number(offsetHour) * 60 + Number(offsetMinute));
     if (hour > 23 || minute > 59 || second >= 60 || offsetMinute > 59 || Math.abs(offset) > 14 * 60) return null;
     const clock = Number(hour) * 60 + Number(minute);
-    return { day, clock, offset, at: Date.parse(`${day}T00:00:00Z`) / 1000 + (clock - offset) * 60 + Number(second) };
+    return { day, clock, offset, at: midnightUTC(day) / 1000 + (clock - offset) * 60 + Number(second) };
   }
 
   function provesSeconds({ sleep, inBed, start, end }) {
@@ -542,7 +548,7 @@ export const OuraRecords = (() => {
   function repeated(seen, row, night, source) {
     let key = night?.day;
     if (source === "membership")
-      key = row.id ? `id ${row.id}` : night && JSON.stringify([row.day, row.start, row.end]);
+      key = row.id ? "id " + row.id : night && JSON.stringify([row.day, row.start, row.end]);
     if (!key) return false;
     if (!seen.has(key)) {
       // Each date normally occurs once. Serialize only on a collision,
@@ -689,8 +695,7 @@ export const OuraRecords = (() => {
   async function readDaily(blob, kind, days, burn = false) {
     let names = DAILY.get(kind);
     if (!names) throw new Error("Choose sleepScore, readiness or steps.");
-    if (typeof blob?.arrayBuffer !== "function") throw new Error("Choose a CSV file.");
-    if (blob.size > MAX_MIB * 1024 ** 2) throw new Error(`Choose a file of ${MAX_MIB} MiB or less.`);
+    checkCSV(blob);
     if (days && kind === "steps") names = { ...names, activityScore: "score" };
     if (burn) names = { ...names, burn: "active_calories" };
     const { columns, width, records, delimiter } = openDaily(decode(await bytes(blob)), names);
@@ -802,7 +807,7 @@ export const OuraRecords = (() => {
   }
 
   function nextDay(day) {
-    return isoDay(new Date(Date.parse(`${day}T00:00:00Z`) + DAY_SECONDS * 1000).toISOString().slice(0, 10));
+    return isoDay(new Date(midnightUTC(day) + DAY_SECONDS * 1000).toISOString().slice(0, 10));
   }
 
   // Keep the two-column Streamlit template separate from formats that can
