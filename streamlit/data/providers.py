@@ -64,7 +64,7 @@ class AccessRefused(Exception):
     """Oura accepted the token but not this collection. Carries nothing from the response."""
 
 
-_DAILY = frozenset({"daily_sleep", "daily_readiness", "daily_activity"})
+_DAILY = frozenset({"daily_sleep", "daily_readiness", "daily_activity", "daily_stress", "daily_spo2"})
 _optional_daily: ContextVar[set[str] | None] = ContextVar("optional_daily", default=None)
 
 

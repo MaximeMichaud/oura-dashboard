@@ -59,6 +59,9 @@ def test_files_keep_the_chosen_fields_on_each_original_day():
         (("hrv_ms", "deep_seconds", "lowest_hr_bpm"), ["sleep"]),
         (("sleep_score",), ["daily_sleep"]),
         (("readiness_score", "steps"), ["daily_readiness", "daily_activity"]),
+        (("stress_high_seconds", "recovery_high_seconds"), ["daily_stress"]),
+        (("spo2_average_percent",), ["daily_spo2"]),
+        (("recovery_high_seconds", "spo2_average_percent", "steps"), ["daily_activity", "daily_stress", "daily_spo2"]),
     ],
 )
 def test_export_itself_requests_only_relevant_collections(columns, collections):
@@ -83,11 +86,42 @@ def home(monkeypatch):
     return app, provider, send
 
 
+def test_optional_daily_fields_never_borrow_another_date_or_count_a_fraction_as_a_percentage():
+    provider = ApiProvider("")
+    records = {
+        "daily_stress": [
+            {"day": "2026-12-28", "stress_high": 0, "recovery_high": 600},
+            {"day": "2026-12-29", "stress_high": 60, "recovery_high": 0},
+            {"day": "2026-12-29", "recovery_high": 12},
+            {"day": "2026-12-31", "stress_high": 90000, "recovery_high": "25"},
+        ],
+        "daily_spo2": [
+            {"day": "2026-12-28", "spo2_percentage": {"average": 0.98}},
+            {"day": "2026-12-29", "spo2_percentage": {"average": 97.5}},
+            {"day": "2027-01-01", "spo2_percentage": {"average": 96}},
+            {"day": "2027-01-02", "spo2_percentage": {"average": 0}},
+            {"day": "2027-01-03", "spo2_percentage": 95},
+        ],
+    }
+    provider._fetch_cached = Mock(side_effect=lambda name, start, end: records[name])
+    rows = provider.daily_export(START, END, ("stress_high_seconds", "recovery_high_seconds", "spo2_average_percent"))
+    assert [list(r.values()) for r in rows] == [
+        ["2026-12-28", 0, 600, None],
+        ["2026-12-29", None, 12, 97.5],
+        ["2026-12-30", None, None, None],
+        ["2026-12-31", None, None, None],
+        ["2027-01-01", None, None, 96],
+        ["2027-01-02", None, None, None],
+        ["2027-01-03", None, None, None],
+    ]
+
+
 def test_only_submitted_dates_and_columns_leave_the_button(home):
     app, provider, send = home
     provider.daily_export.assert_not_called()
     app.session_state["daily_export"] = True
     app.run()
+    assert app.multiselect(key="daily_columns").options == list(MEASURES.values())
     assert not app.exception
     app.radio(key="daily_period").set_value("Previous 7 days").run()
     assert any("2027-01-03 may be incomplete" in item.value for item in app.caption)

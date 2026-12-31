@@ -23,6 +23,8 @@ OPTIONAL_MEASURES = {
     "spo2_average_percent": "Average overnight SpO₂ (%)",
 }
 
+NIGHT_MEASURES = frozenset({"sleep_seconds", "deep_seconds", "light_seconds", "rem_seconds", "hrv_ms", "lowest_hr_bpm"})
+
 # Keep a single snapshot, including dates that only occur in one collection.
 # Only the fixed table and field names below can enter the query. The column
 # groups follow the arguments of measurements(), including its supporting data.
@@ -31,7 +33,7 @@ _SOURCES = (
     ({"readiness_score"}, "daily_readiness r", ("r.score",)),
     ({"activity_score", "steps"}, "daily_activity a", ("a.score", "a.steps", "a.non_wear_time")),
     (
-        {"sleep_seconds", "deep_seconds", "light_seconds", "rem_seconds", "hrv_ms", "lowest_hr_bpm"},
+        NIGHT_MEASURES,
         "sleep_primary p",
         ("p.total_sleep", "p.deep_sleep", "p.light_sleep", "p.rem_sleep", "p.average_hrv", "p.lowest_heart_rate"),
     ),

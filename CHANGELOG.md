@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* [Export stress, recovery and overnight SpO₂ from the terminal](docs/cli.md#export-stress-recovery-and-oxygen-for-90-days). Choose any of the three extra columns with `--columns`. Existing CSV and JSON exports keep the same defaults.
+* Export stress, recovery and overnight SpO₂ from [Streamlit Home](docs/exports.md#choose-daily-csv-columns) with a live connection or automatic sync. In the [terminal](docs/cli.md#export-stress-recovery-and-oxygen-for-90-days), choose any of the three extra columns with `--columns`. Existing CSV and JSON exports keep the same defaults.
 
 * Stage times are estimated from bedtime. Look for ≈ in the chart and table. Stage CSV files now end with `assumed_start`, set to 1, including in UTC.
 

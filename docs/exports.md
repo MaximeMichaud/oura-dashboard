@@ -67,6 +67,14 @@ a new week without waiting for another export from Oura.
 4. Choose **Download daily CSV**. Readings use a decimal point. A gap leaves a blank cell,
    even on dates when all measurements are missing. Keep the downloaded file private.
 
+To put stress and overnight readings side by side with a live connection or automatic sync,
+choose **High stress (s)**, **High recovery (s)** and **Average overnight SpO₂ (%)**.
+Each duration counts seconds in that zone on the Oura date shown. A recorded zero counts.
+The oxygen column gives the overnight average for the same Oura date, even if the sleep duration
+is missing. If Oura declines access to one collection, its columns stay blank and the others
+remain available. For a ZIP, [select these measurements in the browser](sleep-year.md#daily-spreadsheet-columns)
+before opening the file. Streamlit’s CSV import covers the original ten daily measurements.
+
 Closing the panel or leaving the page resets the period and columns. Check both before downloading.
 
 With [CSV files](setup.md#open-an-oura-export), the 7-day and 30-day options end at the earlier of yesterday

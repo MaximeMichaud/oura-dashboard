@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from data.daily_export import MEASURES
+from data.daily_export import MEASURES, OPTIONAL_MEASURES
 from data.local_exports import daily_file
 from data.providers import optional_daily_readings
 
@@ -11,7 +11,14 @@ from components import sidebar
 from components.exports import private_download
 
 _PERIODS = {"Sidebar dates": None, "Previous 7 days": 7, "Previous 30 days": 30}
-_DAILY_LABELS = {"daily_sleep": "sleep scores", "daily_readiness": "readiness", "daily_activity": "activity and steps"}
+_ALL_MEASURES = MEASURES | OPTIONAL_MEASURES
+_DAILY_LABELS = {
+    "daily_sleep": "sleep scores",
+    "daily_readiness": "readiness",
+    "daily_activity": "activity and steps",
+    "daily_stress": "stress and recovery",
+    "daily_spo2": "overnight SpO₂",
+}
 
 
 def _preview(rows: list[dict], counts: dict[str, int]) -> None:
@@ -29,7 +36,7 @@ def _preview(rows: list[dict], counts: dict[str, int]) -> None:
         table = ["| Reading | Value | Days |", "| --- | ---: | ---: |"]
         for key, count in counts.items():
             value = values[key] if values[key] is not None else "–"
-            table.append(f"| {MEASURES[key]} | {value} | {count} |")
+            table.append(f"| {_ALL_MEASURES[key]} | {value} | {count} |")
         st.markdown("\n".join(table))
         st.caption("“Days” shows how many dates have this reading. The preview doesn’t change the file.")
 
@@ -58,12 +65,13 @@ def show_daily_export(provider, timezone: str) -> None:
             st.caption(f"The last date in your files is included. Readings for {end} may be incomplete.")
         elif end == today:
             st.caption("Today’s readings may still change.")
+        options = MEASURES if st.session_state["provider_mode"] == "export" else _ALL_MEASURES
         columns = tuple(
             st.multiselect(
                 "Columns after the date",
-                list(MEASURES),
+                list(options),
                 default=["sleep_seconds", "hrv_ms", "steps"],
-                format_func=MEASURES.get,
+                format_func=options.get,
                 key="daily_columns",
                 placeholder="Select one or more measurements",
             )
@@ -85,7 +93,7 @@ def show_daily_export(provider, timezone: str) -> None:
         coverage = f"{populated} of {len(rows)} dates have at least one selected reading." if length > 1 else ""
         st.caption((coverage + " Gaps stay blank.").strip())
         counts = {name: sum(row[name] is not None for row in rows) for name in columns}
-        if absent := [MEASURES[name] for name, count in counts.items() if not count]:
+        if absent := [options[name] for name, count in counts.items() if not count]:
             st.warning("No readings in this range for " + ", ".join(absent) + ". The CSV keeps empty cells.")
         _preview(rows, counts)
         private_download(

@@ -433,7 +433,7 @@ class ApiProvider:
     # Trends
     # ------------------------------------------------------------------
     def daily_export(self, start: date, end: date, columns: tuple[str, ...]) -> list[dict]:
-        """Read each requested collection once. File sessions have the same four collections."""
+        """Read each requested collection once. File sessions offer the four core collections."""
         wanted = set(daily_export.checked_columns(columns))
 
         def daily(name, *fields):
@@ -444,11 +444,13 @@ class ApiProvider:
         sleep = daily("daily_sleep", "sleep_score")
         readiness = daily("daily_readiness", "readiness_score")
         activity = daily("daily_activity", "activity_score", "steps")
+        stress = daily("daily_stress", "stress_high_seconds", "recovery_high_seconds")
+        oxygen = daily("daily_spo2", "spo2_average_percent")
         nights = {}
-        if wanted.difference({"sleep_score", "readiness_score", "activity_score", "steps"}):
+        if not wanted.isdisjoint(daily_export.NIGHT_MEASURES):
             nights = _primary_sleep_by_day(self._fetch_cached("sleep", start, end))
         readings = {}
-        for day in sleep.keys() | readiness.keys() | activity.keys() | nights.keys():
+        for day in sleep.keys() | readiness.keys() | activity.keys() | nights.keys() | stress.keys() | oxygen.keys():
             steps = activity.get(day, {})
             night = nights.get(day, {})
             readings[day] = daily_export.measurements(
@@ -463,6 +465,9 @@ class ApiProvider:
                 rem=night.get("rem_sleep_duration"),
                 hrv=night.get("average_hrv"),
                 low=night.get("lowest_heart_rate"),
+                stress=stress.get(day, {}).get("stress_high"),
+                recovery=stress.get(day, {}).get("recovery_high"),
+                spo2=_positive_spo2(oxygen.get(day, {})),
             )
         return daily_export.calendar(start, end, readings, columns)
 

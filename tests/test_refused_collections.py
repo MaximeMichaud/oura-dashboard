@@ -388,6 +388,38 @@ def test_daily_csv_explains_a_refusal_and_keeps_authorized_columns(oura, monkeyp
     assert oura.calls.count(endpoint) == 1
 
 
+@pytest.mark.parametrize(
+    ("endpoint", "label", "last"),
+    [
+        ("daily_stress", "stress and recovery", "97.1,,,25200"),
+        ("daily_spo2", "overnight SpO₂", ",7200,3600,25200"),
+    ],
+)
+def test_daily_picker_keeps_the_other_columns_when_an_optional_reading_is_refused(
+    oura, monkeypatch, endpoint, label, last
+):
+    oura.refused = {endpoint}
+    send = Mock()
+    monkeypatch.setattr("components.exports._send_file", send)
+    app = _open(HOME, daily_export=True, daily_period="Previous 7 days")
+    choice = app.multiselect(key="daily_columns")
+    assert choice.value == ["sleep_seconds", "hrv_ms", "steps"]
+    fields = ["spo2_average_percent", "recovery_high_seconds", "stress_high_seconds", "sleep_seconds"]
+    choice.set_value(fields).run()
+    assert not app.exception
+    assert any(f"Oura declined access to {label}" in item.value for item in app.warning)
+    send.assert_not_called()
+    app.session_state["daily_preview"] = True
+    _checked(app.button(key="daily_save").click().run())
+    assert any("High recovery (s)" in item.value and "SpO₂ (%)" in item.value for item in app.markdown)
+    expected = "Average overnight SpO₂ (%) | 97.1 | 7" if endpoint == "daily_stress" else "High stress (s) | 3600 | 7"
+    assert any(expected in item.value for item in app.markdown)
+    assert send.call_args.kwargs["data"]["report"].splitlines() == [
+        "day," + ",".join(fields),
+        *(f"2026-05-{day},{last}" for day in range(13, 20)),
+    ]
+
+
 def test_date_presets_distinguish_today_from_seven_completed_days(oura, monkeypatch):
     send = Mock()
     monkeypatch.setattr("components.exports._send_file", send)
