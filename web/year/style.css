@@ -949,20 +949,23 @@ footer a {
 main {
   flex: 1;
 }
-body.loading :is(header nav, #welcome) {
-  visibility: hidden;
-}
-#opening {
-  position: absolute;
-  inset-inline: 1rem;
-  text-align: center;
-}
-body:has(#browser-help) :is(header nav, #welcome, #opening) {
+/* Before the script runs, only a saved copy has a data template. */
+body.loading :is(header nav, #welcome),
+#opening .report-help,
+#oura-year-data + #opening .start-help {
   display: none;
+}
+#oura-year-data + #opening .report-help {
+  display: block;
 }
 #browser-help {
   max-width: 36rem;
-  margin: 1.5rem auto;
+  margin: 1rem auto;
+}
+#browser-help .start-help a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
 }
 #browser-help a,
 #reopen-start {

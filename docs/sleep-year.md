@@ -1998,6 +1998,10 @@ or [host the empty viewer](setup.md#host-the-empty-viewer) as a single page on y
 The [v0.5.0 download](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
 predates these features. Both files start empty and work without a web server.
 
+If you see **Your Oura data** instead of the file picker, follow **How to get your Oura ZIP** for
+the export steps. To open the ZIP, use a browser with JavaScript. If you see **Your private
+sleep report**, you already have a saved report and can reopen it without the ZIP.
+
 **On Android**, open the viewer and saved reports from **Downloads** with **Chrome**.
 If the buttons don’t work in a file preview, [reopen your report](https://maximemichaud.github.io/oura-dashboard/#reopen)
 in a browser. Choose **Open my HTML report**, then select the private file from your downloads.

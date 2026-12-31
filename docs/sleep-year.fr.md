@@ -2160,6 +2160,11 @@ avec un seul fichier HTML. Gardez vos bilans personnels hors du site.
 La [version v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
 précède ces fonctions. Les deux fichiers s’ouvrent sans données et sans serveur web.
 
+Si vous voyez **Vos données Oura** à la place du sélecteur de fichiers, le lien **Comment obtenir
+votre ZIP Oura** explique où demander l’export. Pour lire le ZIP, ouvrez la page dans un
+navigateur avec JavaScript. Si vous voyez **Votre bilan de sommeil privé**, vous pouvez
+rouvrir ce bilan sans le ZIP.
+
 **Sur Android**, ouvrez le lecteur et les bilans enregistrés avec **Chrome** depuis
 **Téléchargements**. Si les boutons de l’aperçu ne répondent pas,
 [rouvrez votre bilan](https://maximemichaud.github.io/oura-dashboard/?lang=fr#reopen) dans un navigateur.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* When a preview blocks JavaScript, the empty viewer links to the export instructions and a saved report explains how to [reopen it](docs/sleep-year.md#work-offline).
 * Fix rounding when two decimal readings fall on either side of a half-tenth. For example, nightly HRV values of 10.1 and 10.2 ms now give a displayed median of 10.2 ms.
 
 * [Compare a night with the previous 28 days](docs/sleep-year.md#compare-one-night-with-the-previous-28-days) in the offline viewer. See time asleep, deep sleep and HRV beside the median and number of earlier nights with each reading.

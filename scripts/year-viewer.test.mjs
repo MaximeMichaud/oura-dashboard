@@ -2940,8 +2940,24 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           await preview.goto(url);
           assert.equal(await preview.isVisible("#choose"), false);
           const help = preview.locator("#browser-help");
-          assert.match(await help.innerText(), /Downloads.*Chrome/s);
-          assert.match(await help.innerText(), /Téléchargements.*Chrome/s);
+          const savedCopy = url !== viewer.href;
+          const content = await help.innerText();
+          const links = await help.locator("a:visible").evaluateAll(all => all.map(a => a.href));
+          const root = "https://maximemichaud.github.io/oura-dashboard/";
+          assert.match(content, /JavaScript.*JavaScript/s);
+          assert.doesNotMatch(content, /2024|7 h 30|7:30|27000/);
+          if (savedCopy) {
+            assert.match(content, /Downloads.*Chrome/s);
+            assert.match(content, /Téléchargements.*Chrome/s);
+            assert.deepEqual(links, [root + "#reopen", root + "?lang=fr#reopen"]);
+          } else {
+            assert.match(content, /HRV.*ZIP.*VFC.*ZIP/s);
+            assert.doesNotMatch(content, /Downloads|Téléchargements/);
+            assert.deepEqual(links, [
+              root + "oura-without-subscription/#get-zip",
+              root + "fr/oura-sans-abonnement/#get-zip",
+            ]);
+          }
           const box = await help.boundingBox();
           assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.y + box.height <= 568);
         }

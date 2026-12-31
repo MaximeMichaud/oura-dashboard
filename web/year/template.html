@@ -48,17 +48,29 @@
  </nav>
 </header>
 <main class="wrap">
- <noscript>
-  <section id="browser-help">
-   <h1>Open in a browser</h1>
-   <p>On Android, open the HTML file from <strong>Downloads</strong> in <strong>Chrome</strong>. If you only see a preview, <a href="https://maximemichaud.github.io/oura-dashboard/#reopen" rel="noreferrer">open the viewer</a> and select your saved report. Your nights stay on this device.</p>
-   <div lang="fr">
-    <h2>Ouvrir dans un navigateur</h2>
-    <p>Sur Android, ouvrez le fichier HTML depuis <strong>Téléchargements</strong> avec <strong>Chrome</strong>. Si vous ne voyez qu’un aperçu, <a href="https://maximemichaud.github.io/oura-dashboard/?lang=fr#reopen" rel="noreferrer">ouvrez le lecteur</a> et choisissez votre bilan. Vos nuits restent sur cet appareil.</p>
-   </div>
-  </section>
- </noscript>
- <p id="opening" role="status">Loading the viewer… <span lang="fr">Chargement du lecteur…</span></p>
+ <!--OURA_YEAR_DATA-->
+ <div id="opening">
+  <div id="browser-help">
+   <section class="start-help">
+    <h1>Your Oura data</h1>
+    <p>Compare sleep and HRV over time. Open this page in a browser with JavaScript to read your Oura ZIP or enter your nights. Your data stays on this device.</p>
+    <a href="https://maximemichaud.github.io/oura-dashboard/oura-without-subscription/#get-zip" rel="noreferrer">How to get your Oura ZIP</a>
+    <div lang="fr">
+     <h2>Vos données Oura</h2>
+     <p>Suivez votre sommeil et votre VFC. Ouvrez cette page dans un navigateur avec JavaScript pour lire votre ZIP Oura ou saisir vos nuits. Vos données restent sur cet appareil.</p>
+     <a href="https://maximemichaud.github.io/oura-dashboard/fr/oura-sans-abonnement/#get-zip" rel="noreferrer">Comment obtenir votre ZIP Oura</a>
+    </div>
+   </section>
+   <section class="report-help">
+    <h1>Your private sleep report</h1>
+    <p>Open this file in a browser with JavaScript. On Android, open it from <strong>Downloads</strong> in <strong>Chrome</strong>. If you only see a preview, <a href="https://maximemichaud.github.io/oura-dashboard/#reopen" rel="noreferrer">open the viewer</a> and select this file. Your nights stay on this device.</p>
+    <div lang="fr">
+     <h2>Votre bilan de sommeil privé</h2>
+     <p>Ouvrez ce fichier dans un navigateur avec JavaScript. Sur Android, ouvrez-le depuis <strong>Téléchargements</strong> avec <strong>Chrome</strong>. Si vous ne voyez qu’un aperçu, <a href="https://maximemichaud.github.io/oura-dashboard/?lang=fr#reopen" rel="noreferrer">ouvrez le lecteur</a> et choisissez ce fichier. Vos nuits restent sur cet appareil.</p>
+    </div>
+   </section>
+  </div>
+ </div>
  <input type="file" accept=".csv,.zip,text/csv,application/zip" id="picker" hidden>
  <div id="notice" role="alert" hidden></div>
  <button class="learn" id="android-help" hidden data-fr="Comment obtenir le ZIP Oura">How to get the Oura ZIP</button>
@@ -2086,7 +2098,6 @@
  <button id="poster-copy" class="learn" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
  <p role="status" class="hint" id="poster-link-status"></p>
 </dialog>
-<!--OURA_YEAR_DATA-->
 <script>/*__SCRIPT__*/</script>
 </body>
 </html>
