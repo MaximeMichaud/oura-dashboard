@@ -847,6 +847,14 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.inputValue("#trend-second"), "peakHrv");
     assert.equal(await page.isChecked("#trend-paired"), true);
     assert.deepEqual(await labels(), ["57 ms", "81 ms"]);
+    // The keyboard focus outline must leave the date below the slider readable.
+    await page.locator("#trend-position").focus();
+    assert.ok(await page.evaluate(() => {
+      const bar = document.getElementById("trend-position");
+      const style = getComputedStyle(bar);
+      const edge = bar.getBoundingClientRect().bottom + parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+      return document.querySelector("#trend-axis span:last-child").getBoundingClientRect().top >= edge;
+    }));
     assert.equal(await page.locator("#trend-charts canvas").count(), 1);
     assert.ok(await page.isHidden("#trend-compare"));
     assert.match(await page.textContent("#trend-samples"), /3\/4.*bedtime/i);
