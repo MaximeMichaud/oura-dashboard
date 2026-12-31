@@ -241,7 +241,7 @@ SOFTWARE.
  <div>
   <p class="eyebrow">Oura Ring · Export CSV</p>
   <h1>Fréquence cardiaque Oura <em>à l’heure locale</em></h1>
-  <p class="lead">Retrouvez un entraînement dans votre ZIP Oura. Consultez chaque relevé et enregistrez un CSV avec l’heure locale et le temps universel.</p>
+  <p class="lead">Retrouvez un entraînement ou suivez votre pouls en journée sur 30 jours. Exportez les relevés en heure locale et en UTC ou les moyennes quotidiennes en CSV.</p>
   <a id="convert" href="../../index.html?lang=fr#heart-rate-csv">Ouvrir les relevés <span aria-hidden="true">→</span></a>
   <p class="note">Bêta · Vos fichiers restent sur cet appareil. Aucune clé API.</p>
  </div>
@@ -296,6 +296,10 @@ SOFTWARE.
   </details>
   <details><summary>Pourquoi des points manquent-ils ?</summary>
    <p>L’outil montre les relevés du fichier. Leur espacement peut varier. <a href="https://support.ouraring.com/hc/fr/articles/4410656562579">Oura explique certaines interruptions</a>. Si le nom du CSV comporte un numéro, ouvrez le ZIP pour retrouver les autres parties. Les fichiers et les colonnes peuvent varier selon l’export.</p>
+  </details>
+  <details id="daytime"><summary>Comment suivre mon pouls en journée avec Oura ?</summary>
+   <p>Ouvrez votre ZIP dans <a href="../../index.html?lang=fr#heart-rate-csv">l’outil de fréquence cardiaque</a>. Vérifiez le fuseau, puis choisissez <b>30 jours</b> et <b>Moyenne par jour · awake</b>. Parcourez les points pour lire la médiane, le minimum, le maximum et le nombre de relevés du jour.</p>
+   <p>Seuls les relevés qu’Oura classe dans <code>awake</code> comptent. Il peut rester des trous même si vous portiez la bague. Par semaine ou par mois, chaque jour mesuré a le même poids. Le CSV indique le nombre de jours mesurés.</p>
   </details>
   <details id="monthly"><summary>Comment comparer mon pouls moyen et ma VFC par mois ?</summary>
    <p>Ouvrez les <a href="../../index.html?lang=fr#sleep-trends">tendances du sommeil</a> avec votre ZIP Oura ou <code>sleepmodel.csv</code>. Choisissez <b>Pouls moyen (fichier)</b> et <b>VFC</b>, puis <b>Par mois</b>. Chaque point indique la médiane des valeurs nocturnes du mois.</p>

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-y5nHHpHf0jqI6Z1RRs2xyKfSObeNt56m3oEhgQq+KF8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qI+JQk6NFnyK+8VPZKaSC13NU6vdczDlLxpgoN4EYWs='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5519,7 +5519,7 @@ font-size: 1rem;
 padding: .4rem;
 }
 #pulse-dialog .pulse-zone { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .75rem; margin-top: .8rem; }
-#pulse-zone { flex: 1 1 13rem; }
+.pulse-zone select { flex: 1 1 13rem; }
 #pulse-clock { margin-top: .55rem; }
 #pulse-clock summary { color: var(--mint); padding: .55rem 0; }
 #pulse-active { display: block; color: var(--sub); font-size: .9rem; font-weight: 400; margin-top: .1rem; }
@@ -5549,12 +5549,16 @@ box-shadow: 0 0 0 2px #0a141d;
 @media (max-width: 20rem) {
 #pulse-scale { flex-wrap: wrap; gap: .1rem .5rem; }
 }
-#pulse-dialog #pulse-position { display: block; width: 100%; margin: 0; accent-color: var(--mint); min-height: 38px; }
+#pulse-dialog #pulse-position { display: block; width: 100%; margin: .4rem 0; accent-color: var(--mint); min-height: 38px; }
 #pulse-position-label { display: block; margin-top: .4rem; font-size: .8rem; text-align: center; }
 .pulse-detail { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: .4rem; }
 .pulse-detail button { width: 40px; height: 44px; font: 1.7rem var(--serif); }
 #pulse-reading { text-align: center; font-size: .92rem; color: var(--sub); }
-#pulse-reading span { display: inline-block; }
+#pulse-reading span, #pulse-stats span { display: inline-block; max-width: 100%; }
+#pulse-stats { margin: .45rem 0 0; text-align: center; color: var(--sub); }
+#pulse-stats:empty { display: none; }
+#pulse-result.awake .pulse-detail { align-items: start; }
+#pulse-result.awake .pulse-detail button { margin-top: .12rem; }
 #pulse-reading strong { display: block; color: var(--ink); font-weight: 550; font-size: 1.12rem; }
 #pulse-result { margin-bottom: 1rem; }
 #pulse-result .pulse-line:not(.pulse-detail) { justify-content: flex-start; margin-top: 1rem; }
@@ -7842,7 +7846,7 @@ SOFTWARE.
 <p class="overline" data-fr="Oura Ring · Bêta">Oura Ring · Beta</p>
 <h2 id="pulse-title" tabindex="-1" autofocus data-fr="Ma fréquence cardiaque en CSV">Export heart rate readings</h2>
 <div id="pulse-start">
-<p data-fr="Retrouvez quelques heures ou plusieurs jours de relevés, même hors des nuits. Choisissez un fuseau pour lire les heures locales et garder aussi l’heure UTC.">See the readings Oura recorded over a few hours or several days, including outside sleep. Choose a time zone and keep both local and UTC times.</p>
+<p data-fr="Retrouvez votre pouls pendant une séance ou suivez sa moyenne en journée. Choisissez un fuseau pour lire les heures locales et garder aussi l’heure UTC.">Find individual readings during a workout or track your average daytime heart rate. Choose a time zone and keep both local and UTC times.</p>
 <input type="file" accept=".zip,.csv" id="pulse-picker" hidden>
 <button id="pulse-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
 <button class="primary" id="pulse-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir un ZIP Oura ou heartrate.csv">Open an Oura ZIP or heartrate.csv</span></button>
@@ -7867,6 +7871,7 @@ SOFTWARE.
 <button id="pulse-latest" data-fr="Dernier jour">Latest day</button>
 <button id="pulse-week" data-fr="7 jours">7 days</button>
 <button id="pulse-month" data-fr="30 jours">30 days</button>
+<button id="pulse-quarter" data-fr="90 jours">90 days</button>
 </div>
 <details id="pulse-clock">
 <summary><span data-fr="Dates et heures">Dates and times</span><span id="pulse-active"></span></summary>
@@ -7882,6 +7887,15 @@ SOFTWARE.
 </div>
 <button type="button" class="learn" id="pulse-whole" data-fr="Reprendre les jours entiers">Use whole days</button>
 </details>
+<label class="pulse-zone"><span data-fr="Afficher">Show</span>
+<select id="pulse-view" autocomplete="off">
+<option value="raw" data-fr="Tous les relevés">All readings</option>
+<option value="day" data-fr="Moyenne par jour · awake">Daily mean · awake</option>
+<option value="week" data-fr="Par semaine · awake">Weekly mean · awake</option>
+<option value="month" data-fr="Par mois · awake">Monthly mean · awake</option>
+</select>
+</label>
+<p class="hint" id="pulse-method" hidden></p>
 <p id="pulse-issue" role="alert" hidden></p>
 <p id="pulse-count" role="status"></p>
 <div id="pulse-result" hidden>
@@ -7891,21 +7905,23 @@ SOFTWARE.
 <span id="pulse-point" aria-hidden="true"></span>
 </div>
 <div id="pulse-scale"><span id="pulse-left"></span><span id="pulse-right"></span></div>
-<label id="pulse-position-label" for="pulse-position"><span data-fr="Relevé">Reading</span> <span id="pulse-index"></span></label>
+<label id="pulse-position-label" for="pulse-position"><span id="pulse-kind" data-fr="Relevé">Reading</span> <span id="pulse-index"></span></label>
 <input type="range" id="pulse-position" autocomplete="off" min="0" max="0" value="0">
 <div class="pulse-line pulse-detail">
 <button class="round" id="pulse-prev" aria-label="Previous reading">‹</button>
 <output id="pulse-reading" for="pulse-position"></output>
 <button class="round" id="pulse-next" aria-label="Next reading">›</button>
 </div>
+<p class="hint" id="pulse-stats"></p>
 <p class="hint" id="pulse-notes"></p>
 <div class="pulse-line">
 <button id="pulse-csv" class="primary" data-fr="Enregistrer le CSV">Save CSV</button>
 <button id="pulse-semi" class="secondary" data-fr="CSV avec point-virgule">Semicolon CSV</button>
 </div>
-<p class="hint" data-fr="Le CSV contient les relevés de la période, leurs heures UTC et locales et les catégories d’Oura. Gardez-le privé.">The CSV includes the selected readings, UTC and local times and Oura’s source labels. Keep it private.</p>
+<p id="pulse-raw-info" class="hint" data-fr="Le CSV contient les relevés de la période, leurs heures UTC et locales et les catégories d’Oura. Gardez-le privé.">The CSV includes the selected readings, UTC and local times and Oura’s source labels. Keep it private.</p>
+<p id="pulse-trend-info" class="hint" hidden data-fr="Le CSV contient les dates, le fuseau, les bornes UTC de la sélection et les statistiques des relevés « awake ». Gardez-le privé.">The CSV includes dates, the time zone, UTC selection limits and statistics for “awake” readings. Keep it private.</p>
 </div>
-<details>
+<details id="pulse-raw-help">
 <summary data-fr="Comment lire les points ?">What do the dots mean?</summary>
 <p data-fr="Un point représente un relevé. Les dates et heures suivent le fuseau choisi, qui peut être différent de celui du voyage. Les intervalles sans mesure restent vides.">Each dot is one reading. Dates and times use the selected zone, which may differ from where you were. Gaps stay empty.</p>
 <p data-fr="La catégorie provient du fichier. Un relevé « awake » ne permet pas de délimiter les heures de sommeil. Une catégorie inconnue devient « other » dans le CSV.">The source comes from the file. An “awake” label does not identify the boundaries of sleep. Unknown labels become “other” in the CSV.</p>
@@ -13272,7 +13288,7 @@ if(!stats.rows)throw Object.assign(new Error("PULSE_EMPTY"),{code:"PULSE_EMPTY",
 return{stats,first,last,blocks};
 }
 
-function select(data,start,end){
+function select(data,start,end,awakeOnly=false){
 if(!Number.isSafeInteger(start)|| !Number.isSafeInteger(end)||end<=start)fail("PULSE_RANGE");
 const rows=[];
 let left=data.stats.rows;
@@ -13282,8 +13298,9 @@ left-=n;
 for(let i=0;i<n;i++){
 const at=block.times[i];
 if(at<start||at>=end)continue;
-if(rows.length>=150000)fail("PULSE_SHORTEN");
 const id=block.labels[i];
+if(awakeOnly&&sources[id]!== "awake")continue;
+if(rows.length>=150000)fail("PULSE_SHORTEN");
 rows.push({at,bpm:block.rates[i],id,source:sources[id]|| "other"});
 }
 }
@@ -13312,7 +13329,107 @@ lines.push([clock(row.at)+ "Z",time,"UTC" +offset,row.bpm,row.source,Number(row.
 }
 return lines.join("\r\n") + "\r\n";
 }
-return{read,zone,select,csv,clock};
+
+
+
+function trend(data,timeline,from,to,start,end,unit){
+const{rows:samples,copies,repeated}=select(data,start,end,true);
+const daily=new Map();
+let readings=0;
+for(const row of samples){
+const date=timeline.local(row.at).time.slice(0,10);
+if(!daily.has(date))daily.set(date,{rates:[],conflicts:0});
+const item=daily.get(date);
+if(row.same){
+if(row.at!==item.lastConflict)item.conflicts++;
+item.lastConflict=row.at;
+}else{
+item.rates.push(row.bpm);
+readings++;
+}
+}
+
+
+
+const groups=[];
+let days=0,totalDays=0,group;
+const finish=Date.parse(to);
+for(let ms=Date.parse(from);ms<=finish;ms+=86400000){
+const day=new Date(ms);
+const date=day.toISOString().slice(0,10);
+totalDays++;
+if(!group||unit=== "day" ||(unit=== "week" ?day.getUTCDay()===1:day.getUTCDate()===1)){
+group={from:date,size:0,days:0,readings:0,conflicts:0,means:[],lows:[],highs:[]};
+groups.push(group);
+}
+group.to=date;
+group.size++;
+const item=daily.get(date);
+if(!item)continue;
+group.conflicts+=item.conflicts;
+const{rates}=item;
+if(!rates.length)continue;
+days++;
+group.days++;
+group.readings+=rates.length;
+const median=sortAndMedian(rates);
+group.means.push(average(rates));
+group.lows.push(rates[0]);
+group.highs.push(rates.at(-1));
+if(unit=== "day")group.median=median;
+}
+
+const rows=groups.map(({means,lows,highs,...row})=>{
+row.bpm=average(means);
+row.median=unit=== "day" ?row.median??null:sortAndMedian(means);
+row.low=row.days?Math.min(...lows):null;
+row.high=row.days?Math.max(...highs):null;
+if(unit!== "day"){
+row.meanLow=average(lows);
+row.medianLow=sortAndMedian(lows);
+row.meanHigh=average(highs);
+row.medianHigh=sortAndMedian(highs);
+}
+return row;
+});
+return{unit,rows,copies,repeated,readings,days,totalDays,start,end,zone:timeline.name};
+}
+
+function average(values){
+return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+}
+
+function sortAndMedian(values){
+if(!values.length)return null;
+values.sort((a,b)=>a-b);
+const k = Math.floor(values.length / 2);
+return values.length % 2 ? values[k] : (values[k - 1] + values[k]) / 2;
+}
+
+function trendCsv(summary,separator= ","){
+const daily=summary.unit=== "day";
+const bounds=["awake",summary.zone,clock(summary.start)+ "Z",clock(summary.end)+ "Z"];
+const labels=daily
+?["date","readings","conflicting_instants","mean_bpm","median_bpm","lowest_bpm","highest_bpm"]
+:["from","through","days_measured","days_in_range","readings","conflicting_instants",
+"mean_of_daily_means_bpm","median_of_daily_means_bpm","lowest_bpm","highest_bpm",
+"mean_daily_low_bpm","median_daily_low_bpm","mean_daily_high_bpm","median_daily_high_bpm"];
+const number=n=>{
+if(n==null)return "";
+const value=String(Number(n.toFixed(6)));
+return separator=== ";" ?value.replace(".",","):value;
+};
+const lines=[[...labels,"source","time_zone","selection_start_utc","selection_end_utc_exclusive"].join(separator)];
+for(const row of summary.rows){
+const values=[row.bpm,row.median,row.low,row.high];
+if(!daily)values.push(row.meanLow,row.medianLow,row.meanHigh,row.medianHigh);
+const dates=daily?[row.from]:[row.from,row.to,row.days,row.size];
+lines.push([...dates,row.readings,row.conflicts,
+...values.map(number),...bounds].join(separator));
+}
+return lines.join("\r\n") + "\r\n";
+}
+return{read,zone,select,csv,clock,trend,trendCsv};
 };
 
 
@@ -13321,7 +13438,7 @@ const OuraPulse=makePulseReader(PulseTime);
 const get=id=>el("pulse-" +id);
 const set=(id,text)=>{get(id).textContent=text;};
 const canvas=get("dots"),slider=get("position"),zone=get("zone");
-const from=get("from"),to=get("to");
+const from=get("from"),to=get("to"),view=get("view");
 const startTime=get("start-at"),endTime=get("end-at");
 const bounds=[from,to,startTime,endTime];
 const complete=()=>bounds.every(input=>input.validity.valid);
@@ -13447,8 +13564,85 @@ setZone();
 zone.value= "UTC";
 setZone();
 }
+changeView();
 set("warnings",notices(data.stats));
 recent(1);
+}
+
+function changeView(){
+const raw=view.value=== "raw",daily=view.value=== "day";
+get("raw-info").hidden=get("raw-help").hidden= !raw;
+get("trend-info").hidden=get("method").hidden=raw;
+get("result").classList.toggle("awake",!raw);
+const kind={
+raw:t("Reading","Relevé"),day:t("Day","Jour"),
+week:t("Week","Semaine"),month:t("Month","Mois"),
+}[view.value];
+set("kind",kind);
+set("csv",raw?t("Save CSV","Enregistrer le CSV"):t("CSV · decimal point","CSV · point décimal"));
+set("semi",raw?t("Semicolon CSV","CSV avec point-virgule"):t("CSV · decimal comma","CSV · virgule décimale"));
+set("method",raw? "":t(
+"Only readings labeled “awake”. They don’t cover every waking hour. ",
+"Seuls les relevés « awake » comptent. Ils ne couvrent pas toutes les heures d’éveil. ",
+)+(daily?t(
+"Each dot is one day’s mean. A gap means no usable reading.",
+"Chaque point donne la moyenne d’un jour. Les jours sans relevé utilisable restent vides.",
+):t(
+"Each dot is the mean of daily averages. Days with readings count equally.",
+"Chaque point donne la moyenne des moyennes quotidiennes. Chaque jour mesuré a le même poids.",
+))+(view.value=== "week" ?t(" Weeks start Monday."," Les semaines commencent le lundi."):""));
+const labels={
+raw:[t("Previous reading","Relevé précédent"),t("Next reading","Relevé suivant")],
+day:[t("Previous day","Jour précédent"),t("Next day","Jour suivant")],
+week:[t("Previous week","Semaine précédente"),t("Next week","Semaine suivante")],
+month:[t("Previous month","Mois précédent"),t("Next month","Mois suivant")],
+};
+get("prev").setAttribute("aria-label",labels[view.value][0]);
+get("next").setAttribute("aria-label",labels[view.value][1]);
+}
+
+const rate=n=>n.toLocaleString(t("en-US","fr-CA"),{maximumFractionDigits:1});
+const period=row=>row.from+(row.to===row.from? "":" – " +row.to);
+
+function displayTrend(start,end){
+const summary=OuraPulse.trend(report,timeline,from.value,to.value,start,end,view.value);
+const{rows,copies,repeated,readings,days,totalDays}=summary;
+const notes=[];
+if(copies)notes.push(t("Copies removed","Copies retirées")+ " · " +count(copies)+ ".");
+if(repeated)notes.push(t(
+"Times excluded because “awake” readings disagree",
+"Instants écartés pour des relevés « awake » contradictoires",
+)+ " · " +count(repeated)+ ".");
+if(!days){
+return set("count",t(
+"No usable “awake” readings. Try another period or All readings.",
+"Aucun relevé « awake » utilisable. Essayez une autre période ou Tous les relevés.",
+)+(notes.length? " " +notes.join(" "):""));
+}
+selection=summary;
+let low=Infinity,high= -Infinity,last=0;
+for(const[i,row]of rows.entries()){
+if(row.bpm==null)continue;
+low=Math.min(low,row.bpm);
+high=Math.max(high,row.bpm);
+last=i;
+}
+limits={low,high};
+const range=rate(low)===rate(high)?t("Mean ","Moyenne ")+rate(low)
+:t("Means ","Moyennes ")+rate(low)+ " – " +rate(high);
+const daysLabel=totalDays===1?t(" day"," jour"):t(" days"," jours");
+set("count", range + " bpm · " + count(days) + "/" + count(totalDays) + daysLabel + " · " + plural(readings));
+if(rows.length===1)notes.push(t(
+"Choose a longer range to see more points.","Élargissez la période pour voir plus de points.",
+));
+set("notes",notes.join(" "));
+get("result").hidden=false;
+slider.max=String(rows.length-1);
+slider.disabled=rows.length===1;
+set("left",rows[0].from);
+set("right",totalDays===1? "":rows.at(-1).to);
+position(last);
+draw();
 }
 
 function resetTimes(){
@@ -13494,7 +13688,7 @@ function clearResult(){
 selection=limits=null;
 selected=0;
 get("result").hidden=get("issue").hidden=true;
-for(const id of["issue","count","index","reading","notes","left","right"])set(id,"");
+for(const id of["issue","count","index","reading","stats","notes","left","right"])set(id,"");
 slider.value=slider.max= "0";
 slider.removeAttribute("aria-valuetext");
 get("point").removeAttribute("style");
@@ -13537,6 +13731,7 @@ return time.slice(0,16).replace("T"," ")+ " UTC" +offset;
 };
 set("active",local(start)+ " – " +local(end-1));
 }
+if(view.value!== "raw")return displayTrend(start,end);
 selection=OuraPulse.select(report,start,end);
 const{rows,copies,repeated}=selection;
 if(!rows.length)return set("count",t("No readings in this range.","Aucun relevé dans cette période."));
@@ -13571,8 +13766,9 @@ warn(issue(error));
 
 
 
-function x(row){
+function x(row,index){
 const rows=selection.rows;
+if (selection.unit) return rows.length > 1 ? .03 + .94 * index / (rows.length - 1) : .5;
 const span=rows.at(-1).at-rows[0].at;
 return span ? .03 + .94 * ((row.at - rows[0].at) / span) : .5;
 }
@@ -13594,11 +13790,11 @@ const rows=selection.rows;
 const size=rows.length>2400?2:rows.length>240?3:5;
 
 for(const shared of[false,true]){
-if(shared&& !selection.repeated)break;
+if(shared&&(selection.unit|| !selection.repeated))break;
 ctx.fillStyle=shared? "#ffbd77":"#70dfc6";
-for(const row of rows){
-if(row.same!==shared)continue;
-const left=x(row)*width,top=y(row)*height;
+for(const[i,row]of rows.entries()){
+if(row.bpm==null||Boolean(row.same)!==shared)continue;
+const left=x(row,i)*width,top=y(row)*height;
 if(size===2)ctx.fillRect(left-1,top-1,2,2);
 else{
 ctx.beginPath();
@@ -13615,26 +13811,55 @@ if(!selection?.rows.length)return;
 const rows=selection.rows;
 selected=Math.max(0,Math.min(rows.length-1,index));
 const row=rows[selected];
+const output=get("reading");
+set("index", count(selected + 1) + " / " + count(rows.length));
+slider.value=String(selected);
+let description;
+if(selection.unit){
+const daily=selection.unit=== "day";
+const when=period(row);
+const marker=row.bpm==null?t("No usable reading","Aucun relevé utilisable")
+:t("Mean ","Moyenne ")+rate(row.bpm)+ " bpm";
+const info=[];
+if (!daily) info.push(row.days + "/" + row.size + t(" days", " jours"));
+if(row.readings){
+info.push(plural(row.readings));
+if(row.readings>1){
+info.push((daily?t("Median ","Médiane "):t("Median of daily means ","Médiane des moyennes quotidiennes "))+rate(row.median)+ " bpm");
+info.push(t("Low ","Min. ")+row.low+t(" · High "," · Max. ")+row.high+ " bpm");
+}
+}
+if(row.conflicts)info.push(t("Conflicts","Conflits")+ " · " +count(row.conflicts));
+description=[marker,when,...info].join(" · ");
+output.replaceChildren(node("strong",marker),node("span",row.from));
+if(row.to!==row.from)output.append(" – ",node("span",row.to));
+get("stats").replaceChildren(...info.flatMap((text,i)=>[i? " · ":"",node("span",text)]));
+}else{
 const local=timeline.local(row.at);
 const when=local.time.replace("T"," ")+ " UTC" +local.offset;
 const source=row.source+(row.same?t(" · shared time"," · heure commune"):"");
 const label=row.bpm+ " bpm · " +source;
-set("index", count(selected + 1) + " / " + count(rows.length));
-get("reading").replaceChildren(node("strong",label),local.time.replace("T"," ")+ " ",node("span","UTC" +local.offset));
-slider.value=String(selected);
-slider.setAttribute("aria-valuetext", count(selected + 1) + " / " + count(rows.length) + " · " + when + " · " + label);
+output.replaceChildren(node("strong",label),local.time.replace("T"," ")+ " ",node("span","UTC" +local.offset));
+description=when+ " · " +label;
+}
+slider.setAttribute("aria-valuetext", count(selected + 1) + " / " + count(rows.length) + " · " + description);
 get("prev").disabled=selected===0;
 get("next").disabled=selected===rows.length-1;
-get("marker").style.left=get("point").style.left=x(row)*100+ "%";
-get("point").style.top=y(row)*100+ "%";
+get("marker").style.left=get("point").style.left=x(row,selected)*100+ "%";
+get("point").hidden=row.bpm==null;
+if(row.bpm!=null)get("point").style.top=y(row)*100+ "%";
 }
 
 canvas.onclick=event=>{
 if(!selection?.rows.length)return;
 const box=canvas.getBoundingClientRect();
+if(selection.unit){
+const fraction = ((event.clientX - box.left) / box.width - .03) / .94;
+return position(Math.round(fraction*(selection.rows.length-1)));
+}
 let best=Infinity,nearest=0;
 for(const[i,row]of selection.rows.entries()){
-const dx=event.clientX-box.left-x(row)*box.width;
+const dx=event.clientX-box.left-x(row,i)*box.width;
 const dy=event.clientY-box.top-y(row)*box.height;
 const distance=dx*dx+dy*dy;
 if(distance<best){
@@ -13650,6 +13875,8 @@ get("next").onclick=()=>position(selected+1);
 get("latest").onclick=()=>recent(1);
 get("week").onclick=()=>recent(7);
 get("month").onclick=()=>recent(30);
+get("quarter").onclick=()=>recent(90);
+view.onchange=()=>{changeView();update();};
 get("whole").onclick=()=>{
 resetTimes();
 update();
@@ -13683,8 +13910,9 @@ warn(issue(error));
 function save(separator){
 checkBounds();
 if(!selection?.rows.length)return;
-const content=OuraPulse.csv(selection.rows,timeline,separator);
-download(new Blob([content], { type: "text/csv;charset=utf-8" }), "oura-heart-rate.csv");
+const content=selection.unit?OuraPulse.trendCsv(selection,separator):OuraPulse.csv(selection.rows,timeline,separator);
+const suffix=selection.unit? "-awake-" +selection.unit:"";
+download(new Blob([content], { type: "text/csv;charset=utf-8" }), "oura-heart-rate" + suffix + ".csv");
 }
 get("csv").onclick=()=>save(",");
 get("semi").onclick=()=>save(";");
@@ -13706,8 +13934,8 @@ input.removeAttribute("max");
 }
 set("active","");
 set("percent","");
-get("prev").setAttribute("aria-label",t("Previous reading","Relevé précédent"));
-get("next").setAttribute("aria-label",t("Next reading","Relevé suivant"));
+view.value= "raw";
+changeView();
 },
 });
 };
@@ -23168,6 +23396,22 @@ return /\b(sleep(?:ing)?|slept|schedule|bedtimes?|bed|wak(?:e|ing)|sommeil|dors|
 /\b((?:ir)?regular(?:ity|ly)?|consisten(?:t|cy)|variability|vary|same time|(?:ir)?reguli(?:ers?|eres?|erement)|regularite|varie(?:nt)?|variabilite|change(?:nt)?|memes? heures?)\b/.test(text);
 }
 
+
+
+const pulseWords=new Set(words(
+"awake daytime heart rate hr pulse bpm avghr readings samples while during over time " +
+"average avg mean median minimum maximum low high lowest highest graph history trend trends change changed " +
+"day days daily week weeks weekly month months monthly year years several across " +
+"diurne journée jour jours semaine semaines mois année années plusieurs " +
+"pouls fréquence rythme cardiaque relevés éveil éveillé éveillée quand suis pendant moyenne moyennes " +
+"médiane médianes quotidien quotidienne quotidiennes graphique courbe tendance tendances évolution historique"
+));
+function daytimePulse(text,tokens){
+return /\b(awake|daytime|diurne|journee|de jour|eveil|eveillee?)\b/.test(text) &&
+/\b(heart rate|hr|bpm|pulse|pouls|(?:frequence|rythme) cardiaque|releves awake)\b/.test(text) &&
+tokens.every(w=>pulseWords.has(w));
+}
+
 const peakWords=new Set(words(
 "hrv vfc avghr average avg mean moyenne moyennes compare comparer versus vs max maximum maxima maximal maximale maximales " +
 "highest peak peaks point points pic pics plus elevee haute hauts valeur valeurs readings samples releves " +
@@ -23266,6 +23510,7 @@ const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query.replace(/\
 const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
 const stepChecks = /^non_wear_time$/i.test(query.trim()) || table && checkSteps(text, tokens);
 const regularity=table&&scheduleTrend(text,tokens);
+const daytime=table&&daytimePulse(text,tokens);
 const highs=table&&highScores(text,tokens);
 const month=table&&monthFile(query,text,tokens);
 const dated=table&&datedSheet(text,tokens);
@@ -23292,7 +23537,7 @@ const watchEntry = !files && !/_|\.[\p{L}\p{N}]/u.test(query) &&
 /\b(vs|versus|compare|comparer|contre|sleep|asleep|sommeil|nuits?|nights?)\b/.test(text));
 const stageTime = !files && !watchEntry && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && stageTimes(text);
 const samples = !files && !definition && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && sampleExport(tokens);
-const timed=stageTime||samples?["night"]:!files&& !watchEntry&&timedReading(query);
+const timed=daytime?["pulse"]:stageTime||samples?["night"]:!files&& !watchEntry&&timedReading(query);
 const omit = !timed && !watchEntry && !files && !definition && !/[\d_:]/.test(query) && unmarked(text);
 const range= !timed&& !watchEntry&& !files&& !definition&& !omit&&sleepRange(query,text);
 const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
@@ -23365,7 +23610,7 @@ list.append(section);
 const byMeasure=available&&(trained||years||weekday||matches[0]?.dataset.tool=== "trends");
 const missingHrv=byMeasure&& !available.includes("hrv")&&tokens.some(token=>token=== "hrv" ||token=== "vfc");
 const missingBed=byMeasure&& !available.includes("inBed")&&tokens.includes("timeinbed");
-return{matches,weekly,stepChecks,regularity,highs,month,picks,combined,peak,minimum,trained,omit,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years,
+return{matches,weekly,stepChecks,regularity,daytime,highs,month,picks,combined,peak,minimum,trained,omit,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years,
 suggested:(missingHrv||missingBed||hint||suggested)&&matches.length>0};
 }
 
@@ -25719,7 +25964,7 @@ const query=toolFilter.value.trim();
 const list=el("tools-list");
 el("current-zip").hidden= !toolZip|| !!query;
 const metrics=model&&[...el("trend-primary").options].map(option=>option.value);
-const{matches,weekly,stepChecks,regularity,highs,month,picks,combined,peak,minimum,trained,omit,suggested,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years}=ToolSearch.search(list,toolGroups,query,OuraArchive.csvName,metrics);
+const{matches,weekly,stepChecks,regularity,daytime,highs,month,picks,combined,peak,minimum,trained,omit,suggested,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years}=ToolSearch.search(list,toolGroups,query,OuraArchive.csvName,metrics);
 const totals=list.querySelector("[data-tool=totals]");
 if(totals&&totals.hasAttribute("data-picks")!==picks){
 totals.toggleAttribute("data-picks",picks);
@@ -25756,6 +26001,9 @@ put("tool-count",!query? "":omit
 "Suggestion · Ouvrez Marquer des nuits, puis Utiliser mes séances Oura. Choisissez la première nuit de chaque séance.")
 :activity&&(!model||homeTool)
 ?activityHint(activity,!!model)
+:daytime
+?t("Suggestion · Choose Daily mean · awake for readings labeled awake. Group by day, week or month.",
+"Suggestion · Choisissez Moyenne par jour · awake pour les relevés classés awake. Regroupez-les par jour, semaine ou mois.")
 :regularity
 ?scheduleHint(metrics)
 :stepChecks
