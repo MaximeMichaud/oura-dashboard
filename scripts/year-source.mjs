@@ -23,3 +23,22 @@ export function inlineModule(source) {
     }).join("");
   }).join("\n");
 }
+
+// Only tighten punctuation in the plain styles we ship. A backslash can
+// continue a string across lines. Custom properties can contain arbitrary text.
+export function inlineStyle(css) {
+  if (/\\|\burl\(|--[\w-]+ *:[^;}\n]*\n/i.test(css)) return css;
+  let comment = false;
+  return css.split("\n").map(line => {
+    if (line.includes("/*") || line.includes("*/")) {
+      comment = line.lastIndexOf("/*") > line.lastIndexOf("*/");
+      return line;
+    }
+    if (comment) return line;
+    const part = line.trimStart();
+    if (/["']|--[\w-]+ *:/.test(part)) return part;
+    // Keep descendant selectors and spaces between tokens, including calc().
+    return part.replace(/ *\{ *| *\}|; +/g, space => space.trim())
+      .replace(/((?:^|[;{])-?[a-z][a-z-]*:) +/g, "$1");
+  }).join("\n");
+}

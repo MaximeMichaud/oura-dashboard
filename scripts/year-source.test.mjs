@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Script } from "node:vm";
-import { inlineModule } from "./year-source.mjs";
+import { inlineModule, inlineStyle } from "./year-source.mjs";
 
 function compare(lines) {
   const source = lines.join("\n");
@@ -53,4 +53,27 @@ test("regexes, escaped quotes, nested templates, comments and continuations surv
   assert.deepEqual(compare(escaped), escaped);
   const comments = compare(["/* MIT License", "  // keep this", "*/", "42;"]);
   assert.equal(comments[1], "// keep this");
+});
+
+test("inline styles keep CSS values, selector boundaries, comments and line numbers", () => {
+  const source = [
+    '  .entry :is(a, button):hover { padding: 1em 2em; width: calc(100% - 3em); }',
+    '    --label: { punctuation; keep: spaces; };',
+    '    content: " {} ; , :   ";',
+    '    /* a {',
+    '      display: flex; }',
+    '    */',
+    '  color: var(--accent, #00b);',
+  ];
+  const result = inlineStyle(source.join("\n")).split("\n");
+  assert.deepEqual(result, [
+    ".entry :is(a, button):hover{padding:1em 2em;width:calc(100% - 3em);}",
+    source[1].trimStart(), source[2].trimStart(), ...source.slice(3, 6),
+    "color:var(--accent, #00b);",
+  ]);
+  for (const css of [
+    '  content: "A\\\n    B";',
+    "  --palette: red,\n    blue;",
+    "  background: url(data:x,y);",
+  ]) assert.equal(inlineStyle(css), css);
 });

@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { Script } from "node:vm";
-import { inlineModule } from "./year-source.mjs";
+import { inlineModule, inlineStyle } from "./year-source.mjs";
 import { buildGuide, publicViewer } from "../web/year/guide-shell.mjs";
 import { destinations, publicSite } from "../web/year/public-targets.mjs";
 import { publicCodes } from "../web/year/public-codes.mjs";
@@ -91,9 +91,7 @@ const script =
 new Script(script, { filename: "year.js" });
 if (/<\/script/i.test(script)) throw new Error("A script contains an HTML closing tag.");
 const digest = createHash("sha256").update(script).digest("base64");
-const styles = (await Promise.all(["style.css", "tools.css", "sleep-log.css", "trace.css", "stage-map.css", "periods.css", "calendar.css", "sleep-clock.css", "totals.css", "day-sheet.css", "step-totals.css", "crowns.css", "pulse.css", "coverage.css", "trends.css"].map(source))).join("\n");
-// Preserve selectors, line numbers and whitespace in continued CSS strings.
-const inlineStyles = styles.includes("\\\n") ? styles : styles.replace(/^ +/gm, "");
+const inlineStyles = (await Promise.all(["style.css", "tools.css", "sleep-log.css", "trace.css", "stage-map.css", "periods.css", "calendar.css", "sleep-clock.css", "totals.css", "day-sheet.css", "step-totals.css", "crowns.css", "pulse.css", "coverage.css", "trends.css"].map(source))).map(inlineStyle).join("\n");
 // A newline still separates adjacent tags. Leave examples, raw text and
 // whitespace-sensitive controls alone, including their nested markup.
 const template = (await source("template.html")).replace(
