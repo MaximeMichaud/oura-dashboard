@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-A+mTRHMosKsFQ/rpI9jwFpXiRzcMzsdLvHm9U4m5ry0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fhMtGX5nrV/JORPOgE9C8XDfdxxnbLVVNOi4zpLM0QU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4999,7 +4999,9 @@ min-width:0;
 #days-wellness{
 margin-block:1rem;
 }
-#days-wellness summary{
+#days-averages h3{margin:1rem 0 .35rem;font-size:1rem;}
+#days-averages p{margin:.35rem 0;}
+#days-weekend summary, #days-wellness summary{
 color:var(--mint);
 cursor:pointer;
 padding-block:.8rem;
@@ -8118,6 +8120,11 @@ SOFTWARE.
 <p id="days-sleep-sum" class="sleep-sum" role="status" hidden></p>
 <p id="days-more-totals" role="status" hidden></p>
 <button class="secondary" id="days-poster" data-fr="Aperçu de mes totaux en PNG" hidden>Preview my totals as a PNG</button>
+<details id="days-weekend" hidden>
+<summary data-fr="Stress et récupération · semaine et week-end">Stress and recovery · weekdays and weekends</summary>
+<p class="hint" data-fr="Moyenne par jour avec mesure · jours mesurés sur les dates choisies. Un zéro compte. La durée enregistrée peut varier selon le temps de port.">Average per day with a reading · measured days out of selected dates. Zeros count. Recorded time can vary with wear time.</p>
+<div id="days-averages" role="status"></div>
+</details>
 <div id="days-columns">
 <div class="days-actions">
 <h3 id="days-totals-title" data-fr="Colonnes et jours avec mesure">Columns and days recorded</h3>
@@ -11423,7 +11430,28 @@ if(count&&Number.isSafeInteger(total))items.push({key,count,total,last});
 return items;
 }
 
-return{files,keys,dailyKeys,open,read,select,csv,value,totals,wellness};
+
+
+function stressByDayType(plan){
+const result=[];
+const group=()=>({days:0,count:0,total:0});
+for(const key of["stress","recovery"]){
+if(!plan?.keys.includes(key))continue;
+const weekdays=group(),weekends=group();
+for(const row of plan.rows){
+const day=new Date(row.day).getUTCDay();
+const part=day===0||day===6?weekends:weekdays;
+part.days++;
+if(row[key]==null)continue;
+part.count++;
+part.total+=row[key];
+}
+if(weekdays.count||weekends.count)result.push({key,weekdays,weekends});
+}
+return result;
+}
+
+return{files,keys,dailyKeys,open,read,select,csv,value,totals,stressByDayType,wellness};
 })();
 
 const nonWearScores=(count,t)=>t(
@@ -11706,7 +11734,27 @@ get("units").hidden= !data.nights;
 const chosenKeys=()=>[...get("totals").querySelectorAll("input:checked")].map((box)=>box.value);
 
 
+function showStress(selection){
+const output=get("averages");
+const groups=DaySheet.stressByDayType(selection);
+get("weekend").hidden= !groups.length;
+output.replaceChildren();
+if(!groups.length)return;
+const fmt=format();
+function line(name,{days,count,total}){
+if(!days)return node("p",name+t(" · No dates selected"," · Aucune date choisie"));
+const value = count ? SleepTotals.duration(Math.round(total / count), fmt) || "0 s" : t("No readings", "Sans relevé");
+return node("p", [name, value, count + " / " + days].join(" · "));
+}
+for(const{key,weekdays,weekends}of groups){
+output.append(node("h3",key=== "stress" ?t("High stress","Stress élevé"):t("High recovery","Récupération élevée")),
+line(t("Monday to Friday","Lundi au vendredi"),weekdays),
+line(t("Saturday and Sunday","Samedi et dimanche"),weekends));
+}
+}
+
 function showTotals(selection){
+showStress(selection);
 const button=get("poster"),info=get("more-totals");
 button.hidden=info.hidden=true;
 info.textContent= "";
@@ -24045,9 +24093,11 @@ const activity = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) 
 const week = /\b(weeks?|weekly|semaines?|hebdo(?:madaire)?s?)\b/.test(text);
 const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query.replace(/\b20\d\d\b/g, "")) && weeklySteps(text, tokens);
 const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
+const stressWeek = table && tokens.includes("stress") && /\b(week(?:days?|ends?| ends?)|fins? de semaine|samedis?|saturdays?)\b/.test(text) &&
+tokens.every(w => /^(stress|daytime|high|recovery|time|daily|average|more|plus|temps|durees?|moyenne|recuperation|jours?|weeks?|ends?|weekends?|weekdays?|semaine|fins?|saturdays?|sundays?|samedis?|dimanches?|vs|than|compar(?:e|er))$/.test(w));
 const dailyExtra=files?tokens.includes("dailystress")||tokens.includes("dailyspo2")
 : /^(?:stress_high|recovery_high)(?:_seconds)?$|^spo2_(?:percentage|average_percent)$/i.test(query.trim()) ||
-table && tokens.some(w => /^(stress|spo2|spo₂|oxygen|oxygene)$/.test(w)) &&
+stressWeek || table && tokens.some(w => /^(stress|spo2|spo₂|oxygen|oxygene)$/.test(w)) &&
 tokens.every(w => /^(stress|daytime|time|high|recovery|restored|daily|day|duration|temps|durees?|eleve|recuperation|quotidien|jour|journee|spo2|spo₂|oxygen|blood|average|overnight|night|oxygene|sanguin|moyenne|nuit|export|exporter|download|telecharger|csv|excel|xlsx|spreadsheet|tableur|month|mois)$/.test(w));
 const temperature = /^temperature_deviation(?:_c)?$/i.test(query.trim()) ||
 table&&tokens.includes("temperature")&&tokens.every(w=>
