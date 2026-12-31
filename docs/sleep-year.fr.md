@@ -373,9 +373,11 @@ celui de préparation de 72 et celui d’activité de 75. Une seule couronne est
 * **Scores et couronnes en CSV** inclut les trois scores de chaque date avec au moins
   un score utilisable dans l’année choisie. `crowns_observed` compte les couronnes
   observées. `triple_crown` vaut 1 pour oui, 0 pour non et reste vide pour les dates
-  incomplètes. Gardez le CSV privé. **Aperçu de la carte annuelle** montre uniquement
-  l’année et les décomptes. Avec une seule date, ces chiffres décrivent la journée.
-  Le lien de l’outil vide ne contient même pas les totaux.
+  incomplètes. Gardez le CSV privé. **Aperçu de la carte annuelle** affiche
+  l’année et les décomptes. Sous chaque catégorie, `12 / 20` signifie que
+  20 scores ont donné 12 couronnes. Un tiret indique une catégorie sans score.
+  Avec une seule date, ces chiffres décrivent la journée. Le lien de l’outil
+  vide ne contient même pas les totaux.
 
 Ces chiffres suivent l’année civile dans vos fichiers. La dernière journée peut être
 incomplète. Les [rapports Oura](https://support.ouraring.com/hc/fr/articles/360046061373)

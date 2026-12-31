@@ -2072,7 +2072,8 @@ function showPoster(kind, comparison) {
     const card = crowns.card();
     if (!card) return;
     YearArt.crownPoster(el("print"), { ...card, link: posterAddress });
-    put("poster-warning", [card.year, card.total + " " + card.label, card.dates, card.triple, card.caption].filter(Boolean).join(" · ") + t(
+    const byScore = card.breakdown.map(pair => pair.join(" · "));
+    put("poster-warning", [card.year, card.total + " " + card.label, card.dates, ...byScore, card.triple, card.caption].filter(Boolean).join(" · ") + t(
       ". With one date these counts describe that day. Check the image before sharing.",
       ". Pour une seule date, ces chiffres décrivent cette journée. Vérifiez l’image avant de la partager.",
     ));

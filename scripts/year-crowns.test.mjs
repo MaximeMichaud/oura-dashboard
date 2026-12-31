@@ -200,6 +200,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     page.on("pageerror", e => errors.push(e.message));
     page.on("request", r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
     await page.addInitScript(() => {
+      const draw = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+        if (this.canvas.id === "print") window.printed.push(String(text));
+        return draw.call(this, text, ...args);
+      };
       Object.defineProperty(navigator, "clipboard", { value: { writeText: async text => { window.link = text; } } });
     });
     const download = async (selector, name) => {
@@ -217,8 +222,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await (await pending).setFiles(data);
       await page.waitForSelector("#crowns-data");
     };
-    const card = async () => {
+    const card = async (counts = ["3 / 5", "2 / 3", "4 / 5"]) => {
+      await page.evaluate(() => { window.printed = []; });
       await page.locator("#crowns-poster").press("Enter");
+      const drawn = await page.evaluate(() => window.printed);
+      const preview = await page.innerText("#poster-warning");
+      for (const [i, name] of ["Sommeil", "Préparation", "Activité"].entries()) {
+        assert.ok(drawn.includes(name), name);
+        assert.equal(drawn[drawn.indexOf(name) + 1], counts[i]);
+        assert.ok(preview.includes(name + " · " + counts[i]));
+      }
+      assert.doesNotMatch(drawn.join("|") + preview, /2026-\d\d|private/);
       await page.locator("#poster-copy").press("Enter");
       await page.waitForFunction(() => window.link);
       assert.equal(await page.evaluate(() => window.link), "https://maximemichaud.github.io/oura-dashboard/#crowns");
@@ -397,6 +411,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await open(ouraZip(gaps));
     assert.match(await page.innerText("#crowns-warnings"), /Préparation · aucun score utilisable/);
     assert.match(await page.innerText("#crowns-warnings"), /Scores d’activité conservés.*24 h de non-port · 2 \(2026-03-01, 2026-03-05\)/);
+    await card(["1 / 1", "–", "3 / 3"]);
     await page.click("#crowns-calendar summary");
     assert.match(await page.innerText("#crowns-reading"), /Activité 85.*24 h de non-port/s);
     await grid.locator("button").nth(1).click();

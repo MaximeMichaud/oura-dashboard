@@ -99,6 +99,13 @@ ${sharing}
    )}</p>
    <p>${t("Each ring shows how many dates had readings. Check the dates and totals on the card before sharing it.", "Chaque anneau indique la part de dates avec des relevés. Vérifiez les dates et les totaux sur la carte avant de la partager.")}</p>
   </details>
+  <details>
+   <summary>${t("Can I check naps, steps and crowns with one ZIP?", "Puis-je voir mes siestes, mes pas et mes couronnes avec un seul ZIP ?")}</summary>
+   <p>${t(
+     'Check <b>Keep my ZIP in this tab</b> before opening your sleep report. In <b>Tools</b>, choose naps, steps or crowns, then <b>Use report ZIP</b>. Pick the same year in each tool.',
+     'Cochez <b>Garder mon ZIP dans cet onglet</b> avant d’ouvrir votre bilan de sommeil. Dans <b>Outils</b>, choisissez les siestes, les pas ou les couronnes, puis <b>Utiliser le ZIP du bilan</b>. Choisissez la même année dans chaque outil.',
+   )}</p>
+  </details>
   <details id="best-scores">
    <summary>${t("When did I get my highest Oura Sleep Score?", "Quand ai-je obtenu mon meilleur score de sommeil Oura ?")}</summary>
    <p>${t('Open <a href="' + viewer + '#crowns">Scores and crowns</a> with your ZIP and choose <b>My highest scores</b>. Pick a date if several days tied. For a record across years, check <b>All years in these files</b>. Only days with a score in this export count.',
@@ -106,8 +113,8 @@ ${sharing}
   </details>
   <details>
    <summary>${t("How many Oura crowns did I earn?", "Combien de couronnes Oura ai-je obtenues ?")}</summary>
-   <p>${t('Use your ZIP to <a href="' + viewer + '#crowns">count crowns by month</a> and find the dates with all three. Oura awards a <a href="' + score + '">crown for each score of 85 or higher</a>. You can also compare the three median scores by week or month. The viewer counts crowns by calendar year. Your Oura report can cover different dates.',
-     'Ouvrez votre ZIP pour <a href="' + viewer + '#crowns">compter les couronnes par mois</a> et retrouver les jours où vous en avez obtenu trois. Oura attribue <a href="' + score + '">une couronne pour chaque score de 85 ou plus</a>. Vous pouvez aussi comparer les trois scores médians par semaine ou par mois. Le lecteur compte les couronnes par année civile. Le rapport Oura peut couvrir d’autres dates.')}</p>
+   <p>${t('Use your ZIP to <a href="' + viewer + '#crowns">count crowns by month</a> and find the dates with all three. Oura awards a <a href="' + score + '">crown for each score of 85 or higher</a>. Choose <b>Preview year card</b> to see crowns out of available scores in each category. You can also compare the three median scores by week or month. The viewer counts crowns by calendar year. Your Oura report can cover different dates.',
+     'Ouvrez votre ZIP pour <a href="' + viewer + '#crowns">compter les couronnes par mois</a> et retrouver les jours où vous en avez obtenu trois. Oura attribue <a href="' + score + '">une couronne pour chaque score de 85 ou plus</a>. Choisissez <b>Aperçu de la carte annuelle</b> pour voir les couronnes obtenues sur le nombre de scores de chaque catégorie. Vous pouvez aussi comparer les trois scores médians par semaine ou par mois. Le lecteur compte les couronnes par année civile. Le rapport Oura peut couvrir d’autres dates.')}</p>
   </details>
   <details>
    <summary>${t("How many naps did I take this year?", "Combien de siestes ai-je faites cette année ?")}</summary>

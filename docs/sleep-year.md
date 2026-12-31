@@ -350,9 +350,10 @@ and Activity of 75. It earns one crown.*
 * **Scores and crowns CSV** includes the three scores on each date with a usable
   score in the selected year. `crowns_observed` counts the qualifying scores.
   `triple_crown` is 1 for yes, 0 for no and blank for an incomplete date.
-  Keep the CSV private. **Preview year card** shows just the year and counts.
-  With one date those counts describe that day. Copy the empty tool link to leave
-  out even the totals.
+  Keep the CSV private. **Preview year card** shows the year and counts. Under
+  each category, `12 / 20` means 12 crowns from 20 scores. A dash means that
+  category has no scores. With one date the counts describe that day.
+  Copy the empty tool link to leave out even the totals.
 
 These are calendar-year counts from your files. The last day may be incomplete.
 [Oura’s reports](https://support.ouraring.com/hc/en-us/articles/360046061373-Oura-Reports)

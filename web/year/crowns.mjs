@@ -497,9 +497,10 @@ export const crownPicker = ({ el, node, t, download, format, address }) => {
     ...picker,
     card() {
       if (!result) return null;
-      const { year, crowns, count: recorded, full, triples } = result;
+      const { year, crowns, count: recorded, full, triples, sources } = result;
       return {
         year, total: crowns, label: unit(crowns), dates: dates(recorded) + t(" with scores", " avec score"),
+        breakdown: labels().map((name, i) => [name, ratio(sources[i].crowns, sources[i].count)]),
         triple: full ? t("Three crowns", "Trois couronnes") + " · " + ratio(triples, full) : "",
         caption: report.excluded.length ? t("Partial total · some scores missing", "Total partiel · scores manquants")
           : full ? t("Days with all three scores", "Jours avec les trois scores")

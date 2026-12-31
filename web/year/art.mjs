@@ -396,12 +396,13 @@ export const YearArt = (() => {
     } else credit(text, link);
   }
 
-  function crownPoster(canvas, { year, total, label, dates, triple, caption, link }) {
+  function crownPoster(canvas, { year, total, label, dates, breakdown, triple, caption, link }) {
     const { ctx, text } = paper(canvas);
     text("OURA DASHBOARD", 133, 25, "#aacfd4");
     text(year, 196, 47, "#f4fffd");
     ctx.save();
-    ctx.translate(400, 352);
+    ctx.translate(400, 303);
+    ctx.scale(.73, .73);
     glow(ctx, 0, 0, 260, "#feb66127");
     glow(ctx, -60, 80, 220, "#60f5cb1c");
     // Folded facets alternate in front of a narrow satin band.
@@ -432,11 +433,22 @@ export const YearArt = (() => {
       ctx.restore();
     }
     ctx.restore();
-    text(total, 597, 147, "#fff5da", false, 660);
-    text(label, 667, 53, "#ffe2ab", true);
-    text(dates, 714, 30, "#c0d2da");
+    text(total, 490, 119, "#fff5da", false, 660);
+    text(label, 546, 46, "#ffe2ab", true);
+    text(dates, 589, 29, "#c0d2da");
+    for (const x of [282, 518]) {
+      ctx.fillStyle = "#35505e";
+      ctx.fillRect(x, 626, 1, 82);
+    }
+    breakdown.forEach(([name, value], i) => {
+      ctx.save();
+      ctx.translate((i - 1) * 236, 0);
+      text(name, 652, 29, "#c0d2da", false, 222);
+      text(value, 703, 37, "#fff5da", false, 222);
+      ctx.restore();
+    });
     if (triple) text(triple, 778, 38, "#9cf5df");
-    text(caption, triple ? 814 : 791, 26, "#c0d2da");
+    text(caption, triple ? 819 : 787, 26, "#c0d2da");
     credit(text, link);
   }
 
