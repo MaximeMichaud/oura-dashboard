@@ -646,7 +646,7 @@ Two details can change what you see.
   a source and a readable start to do this. It ignores damage clearly tied to an older write.
   It groups records by sync version or, if absent, a shared creation time. To use the
   latest version alone, it needs continuous sequences with distinct stages. Their
-  starts must fall within 90 minutes of the latest start. The latest version must
+  starts must fall within 90 minutes of the start of the latest version. That version must
   overlap at least half of each earlier sequence and cannot end more than 90 minutes
   before an earlier one. This is an estimate. For ambiguous records, the viewer keeps
   the original intervals, counts overlaps once and gives awake intervals priority.
@@ -904,8 +904,11 @@ date was left out.
   prevents counting other naps on that Oura date. Under **Check dates**, † marks a
   counted nap date with an uncertain interval on the previous or next date. Check
   for a possible overlap before using the totals. This reminder only appears on screen.
-* Identical readings count once. Conflicting versions of an ID, overlapping naps and
-  naps overlapping a long sleep are excluded. Intervals can touch. A star marks a
+* Two naps with the same Oura date, valid start and end times and sleep duration count
+  once, even with different IDs. For the same ID, **Excluded** counts each conflicting
+  version. Two different durations give two exclusions. A `deleted` row with the same
+  ID also excludes the nap. The viewer excludes naps that overlap another nap or a long
+  sleep. Intervals can touch. A star marks a
   month with exclusions. If all naps were excluded, the month shows `– *`, even
   with valid long sleeps. A dash on its own means no usable reading. Zero means
   sleep records but no reported naps. Gaps in wear or an incomplete

@@ -694,8 +694,8 @@ Deux particularités de l’export peuvent modifier le résultat.
   Il ignore les anomalies qu’il peut attribuer à une version antérieure.
   Il regroupe les phases par version de synchronisation ou, à défaut, par heure de création.
   Pour ne conserver que la dernière version, il faut des séquences continues avec plusieurs
-  phases distinctes. Leurs débuts doivent se situer à 90 minutes au plus du dernier début
-  enregistré. La dernière version doit couvrir au moins la moitié de chaque séquence
+  phases distinctes. Chaque séquence doit commencer à 90 minutes au plus du début de la
+  dernière version. Celle-ci doit couvrir au moins la moitié de chaque séquence
   antérieure et ne peut pas la raccourcir de plus de 90 minutes à la fin.
   Cette détection reste une estimation. En cas de doute, il garde les intervalles d’origine,
   compte les chevauchements une seule fois et donne la priorité aux périodes d’éveil.
@@ -971,8 +971,12 @@ le lecteur les a toutes écartées pour cette date.
   les dates**, † signale une date avec sieste comptée mais des horaires incertains la
   veille ou le lendemain. Vérifiez le chevauchement possible avant d’utiliser les totaux.
   Ce rappel apparaît uniquement à l’écran.
-* Un doublon identique compte une fois. Le lecteur écarte les versions en conflit d’un
-  même identifiant et les siestes qui chevauchent une autre sieste ou un sommeil long.
+* Deux siestes avec la même date Oura, les mêmes horaires valides et la même durée
+  de sommeil comptent une fois, même si les identifiants diffèrent. Pour un même
+  identifiant, **Écartées** compte chaque version en conflit. Deux durées différentes
+  donnent donc deux exclusions. Une ligne `deleted` avec cet identifiant suffit aussi
+  à écarter la sieste. Le lecteur écarte les siestes qui chevauchent une autre sieste
+  ou un sommeil long.
   Les intervalles peuvent se toucher. Un astérisque signale un mois avec des exclusions.
   Si toutes les siestes ont été écartées, le mois affiche « – * », même en présence
   de sommeils longs valides. Un tiret seul indique l’absence de relevé utilisable.
