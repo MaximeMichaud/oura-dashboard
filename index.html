@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hixlFk4uACynDPMK/UkHCaXgHNThDlqfaxS5TN+ZGNQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8ELcCfg1iBPE+ViBz9jWMukWKSckrcA8/IceXaTmn9E='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5782,6 +5782,17 @@ text-align:left;
 }
 }
 
+#coverage-status-old{
+margin-top:12px;
+}
+#coverage-differences ul{
+padding-inline-start:1.25em;
+font-variant-numeric:tabular-nums;
+}
+#coverage-differences li{
+margin-top:.5rem;
+}
+
 #trends{
 container-type:inline-size;
 --trend-gutter: 6.5rem;
@@ -7664,7 +7675,7 @@ SOFTWARE.
 <button class="primary" id="coverage-choose" aria-describedby="coverage-formats"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Vérifier le ZIP ou les CSV">Check ZIP or CSVs</span></button>
 <button id="coverage-help" class="learn" data-fr="Obtenir mon ZIP">Get my ZIP</button>
 <p data-fr="Retrouvez les dates de sommeil, de VFC, de scores et de pas. Vos fichiers restent sur cet appareil.">Check which dates have sleep, HRV, scores and steps. Your files stay on this device.</p>
-<p class="coverage-source" id="coverage-formats" data-fr="Le lecteur vérifie jusqu’à quatre CSV du ZIP Oura. Déjà décompressé ? Dans un seul dossier App Data, choisissez les fichiers à vérifier parmi sleepmodel.csv (ou sleep.csv), dailysleep.csv, dailyreadiness.csv et dailyactivity.csv. Les noms avec deux dates sont acceptés.">The viewer checks up to four CSVs in your Oura ZIP. Already unzipped? From a single App Data folder, choose any of sleepmodel.csv (or sleep.csv), dailysleep.csv, dailyreadiness.csv and dailyactivity.csv. Names with two dates work too.</p>
+<p class="coverage-source" id="coverage-formats" data-fr="Pour comparer le sommeil de deux exports, ouvrez le plus récent d’abord. Le lecteur vérifie jusqu’à quatre CSV du ZIP Oura. Déjà décompressé ? Dans un seul dossier App Data, choisissez les fichiers à vérifier parmi sleepmodel.csv (ou sleep.csv), dailysleep.csv, dailyreadiness.csv et dailyactivity.csv. Les noms avec deux dates sont acceptés.">To compare sleep in two exports, open the newer one first. The viewer checks up to four CSVs in your Oura ZIP. Already unzipped? From a single App Data folder, choose any of sleepmodel.csv (or sleep.csv), dailysleep.csv, dailyreadiness.csv and dailyactivity.csv. Names with two dates work too.</p>
 </div>
 <p id="coverage-error" tabindex="-1" role="alert" hidden></p>
 <p id="coverage-progress" role="status" hidden data-fr="Lecture sur votre appareil…">Reading on this device…</p>
@@ -7688,6 +7699,14 @@ SOFTWARE.
 <button class="secondary" id="coverage-days" data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</button>
 <p class="coverage-source" data-fr="Le bilan utilise uniquement le CSV des nuits. Par défaut, le tableau utilise seulement les CSV quotidiens lisibles.">The sleep report uses only the sleep CSV. By default, the table uses only the readable daily CSVs.</p>
 </div>
+<details id="coverage-changes" hidden>
+<summary data-fr="Comparer deux exports Oura">Compare two Oura exports</summary>
+<p class="coverage-source" data-fr="Choisissez un ancien ZIP ou son sleepmodel.csv pour la même personne. Le lecteur compare toutes les dates, sans filtre, et garde la plus longue durée de sommeil principal lisible par date. Une différence ne prouve pas qu’Oura a supprimé une nuit.">Choose an earlier ZIP or its sleepmodel.csv for the same person. This compares all dates regardless of the filter, using the longest usable main sleep on each date. A difference doesn’t prove Oura removed a night.</p>
+<button class="secondary" id="coverage-compare" data-fr="Choisir l’ancien export">Choose earlier export</button>
+<input type="file" hidden id="coverage-old" accept=".zip,.csv">
+<p id="coverage-status-old" role="status"></p>
+<div id="coverage-differences"></div>
+</details>
 <div class="steps-links">
 <button class="learn" id="coverage-copy" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
 <button class="learn" id="coverage-share" hidden data-fr="Partager l’outil vide">Share the empty tool</button>
@@ -14775,7 +14794,21 @@ const source=nights.includes(key)?"sleep":key==="activityScore"?"steps":key;
 return data.files[sources.findIndex(([,name])=>name===source)];
 }
 
-return{sources,inspect,rows,fileStatus};
+
+
+function compare(old,open){
+const result={same:0,changed:[],earlier:[],current:[]};
+const days=new Set([...old.keys(),...open.keys()]);
+for(const day of[...days].sort().reverse()){
+if(!old.has(day))result.current.push(day);
+else if(!open.has(day))result.earlier.push(day);
+else if(old.get(day)!==open.get(day))result.changed.push(day);
+else result.same++;
+}
+return result;
+}
+
+return{sources,inspect,rows,fileStatus,compare};
 })();
 
 
@@ -14792,7 +14825,10 @@ refreshLinks();
 task=files=data=null;
 dialog.classList.remove("dragging");
 get("input").hidden=false;
-get("file").value=since.value="";
+get("file").value=get("old").value=since.value="";
+get("changes").open=false;
+get("differences").replaceChildren();
+get("status-old").textContent="";
 get("reuse").checked=get("include").checked=false;
 get("reuse-option").hidden=true;
 for(const name of["output","error","progress"])get(name).hidden=true;
@@ -14887,7 +14923,7 @@ get("span").textContent=hasData
 ?t("Dates with readings · ","Dates avec mesures · ")+[...new Set(data.bounds)].join(" – ")
 :t("No usable measurements in these files.","Aucune mesure utilisable dans ces fichiers.");
 get("filter").hidden=get("links").hidden=get("note").hidden= !hasData;
-get("nights").hidden= !data.sleep;
+get("changes").hidden=get("nights").hidden= !data.sleep;
 get("loose").hidden=files.zip||files.count<2;
 get("reuse-option").hidden= !data.sleep|| !files.zip;
 get("reuse").checked=data.sleep&&files.zip&& !el("reuse-option").hidden&&el("reuse-zip").checked;
@@ -14948,6 +14984,70 @@ get("progress").hidden=true;
 }
 }
 }
+
+
+
+async function durations(file,signal){
+const zip=await OuraArchive.looksLikeZip(file);
+if(signal.aborted)return;
+const csv=zip?await OuraArchive.read(file):file;
+if(signal.aborted)return;
+const{nights,skipped}=await OuraRecords.read(csv,null,{membershipOnly:true});
+return{values:new Map(nights.map(n=>[n.day,n.sleep])),skipped};
+}
+
+get("compare").onclick=()=>{if(!task)get("old").click();};
+get("old").onchange=async()=>{
+const[file]=get("old").files;
+get("old").value="";
+if(!file||task|| !dialog.open|| !files?.sleep)return;
+const loading=new AbortController();
+task=loading;
+const status=get("status-old"),list=get("differences");
+list.replaceChildren();
+status.textContent=get("progress").textContent;
+try{
+const open=await durations(files.sleep,loading.signal);
+if(loading.signal.aborted)return;
+const old=await durations(file,loading.signal);
+if(loading.signal.aborted|| !dialog.open)return;
+const diff=ZipCoverage.compare(old.values,open.values);
+status.textContent= !diff.same&& !diff.changed.length
+?t("No common dates","Aucune date commune")
+:t("Duration unchanged · ","Durée inchangée · ")+diff.same;
+if(old.skipped||open.skipped)status.append(t(
+" · Rows skipped (earlier → current) · "," · Lignes ignorées (ancien → actuel) · ",
+)+old.skipped+" → "+open.skipped);
+if(diff.changed.length||diff.earlier.length||diff.current.length)
+list.append(node("p",t("Earlier → current (h:mm:ss). A dash means no usable duration.",
+"Ancien → actuel (h:mm:ss). Un tiret indique une durée absente ou illisible.")));
+for(const[days,label]of[
+[diff.changed,t("Different duration","Durée différente")],
+[diff.earlier,t("Earlier export only","Ancien export seulement")],
+[diff.current,t("Current export only","Export actuel seulement")],
+]){
+if(!days.length)continue;
+const group=node("details","");
+group.append(node("summary",label+" · "+days.length));
+const rows=node("ul","");
+const clock=SleepTotals.clock;
+for(const day of days)rows.append(node("li",
+day+" · "+clock(old.values.get(day))+" → "+clock(open.values.get(day))));
+group.append(rows);
+list.append(group);
+}
+}catch(error){
+if(!loading.signal.aborted)status.textContent=error.code==="NIGHT_CONFLICT"?t(
+"Two versions of a night disagree. The exports could not be compared.",
+"Deux versions d’une nuit se contredisent. Comparaison impossible.",
+):t(
+"Could not compare. Use one original Oura ZIP or sleepmodel.csv with main sleep per export.",
+"Comparaison impossible. Pour chaque export, utilisez un ZIP Oura ou un sleepmodel.csv d’origine avec des nuits.",
+);
+}finally{
+if(task===loading)task=null;
+}
+};
 
 get("choose").onclick=()=>get("file").click();
 get("file").onchange=()=>{
@@ -24126,6 +24226,8 @@ const activity = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) 
 const week = /\b(weeks?|weekly|semaines?|hebdo(?:madaire)?s?)\b/.test(text);
 const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query.replace(/\b20\d\d\b/g, "")) && weeklySteps(text, tokens);
 const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
+const twoExports = table && /\b(?:two|2|deux) (?:oura )?(?:exports?|zips?|archives?)\b/.test(text) &&
+/\b(?:compare|comparer|differences?|comparaison)\b/.test(text) && !/\b(?:apple|garmin|watch|montre|steps|pas|scores?|hrv|vfc|stress|workouts?|seances?|zip codes?)\b/.test(text);
 const stressWeek = table && tokens.includes("stress") && /\b(week(?:days?|ends?| ends?)|fins? de semaine|samedis?|saturdays?)\b/.test(text) &&
 tokens.every(w => /^(stress|daytime|high|recovery|time|daily|average|more|plus|temps|durees?|moyenne|recuperation|jours?|weeks?|ends?|weekends?|weekdays?|semaine|fins?|saturdays?|sundays?|samedis?|dimanches?|vs|than|compar(?:e|er))$/.test(w));
 const dailyExtra=files?tokens.includes("dailystress")||tokens.includes("dailyspo2")
@@ -24202,8 +24304,8 @@ const picks=oneNight==="totals";
 const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
 const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
 const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-if(stage||dailyExtra||temperature||review||highs||month||weekly||stepChecks||regularity||hrvSpan||timed||omit||range||mean||watchEntry||years||monthPair||tagCsv||tagDays||activity||trained||workouts||peak||minimum||oneNight||combined||dated||weekday)hint=true;
-let ranked=stage?rank("partial","trends")
+if(twoExports||stage||dailyExtra||temperature||review||highs||month||weekly||stepChecks||regularity||hrvSpan||timed||omit||range||mean||watchEntry||years||monthPair||tagCsv||tagDays||activity||trained||workouts||peak||minimum||oneNight||combined||dated||weekday)hint=true;
+let ranked=twoExports?rank("partial","coverage"):stage?rank("partial","trends")
 :dailyExtra||temperature?rank("partial","days")
 :review?rank("partial","annual"):highs?rank("partial","crowns"):month?rank("partial",month):weekly||stepChecks?rank("partial","steps"):omit||trained?rank("partial","marks"):watchEntry?rank("partial","source"):timed?rank("all",...timed):range?rank("partial","sheet")
 :combined?rank("partial","naps")
@@ -24215,7 +24317,8 @@ let ranked=stage?rank("partial","trends")
 const suggested= !stage&&ranked[0]?.best<0&&tokens.length>0&&
 !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
 let homeTool,duration=stage;
-if(review&&available)homeTool="annual";
+if(twoExports&&available)homeTool="coverage";
+else if(review&&available)homeTool="annual";
 else if(missingActivity)homeTool=dated||"measures";
 else if((chart||stageTime||samples)&&ranked[0]?.best<0)homeTool=chart||"night";
 else if(suggested){
@@ -24254,7 +24357,7 @@ list.append(section);
 const byMeasure=available&&(trained||years||weekday||matches[0]?.dataset.tool==="trends");
 const missingHrv=byMeasure&& !available.includes("hrv")&&tokens.some(token=>token==="hrv"||token==="vfc");
 const missingBed=byMeasure&& !available.includes("inBed")&&tokens.includes("timeinbed");
-return{matches,dailyExtra,temperature,weekly,stepChecks,regularity,hrvSpan,daytime,highs,month,picks,combined,peak,minimum,trained,omit,homeTool,activity,dated,stageTime,samples,movement,duration,missingHrv,missingBed,range,mean,watchEntry,years,
+return{matches,twoExports,dailyExtra,temperature,weekly,stepChecks,regularity,hrvSpan,daytime,highs,month,picks,combined,peak,minimum,trained,omit,homeTool,activity,dated,stageTime,samples,movement,duration,missingHrv,missingBed,range,mean,watchEntry,years,
 suggested:(missingHrv||missingBed||hint||suggested)&&matches.length>0};
 }
 
@@ -26675,7 +26778,7 @@ const query=toolFilter.value.trim();
 const list=el("tools-list");
 el("current-zip").hidden= !toolZip|| !!query;
 const metrics=model&&[...el("trend-primary").options].map(option=>option.value);
-const{matches,dailyExtra,temperature,weekly,stepChecks,regularity,hrvSpan,daytime,highs,month,picks,combined,peak,minimum,trained,omit,suggested,homeTool,activity,dated,stageTime,samples,movement,duration,missingHrv,missingBed,range,mean,watchEntry,years}=ToolSearch.search(list,toolGroups,query,OuraArchive.csvName,metrics,
+const{matches,twoExports,dailyExtra,temperature,weekly,stepChecks,regularity,hrvSpan,daytime,highs,month,picks,combined,peak,minimum,trained,omit,suggested,homeTool,activity,dated,stageTime,samples,movement,duration,missingHrv,missingBed,range,mean,watchEntry,years}=ToolSearch.search(list,toolGroups,query,OuraArchive.csvName,metrics,
 !lastStageDate&& !el("open-trace").hidden&&traces?.get(el("date").value)?.phases);
 const totals=list.querySelector("[data-tool=totals]");
 if(totals&&totals.hasAttribute("data-picks")!==picks){
@@ -26714,6 +26817,9 @@ put("tool-count",!query?"":omit
 "Ce bilan ne contient aucun relevé de VFC. Vous pouvez comparer le sommeil après vos séances.")
 :t("Suggestion · Open Mark nights, then Use Oura workouts. Choose the first night for each activity date.",
 "Suggestion · Ouvrez Marquer des nuits, puis Utiliser mes séances Oura. Choisissez la première nuit de chaque séance.")
+:twoExports
+?t("Suggestion · Open the newer ZIP first, then choose Compare two Oura exports to check sleep durations.",
+"Suggestion · Ouvrez le ZIP le plus récent, puis choisissez Comparer deux exports Oura pour vérifier les durées de sommeil.")
 :activity&&(!model||homeTool)
 ?activityHint(activity,!!model)
 :dailyExtra
