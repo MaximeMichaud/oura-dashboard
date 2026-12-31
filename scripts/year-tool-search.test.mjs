@@ -262,6 +262,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.fill(control);
         assert.notEqual((await results(page))[0], "night", control);
       }
+      for (const q of ["missing steps", "days with no steps", "non_wear_time", "days without my ring",
+        "non-wear days", "0 steps", "which days did I not wear my ring?", "jours de non-port",
+        "jours sans ma bague", "pas manquants", "zéro pas", "pas en conflit", "jours sans pas"]) {
+        await query(q, "steps");
+        assert.match(await notice.innerText(), /Why are some step counts missing|Pourquoi manque-t-il des pas/);
+      }
+      for (const q of ["pas de bague", "not wearing my watch", "non-wear while asleep", "regular sleep with Oura",
+        "pourquoi je ne dors pas", "pas de données de sommeil", "missing steps on my Apple Watch"]) {
+        await input.fill(q);
+        assert.doesNotMatch(await notice.innerText(), /Why are some step counts missing|Pourquoi manque-t-il des pas/);
+      }
       for (const q of ["pas par semaine", "mes pas de la semaine dernière", "nombre de pas hebdomadaire",
         "total steps per week", "weekly steps CSV", "step count last week", "how many steps did I take this week?",
         "combien de pas ai-je faits la semaine dernière ?", "weekly steps all", "weekly steps across several years",

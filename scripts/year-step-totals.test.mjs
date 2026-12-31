@@ -26,6 +26,34 @@ const asZip = (entries) => new File([ouraZip(entries).buffer], "export.zip");
 const file = (str, name = "dailyactivity.csv") => new File([str], name);
 const read = (input, archive = OuraArchive) => StepTotals.read([input], archive, OuraRecords);
 
+test("step checks keep all facts for dates left blank after reconciling the file", async () => {
+  const rows = [
+    "2026-12-28,0,", "2026-12-28,80,0", "2026-12-28,?,",
+    "2026-12-29,0,", "2026-12-29,,", "2026-12-29,0,10",
+    "2026-12-30,,", "2026-12-30,,", "2026-12-31,0,", "2026-12-31,-1,",
+    "2027-01-01,400,0", "2027-01-01,0,86400", "2027-01-01,invalid,0",
+    "2027-01-02,18,20", "2027-01-02,19,20", "2027-01-03,,90000.5",
+    "2027-01-04,120,0", "2027-01-04,0,0,extra", "2027-02-31,12,19",
+  ];
+  const days = (...dates) => new Set(dates);
+  for (const order of [rows, rows.toReversed(), [...rows.slice(4), ...rows.slice(0, 4)]]) {
+    const data = ["day,steps,non_wear_time", ...order].join("\n");
+    const report = await read(file(data));
+    assert.deepEqual(report.gaps, {
+      blank: days("2026-12-30", "2027-01-03"),
+      zero: days("2026-12-31"),
+      invalid: days("2026-12-31", "2027-01-01"),
+      conflict: days("2027-01-01", "2027-01-02"),
+      off: days("2027-01-01", "2027-01-03"),
+      unplaced: 2,
+    });
+    assert.deepEqual(report.total, { sum: 200, count: 3, first: "2026-12-28", last: "2027-01-04" });
+    assert.equal((await OuraRecords.daily(file(data), "steps")).gaps, undefined);
+    const zipped = await read(asZip({ "dailyactivity.csv": data }));
+    assert.deepEqual(zipped.gaps, report.gaps);
+  }
+});
+
 test("Monday weeks include all seven dates even across New Year, missing weeks and zero readings", async () => {
   const weeks = StepTotals.weeks(await read(file(csv)));
   assert.equal(weeks[0].first, "2024-02-26");
@@ -98,6 +126,74 @@ test("invalid activity files and ambiguous archives cannot produce a misleading 
 const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 const site = "https://maximemichaud.github.io/oura-dashboard/";
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " explains an entirely blank step history without exporting a zero or keeping the dates on retry", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 625 } });
+    page.setDefaultTimeout(5000);
+    await page.goto(viewer.href + "?lang=fr#step-totals");
+    const checks = page.locator("#steps-checks"), error = page.locator("#steps-error");
+    const open = data => page.setInputFiles("#steps-picker", ouraZip({ "dailyactivity.csv": data }));
+    const header = "day;steps;non_wear_time\n";
+    await open(header + "2026-01-08;0;86400\n2026-01-09;0;");
+    await error.waitFor();
+    assert.match(await error.innerText(), /Aucun relevé/);
+    assert.ok(await checks.isVisible());
+    assert.ok(await page.locator("#steps-data").isHidden());
+    await error.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.parentElement.id), "steps-checks");
+    await page.keyboard.press("Enter");
+    assert.match(await checks.innerText(), /Non-port.*2026-01-08.*Zéro sans port confirmé.*2026-01-09/s);
+    await open("day;score\n2026-01-10;83");
+    await page.waitForFunction(() => document.getElementById("steps-error").textContent.includes("colonne steps"));
+    assert.equal(await checks.locator("time").count(), 0);
+    assert.ok(await checks.isHidden());
+    await open(header + "2026-01-11;;0");
+    await checks.waitFor();
+    assert.equal(await checks.evaluate(d => d.open), false);
+    await open(header + "2027-02-12;0;3\n2027-02-13;?;");
+    await page.locator("#steps-data").waitFor();
+    assert.equal(await page.innerText("#steps-summary strong"), "0 pas");
+    assert.equal(await checks.evaluate(d => d.closest("#steps-data")?.id), "steps-data");
+    assert.deepEqual(await checks.locator("time").allTextContents(), ["2027-02-13"]);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#steps-facts time"));
+  });
+
+  test(engine + " keeps the checks for one date together across pages, outside the measured years too", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 605 } });
+    page.setDefaultTimeout(6000);
+    await page.goto(viewer.href + "?lang=en#step-totals");
+    const range = page.locator("#steps-check-range");
+    const dates = page.locator("#steps-facts time");
+    const days = Array.from({ length: 81 }, (_, i) => new Date(Date.UTC(2025, 11, 31 + i)).toISOString().slice(0, 10));
+    for (const size of [1, 40, 41, 80, 81]) {
+      const lines = days.slice(0, size).flatMap(day => [day + ",0,", day + ",bad,0"]);
+      await page.setInputFiles("#steps-picker", ouraZip({
+        "dailyactivity.csv": ["day,steps,non_wear_time", ...lines, "2026-12-31,1,0"].join("\n"),
+      }));
+      const details = page.locator("#steps-checks");
+      await details.waitFor();
+      assert.equal(await details.evaluate(d => d.open), false);
+      await details.locator("summary").press("Enter");
+      await dates.first().waitFor();
+      assert.equal(await range.isVisible(), size > 40);
+      assert.equal(await range.locator("option").count(), Math.ceil(size / 40));
+      for (let end = size; end > 0; end -= 40) {
+        if (end !== size) await range.selectOption(String(end));
+        const group = days.slice(Math.max(0, end - 40), end);
+        assert.deepEqual(await dates.allTextContents(), group.concat(group));
+        assert.ok(await page.locator("#steps-dialog").evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+      }
+      await page.locator("#steps-clear").press("Enter");
+      assert.equal(await details.evaluate(d => d.open), false);
+      assert.equal(await dates.count(), 0);
+      assert.equal(await range.locator("option").count(), 0);
+    }
+  });
+
   test(engine + " step cards use just the selected period, number of days and totals", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
@@ -232,6 +328,14 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.selectOption("#steps-year", "2027");
     assert.match(await compact.first().innerText(), /janvier\s+0 pas · 1\/31 jours · 0 pas\/jour/i);
     await page.selectOption("#steps-year", "2026");
+    const checks = page.locator("#steps-checks");
+    await checks.locator("summary").press("Enter");
+    const facts = page.locator("#steps-facts");
+    assert.match(await facts.innerText(), /non-port.*2026-03-01.*2027-01-02/i);
+    assert.match(await facts.innerText(), /conflit.*2026-02-28/i);
+    assert.match(await facts.innerText(), /zéro.*2026-01-03/i);
+    assert.doesNotMatch(await facts.innerText(), /2026-01-02|2027-01-01|private/);
+    assert.ok(await page.locator("#steps-dialog").evaluate(d => d.scrollWidth <= d.clientWidth + 1));
     const pane = page.locator("#steps-weeks");
     assert.equal(await pane.count(), 1);
     await pane.locator(":scope > summary").press("Enter");
@@ -272,6 +376,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await compact.count(), 0);
     assert.equal(await weeks.count(), 0);
     assert.equal(await page.locator("#steps-block option").count(), 0);
+    assert.equal(await facts.textContent(), "");
     assert.equal(await page.locator("#steps-dialog details[open]").count(), 0);
     assert.doesNotMatch(await page.textContent("#steps-dialog"), /202[4567]|private/);
     await page.setInputFiles("#steps-picker", {
@@ -279,6 +384,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     });
     await page.waitForSelector("#steps-data");
     assert.equal(await page.innerText("#steps-summary strong"), "999 pas");
+    assert.ok(await checks.isHidden());
     assert.equal(await page.locator("#steps-year option").count(), 1);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("#steps-year").options.length);

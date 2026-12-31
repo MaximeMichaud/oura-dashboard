@@ -297,6 +297,22 @@ export const ToolSearch = (() => {
   // The spreadsheet shows totals across years without a download.
   // In French, "pas" may just be a negation. Look for a count or the
   // name of a measure, not "je ne dors pas" or "pas de sommeil".
+  // Only the activity file can flag a full day of non-wear. A missing
+  // step count alone says nothing about when someone wore the ring.
+  const checkWords = new Set(words(
+    "why are steps step counts count day days daily dates missing excluded invalid empty blank conflicts conflict " +
+    "without no zero 0 non wear ring not gaps " +
+    "pourquoi il manque manquant manquants jour jours pas sans aucun zéro conflit vide vides écartés port bague"
+  ));
+  function checkSteps(text, tokens) {
+    if (!tokens.every(w => checkWords.has(w))) return false;
+    if (/\bnon (?:wear|port)\b/.test(text)) return true;
+    if (/\b(?:days?|jours?|dates?)\b/.test(text) &&
+        /\b(?:(?:without|not wear) (?:my |the )?(?:oura )?ring|sans (?:ma |la )?bague)\b/.test(text)) return true;
+    return /\b(?:steps?|pas)\b/.test(text) &&
+      /\b(?:0|zero|missing|gaps|excluded|invalid|empty|blank|conflicts?|no steps|manque|manquants?|conflit|vides?|ecartes|sans (?:aucun )?pas)\b/.test(text);
+  }
+
   const stepWeekWords = new Set(words(
     "week weeks weekly steps step count each every last daily days day total totals average sum csv export download " +
     "pas semaine semaines hebdo hebdomadaire hebdomadaires chaque dernière dernières " +
@@ -559,6 +575,7 @@ export const ToolSearch = (() => {
     const week = /\b(weeks?|weekly|semaines?|hebdo(?:madaire)?s?)\b/.test(text);
     const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query.replace(/\b20\d\d\b/g, "")) && weeklySteps(text, tokens);
     const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
+    const stepChecks = /^non_wear_time$/i.test(query.trim()) || table && checkSteps(text, tokens);
     const highs = table && highScores(text, tokens);
     const month = table && monthFile(query, text, tokens);
     const dated = table && datedSheet(text, tokens);
@@ -610,8 +627,8 @@ export const ToolSearch = (() => {
     const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (highs || month || weekly || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || picks || combined || dated || weekday) hint = true;
-    let ranked = highs ? rank("partial", "crowns") : month ? rank("partial", month) : weekly ? rank("partial", "steps") : omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
+    if (highs || month || weekly || stepChecks || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || picks || combined || dated || weekday) hint = true;
+    let ranked = highs ? rank("partial", "crowns") : month ? rank("partial", month) : weekly || stepChecks ? rank("partial", "steps") : omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : combined ? rank("partial", "naps")
       : mean || picks ? rank("partial", "totals") : years ? rank("partial", "years")
       : minimum || peak ? rank("partial", "trends")
@@ -658,7 +675,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, weekly, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, weekly, stepChecks, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

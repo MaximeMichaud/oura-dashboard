@@ -2271,7 +2271,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, weekly, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, weekly, stepChecks, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   const totals = list.querySelector("[data-tool=totals]");
   if (totals && totals.hasAttribute("data-picks") !== picks) {
     totals.toggleAttribute("data-picks", picks);
@@ -2308,6 +2308,9 @@ function filterTools() {
           "Suggestion · Ouvrez Marquer des nuits, puis Utiliser mes séances Oura. Choisissez la première nuit de chaque séance.")
     : activity && (!model || homeTool)
     ? activityHint(activity, !!model)
+    : stepChecks
+    ? t("Suggestion · Open “Why are some step counts missing?” A blank alone cannot confirm a day without the ring.",
+        "Suggestion · Ouvrez « Pourquoi manque-t-il des pas ? ». Une case vide ne suffit pas à confirmer une journée sans bague.")
     : weekly
     ? t("Suggestion · Open Weekly steps and daily counts. Weeks cover all years in the file.",
         "Suggestion · Ouvrez Pas par semaine et détail des 7 jours. Les semaines couvrent toutes les années du fichier.")

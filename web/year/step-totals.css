@@ -88,15 +88,16 @@
   .annual-months tr > :nth-child(3) { width: 33%; padding-left: 2%; }
 }
 
-#steps-weeks { margin-bottom: .75rem; border-bottom: 1px solid var(--line); }
-#steps-weeks > p { margin-top: .5rem; }
-#steps-block { max-width: 100%; margin-bottom: .75rem; }
+:is(#steps-checks, #steps-weeks) { margin-bottom: .75rem; border-bottom: 1px solid var(--line); }
+:is(#steps-checks, #steps-weeks) p { margin-top: .5rem; }
+#steps-facts time { display: inline-block; max-width: 100%; }
+:is(#steps-block, #steps-check-range) { max-width: 100%; margin-bottom: .75rem; }
 #steps-rows details { margin: 0; }
 #steps-rows summary { padding: .7rem 0; font-size: .94rem; }
 #steps-rows summary span { display: block; margin: .25rem 0 0 1rem; color: var(--sub); font-weight: 400; }
 #steps-rows strong { color: var(--mint); }
 #steps-rows ul { margin: 0; padding: 0 0 .75rem 1rem; list-style: none; }
-#steps-rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem; padding: .28rem 0; }
+#steps-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem; padding: .28rem 0; }
 #steps-rows li span:first-child { color: var(--sub); }
 #steps-week-csv { margin: .85rem 0; }
 

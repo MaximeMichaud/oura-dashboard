@@ -7,7 +7,7 @@ export const StepTotals = (() => {
   function summarize(series) {
     if (!series) throw error("NO_STEPS");
     const { values, skipped = 0, conflicts = 0, offDays = 0 } = series;
-    if (!values.size) throw error("EMPTY");
+    if (!values.size) throw Object.assign(error("EMPTY"), { gaps: series.gaps });
     const years = new Set();
     let first, last, sum = 0;
     for (const [day, value] of values) {
@@ -18,7 +18,7 @@ export const StepTotals = (() => {
     }
     if (!Number.isSafeInteger(sum)) throw error("UNSAFE");
     const total = { sum, count: values.size, first, last };
-    return { values, skipped, conflicts, offDays, total, years: [...years].sort((a, b) => b - a) };
+    return { values, skipped, conflicts, offDays, gaps: series.gaps, total, years: [...years].sort((a, b) => b - a) };
   }
 
   async function read(selection, archive, records, signal) {
@@ -101,6 +101,7 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
   let report;
 
   function issue(error) {
+    if (error.code === "EMPTY") showChecks(error.gaps, "error");
     if (error.code === "HEALTH_CONNECT") return yearFileMessage(error.message, t(false, true));
     const messages = {
       SELECTION: t(
@@ -131,6 +132,53 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
   const perPage = 8;
   let weeks;
 
+  const gapLabels = () => [
+    ["off", t("Non-wear ≥24 h", "Non-port ≥24 h")],
+    ["conflict", t("Conflict", "Conflit")],
+    ["zero", t("Zero without confirmed wear", "Zéro sans port confirmé")],
+    ["invalid", t("Invalid value", "Valeur invalide")],
+    ["blank", t("Empty cell", "Case vide")],
+  ];
+
+  function showChecks(gaps, after = "warnings") {
+    const box = get("facts"), range = get("check-range");
+    range.replaceChildren();
+    range.onchange = null;
+    box.replaceChildren();
+    const checks = get("checks");
+    checks.open = false;
+    checks.hidden = true;
+    if (!gaps) return;
+    const labels = gapLabels();
+    const dates = [...new Set(labels.flatMap(([key]) => [...gaps[key]]))].sort();
+    if (!dates.length && !gaps.unplaced) return;
+    get(after).after(checks);
+    checks.hidden = false;
+    // A day can have several flags. Always show them on the same page.
+    const limit = 40;
+    for (let end = dates.length; end > 0; end -= limit) {
+      const span = format().span(dates[Math.max(0, end - limit)], dates[end - 1], true);
+      range.add(new Option(span, end));
+    }
+    get("check-period").hidden = range.options.length < 2;
+    range.onchange = () => {
+      const end = Number(range.value) || dates.length;
+      const page = dates.slice(Math.max(0, end - limit), end);
+      box.replaceChildren();
+      for (const [key, label] of labels) {
+        const list = page.filter(day => gaps[key].has(day));
+        if (!list.length) continue;
+        const row = node("p", "");
+        row.append(node("strong", label));
+        list.forEach((day, i) => row.append(i ? ", " : " · ", node("time", day)));
+        box.append(row);
+      }
+      if (gaps.unplaced) box.append(node("p",
+        t("Rows with unreadable dates or columns in the file", "Lignes du fichier dont la date ou les colonnes sont illisibles") + " · " + gaps.unplaced));
+    };
+    range.onchange();
+  }
+
   function renderWeeks() {
     if (!weeks) return;
     const end = weeks.length - Number(block.value);
@@ -149,7 +197,13 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
       for (const [i, value] of w.values.entries()) {
         const day = start + i * 86400000;
         const li = node("li", "");
-        li.append(node("span", names.format(day) + " " + format().date(day)), node("span", number(value)));
+        const date = node("span", names.format(day) + " " + format().date(day));
+        if (value == null && report.gaps) {
+          const iso = new Date(day).toISOString().slice(0, 10);
+          const labels = gapLabels().flatMap(([key, label]) => report.gaps[key].has(iso) ? [label] : []);
+          date.append(" · " + (labels.join(", ") || t("No readable row for this date", "Aucune ligne lisible à cette date")));
+        }
+        li.append(date, node("span", number(value)));
         daysList.append(li);
       }
       detail.append(heading, daysList);
@@ -224,6 +278,7 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
     ));
     get("warnings").textContent = notes.length ? t("Across the file. ", "Sur tout le fichier. ") + notes.join(". ") : "";
     get("warnings").hidden = !notes.length;
+    showChecks(data.gaps);
     const dates = format().span(total.first, total.last, true);
     get("history").textContent = years.length === 1 ? dates : [
       t("All recorded dates", "Toutes les dates mesurées"),
@@ -248,11 +303,17 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
   return {
     ...annualFilePicker({
       get, t, address, display, issue,
-      read: StepTotals.read, summarize: StepTotals.summarize,
+      summarize: StepTotals.summarize,
+      read(...args) {
+        // A retry can follow an error with dates, without a trip through Clear.
+        showChecks();
+        return StepTotals.read(...args);
+      },
       clear() {
         select.replaceChildren();
         report = null;
         weeks = null;
+        showChecks();
         block.replaceChildren();
         rows.replaceChildren();
         get("history").replaceChildren();

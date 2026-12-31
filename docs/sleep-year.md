@@ -441,6 +441,17 @@ a block of up to eight weeks, newest first. Open any week to see its seven
 dates. A week with four recorded days shows 4/7 and averages those four
 days. A recorded zero counts. An empty week has no total or average.
 
+Search **Tools** for `non_wear_time` or `missing steps` to reach the step counter.
+**Why are some step counts missing?** lists up to 40 dates at a time across
+the file, newest group first. If several rows have the same date, the viewer
+checks them together. A usable copy can fill an empty cell. A date left
+blank can have more than one flag, such as conflicting counts and at least
+24 hours of reported non-wear. A zero needs evidence of wear.
+Rows with unreadable dates or columns are counted separately. The weekly
+view also marks dates with no readable row. These checks stay out of the
+CSV and the card. If no step counts are usable, you can still open the checks
+below the error message. Totals, CSV and card require at least one reading.
+
 **Save all weeks as CSV** includes every week from the first reading to the
 last, oldest first, regardless of the year or block on screen. Each row has
 both dates, the number of measured days, total steps, the rounded average

@@ -708,6 +708,11 @@ export const OuraRecords = (() => {
       fields.push({ key, index, data, disputed: new Set() });
     }
     const off = new Set();
+    // Explain gaps on activity dates only. The shifted series used by
+    // sleep reports must never carry this list of dates.
+    const gaps = days && series.steps ? {
+      blank: new Set(), zero: new Set(), invalid: new Set(), unplaced: 0,
+    } : null;
     let rows = 0;
     for (const cells of records) {
       rows += 1;
@@ -725,6 +730,14 @@ export const OuraRecords = (() => {
       if (date && unworn >= DAY_SECONDS) off.add(date);
       for (const { key, index, data, disputed } of fields) {
         const value = cells.length === width ? dailyValue(cells[index], delimiter, key, unworn) : NaN;
+        if (gaps && key === "steps") {
+          if (!date || cells.length !== width) gaps.unplaced++;
+          else if (value === null && present(cells[index]) === null) gaps.blank.add(date);
+          else if (Number.isNaN(value)) {
+            const zero = whole(present(cells[index]), delimiter) === 0;
+            (zero ? gaps.zero : gaps.invalid).add(date);
+          }
+        }
         if (value === null) continue;
         if (Number.isNaN(value) || !date) {
           data.skipped += 1;
@@ -744,6 +757,13 @@ export const OuraRecords = (() => {
       }
       for (const date of disputed) data.values.delete(date);
       data.conflicts = disputed.size;
+      if (key === "steps" && gaps) {
+        // A usable copy wins over a blank, invalid or unconfirmed zero.
+        // Otherwise a date may legitimately appear under several headings.
+        for (const set of [gaps.blank, gaps.zero, gaps.invalid])
+          for (const date of set) if (data.values.has(date)) set.delete(date);
+        data.gaps = { ...gaps, off, conflict: disputed };
+      }
       // Keep Oura's scores, including on days without step counts. Flag only
       // the dates that still have a score after resolving repeated rows.
       if (key === "activityScore" && off.size) {

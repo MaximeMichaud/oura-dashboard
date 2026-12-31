@@ -61,6 +61,7 @@
 
 * [Compare two measures](docs/sleep-year.md#explore-correlations) on the same night or one calendar day apart. Choose Spearman’s rank correlation or Pearson’s linear correlation. Check both dates in the chart and paired CSV.
 
+* [Check steps by week](docs/sleep-year.md#count-steps-by-month-and-year) across all years and download daily counts with each weekly total. See which dates were left blank after checking wear time and conflicting readings.
 * [Total steps by month and year](docs/sleep-year.md#count-steps-by-month-and-year) from an Oura ZIP or `dailyactivity.csv`. See how many days contributed to each average, save a month or year as a PNG and download the 12 months as CSV. In the [daily table](https://maximemichaud.github.io/oura-dashboard/#daily-csv), keep Steps selected to check any week or date range. Without a ZIP, [add up a week](https://maximemichaud.github.io/oura-dashboard/oura-steps/) by hand.
 
 * [See when you usually go to bed and wake up](https://maximemichaud.github.io/oura-dashboard/#sleep-clock) on a 24-hour clock. Check the counts for any half hour or save the year as a PNG.

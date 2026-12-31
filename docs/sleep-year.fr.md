@@ -475,6 +475,18 @@ de la plus récente à la plus ancienne. Ouvrez une semaine pour voir les sept
 dates. Avec quatre jours mesurés, vous lirez 4/7 et la moyenne de ces quatre
 jours. Un zéro mesuré compte. Une semaine vide reste sans total ni moyenne.
 
+Dans **Outils**, cherchez `non_wear_time` ou `jours sans bague` pour trouver le compteur.
+**Pourquoi manque-t-il des pas ?** regroupe les dates du fichier par 40, en
+commençant par les plus récentes. Le lecteur examine ensemble les lignes d’une
+même date. Une copie lisible peut remplir une case vide. Une date restée vide
+peut avoir plusieurs mentions, comme un conflit et au moins 24 h de non-port.
+Un zéro exige un port confirmé. Les lignes dont la date ou les colonnes sont
+illisibles sont comptées à part. Le détail des semaines précise également les
+dates sans ligne lisible. Le CSV et la carte omettent ces indications.
+Même si le fichier ne contient aucun nombre de pas utilisable, vous pouvez
+ouvrir ce détail sous le message d’erreur. Les totaux, le CSV et la carte
+demandent au moins un relevé utilisable.
+
 **CSV de toutes les semaines** couvre toutes les semaines du premier au
 dernier relevé, de la plus ancienne à la plus récente, quelle que soit
 l’année ou la période affichée. Chaque ligne indique les deux dates, le

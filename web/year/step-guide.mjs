@@ -80,8 +80,8 @@ ${sharing}
   <details>
    <summary>${t("What about missing days and zeros?", "Que deviennent les jours absents et les zéros ?")}</summary>
    <p>${t(
-    "In the export, a date counts once. Conflicting counts and days with at least 24 hours of reported non-wear stay blank. Zero steps count when the file also reports some wear time. The last day can be incomplete.",
-    "Dans l’export, chaque date compte une fois. Les mesures contradictoires et les jours avec au moins 24 h de non-port restent vides. Le lecteur garde un zéro si le fichier indique aussi que la bague a été portée. La dernière journée peut être incomplète.",
+    "In the export, a date counts once. Conflicting counts and days with at least 24 hours of reported non-wear stay blank. Zero steps count when the file also reports some wear time. Open “Why are some step counts missing?” to check the dates. A blank alone cannot confirm a day without the ring. The last day can be incomplete.",
+    "Dans l’export, chaque date compte une fois. Les mesures contradictoires et les jours avec au moins 24 h de non-port restent vides. Le lecteur garde un zéro si le fichier indique aussi que la bague a été portée. Ouvrez « Pourquoi manque-t-il des pas ? » pour vérifier les dates. Une case vide ne suffit pas à confirmer une journée sans bague. La dernière journée peut être incomplète.",
    )}</p>
   </details>
   <details>
