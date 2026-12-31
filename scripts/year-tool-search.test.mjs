@@ -1296,6 +1296,21 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           assert.doesNotMatch(await notice.innerText(), /No overnight chart|Aucun graphique/);
         }
       }
+      for (const q of ["movement_30_sec", "Mouvements nocturnes", "Mes mouvements pendant le sommeil",
+        "When did I move in my sleep?", "Overnight movement", "Nighttime movement CSV", "Agitation la nuit"]) {
+        await search.fill(q);
+        await search.press("Enter");
+        assert.equal(await page.evaluate(() => document.activeElement.id), "tool-filter");
+        assert.deepEqual(await results(page), kind === "average" ? [] : ["night"], q);
+        if (kind === "average") assert.match(await page.getAttribute("#tool-home", "href"), /#overnight$/);
+        else assert.match(await notice.innerText(), kind === "home" ? /Movement.*30 s/ : /Aucun code.*30 s/);
+      }
+      for (const q of ["family movement history", "movement during a workout", "est-ce normal de bouger la nuit",
+        "movement_30_sec.xlsx", "movement during the day", "move goals", "move", "agitation", "my dog's movement during sleep"]) {
+        await search.fill(q);
+        assert.ok(!(await results(page)).includes("night"), q);
+        assert.doesNotMatch(await notice.innerText(), /30 s/);
+      }
       for (const q of ["Average HRV over 9 months", "VFC 9 mois", "HRV beyond 90 days",
         "VFC moyenne depuis 6 mois", "My heart rate variability over 8 weeks", "VFC sur 2 ans"]) {
         await search.fill(q);

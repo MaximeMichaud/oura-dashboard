@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Read overnight movement codes](docs/sleep-year.md#read-movement-codes-during-sleep) alongside sleep stages when a full series is available. The chart and CSV mark the start time as estimated.
+
 * [See your average HRV](docs/sleep-year.md#average-hrv-over-several-months) across the selected dates in Trends. Each night with a reading counts once, even when the chart shows weekly or monthly medians.
 * [Check your export](docs/sleep-year.md#check-the-dates-in-your-oura-zip) and include nights in the daily table without choosing the files again. If only the sleep CSV in the ZIP is damaged, reopen the ZIP with nights unchecked to see your scores and steps.
 * Save the nights you entered for your watch as a two-column CSV. Reopen it with your Oura ZIP later, even if you entered the nights across New Year.

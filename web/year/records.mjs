@@ -566,6 +566,11 @@ export const OuraRecords = (() => {
       const { trace: first, ...left } = previous;
       const { trace: second, ...right } = night;
       if (JSON.stringify(left) === JSON.stringify(right)) {
+        // Disagreement about movement alone must not hide stages, pulse or HRV.
+        if ((first?.phases || first?.pulse || first?.variability) && second && !second.error &&
+            JSON.stringify(first.movement) !== JSON.stringify(second.movement)) {
+          first.movement = second.movement = false;
+        }
         if (JSON.stringify(first) !== JSON.stringify(second)) previous.trace = { error: "conflict" };
         return true;
       }

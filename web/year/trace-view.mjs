@@ -16,6 +16,8 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
   const filter = el("trace-stage-filter");
   const duration = (s) => s > 0 && s < 1 ? "< 1 s" : time(Math.round(s));
   const palette = stageColors;
+  const movementLabel = code => code + " · " + [null, t("No motion", "Aucun mouvement"),
+    t("Restless", "Agitation"), t("Tossing and turning", "Retournements"), t("Active", "Activité")][code];
   const two = (n) => String(n).padStart(2, "0");
   const time = (seconds) => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, Math.floor(seconds) % 60].map(two).join(":");
   const zone = (n) => "UTC" + (n < 0 ? "−" : "+") + time(Math.abs(n) * 60).slice(0, 5);
@@ -93,7 +95,8 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
   function start(trace, day, date, hiddenClocks, anchor = null, recordedEnd = "", preferred) {
     resetRange();
     const labels = stageLabels(t);
-    const names = { pulse: t("Heart rate", "Pouls"), variability: t("HRV", "VFC"), phases: t("Stages", "Phases") };
+    const names = { pulse: t("Heart rate", "Pouls"), variability: t("HRV", "VFC"),
+      phases: t("Stages", "Phases"), movement: t("Movement", "Mouvements") };
     const elapsed = hiddenClocks || trace.startOffset !== trace.endOffset;
     const clock = (at) => {
       const seconds = Math.round(((elapsed ? 0 : trace.start) + at) * 1e6) / 1e6;
@@ -183,6 +186,17 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
       b.onclick = () => jump("phases", index, at);
       list.append(b);
     }
+    if (trace.movement) {
+      const slot = Math.floor(at / trace.movement.step);
+      el("near-point").append(
+        node("span", t("Movement code ", "Code de mouvement ") + movementLabel(trace.movement.codes[slot])),
+        node("small", t("30 s slot estimated from bedtime.", "Créneau de 30 s estimé à partir du coucher.")),
+      );
+      const b = node("button", t("Show movement", "Voir le mouvement"));
+      b.className = "learn";
+      b.onclick = () => jump("movement", slot, at);
+      list.append(b);
+    }
     for (const { key, slots, assumed } of groups) {
       const group = node("div", "");
       group.className = "near-series";
@@ -256,11 +270,12 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     const series = key !== "phases" ? trace[key] : null;
     const rows = NightTrace.readings(trace, key);
     const unit = key === "pulse" ? "bpm" : "ms";
-    const measured = series?.values.filter((n) => n != null);
-    const low = series && Math.min(...measured);
-    const high = series && Math.max(...measured);
+    const motion = key === "movement";
+    const measured = series?.values?.filter((n) => n != null);
+    const low = motion ? 1 : series && Math.min(...measured);
+    const high = motion ? 4 : series && Math.max(...measured);
     const format = (n) => String(n).replace(".", t(".", ","));
-    const value = (n) => n == null ? t("Missing", "Absente") : format(n) + " " + unit;
+    const value = motion ? movementLabel : (n) => n == null ? t("Missing", "Absente") : format(n) + " " + unit;
     Object.assign(state, { key, series, rows, low, high, value });
     updateRange();
     updateDates();
@@ -288,7 +303,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     if (series) {
       const ticks = node("div", "");
       ticks.className = "trace-vertical";
-      for (const n of new Set([high, low])) ticks.append(node("span", format(n)));
+      for (const n of motion ? [4, 3, 2, 1] : new Set([high, low])) ticks.append(node("span", format(n)));
       axis.append(ticks);
     }
     if (trace.phases) {
@@ -305,14 +320,18 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     shortcuts.replaceChildren();
     const coverage = [];
     const notes = trace.multiple ? [mainSleepChoice(t)] : [];
+    let ties = false;
     if (series) {
-      let ties = false;
-      for (const [name, v] of [[t("Lowest", "Minimum"), low], [t("Highest", "Maximum"), high]]) {
+      const targets = motion ? [4, 3, 2, 1].map(code => ["", code]) :
+        [[t("Lowest", "Minimum"), low], [t("Highest", "Maximum"), high]];
+      for (const [name, v] of targets) {
         const matches = rows.flatMap((row, i) => row.value === v ? [i] : []);
         const count = matches.length;
+        if (!count) continue;
         if (count > 1) ties = true;
-        const when = count === 1 ? slotTime(rows[matches[0]].at) : count + t(" times", " fois");
-        const button = node("button", name + " · " + value(v) + " · " + when);
+        const when = count === 1 ? slotTime(rows[matches[0]].at) :
+          count + (motion ? t(" slots", " créneaux") : t(" times", " fois"));
+        const button = node("button", (name ? name + " · " : "") + value(v) + " · " + when);
         let last = -1;
         button.onclick = () => {
           last = matches[last] === state.index ? (last + 1) % count : 0;
@@ -321,6 +340,13 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
         };
         shortcuts.append(button);
       }
+      if (ties && motion) notes.push(t("Select a code again to find its next slot.",
+        "Touchez de nouveau un code pour trouver le créneau suivant."));
+    }
+    if (motion) {
+      coverage.push(t("One movement code per 30 s. Times marked ≈ assume the series starts at bedtime.",
+        "Un code de mouvement par 30 s. Les heures marquées ≈ supposent un début au coucher."));
+    } else if (series) {
       const step = series.interval % 60 ? series.interval + " s" : series.interval / 60 + " min";
       const n = measured.length;
       const { total, before, inside, after } = NightTrace.coverage(trace, key);
@@ -339,9 +365,8 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
       if (key === "pulse" ? low < 1 || high > 300 : low < 0.01 || high > 1000)
         notes.push(t("Values outside the range accepted for nightly summaries count here. Check the extremes in your file.",
           "Les valeurs hors des limites du bilan nocturne comptent ici. Vérifiez les extrêmes du fichier."));
-      if (ties)
-        notes.push(t("Select a tied value again to visit the next time.",
-          "En cas d’égalité, choisissez de nouveau la valeur pour voir l’heure suivante."));
+      if (ties) notes.push(t("Select a tied value again to visit the next time.",
+        "En cas d’égalité, choisissez de nouveau la valeur pour voir l’heure suivante."));
       if (series.assumed)
         notes.push(t("Times marked ≈ are estimates. The series has no start time, so the first slot is placed at bedtime.",
           "Les heures marquées ≈ sont estimées. Faute d’heure de début, le premier créneau est placé au coucher."));
@@ -361,6 +386,8 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
       if (trace.phases.rank || state.runs.at(-1).end < trace.length)
         notes.push(t("The stage sequence may be incomplete.", "La série de phases semble incomplète."));
     }
+    if (trace.movement === false) notes.push(t("Movement unavailable. Check the codes, count or duplicate records.",
+      "Mouvements indisponibles. Vérifiez les codes, leur nombre ou les doublons."));
     if (trace.unread.length) notes.push(t("Unavailable in this window", "Indisponible sur cette période") + " · " +
       trace.unread.map((k) => names[k]).join(", ") + ".");
     put("trace-note", notes.join(" "));
@@ -384,7 +411,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     state.index = index = Math.max(0, Math.min(index, rows.length - 1));
     const { at, end, value: reading, stage } = rows[index];
     state.anchor = anchor ?? at;
-    const shifted = series ? Math.abs(state.anchor - at) > .000001 : state.anchor < at || state.anchor >= end;
+    const shifted = end == null ? Math.abs(state.anchor - at) > .000001 : state.anchor < at || state.anchor >= end;
     let shift = "";
     if (shifted) {
       const from = clock(state.anchor);
@@ -394,7 +421,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
           "Aucun créneau à " + from + ". Le plus proche est affiché.");
     }
     put("trace-shift", shift);
-    const when = series ? slotTime(at) : clock(at) + " – " + clock(end);
+    const when = slotTime(at) + (end == null ? "" : " – " + clock(end));
     const what = series ? value(reading) : labels[stage];
     const phase = !series ? t("Duration ", "Durée ") + duration(end - at) :
       trace.phases ? labels[stage] || t("No stage", "Phase inconnue") : "";
@@ -453,7 +480,12 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     let total = 0;
     const grid = node("table", "");
     const top = grid.createTHead().insertRow();
-    for (const label of [state.elapsed ? t("Elapsed", "Écoulé") : t("Time", "Heure"), series ? names[key] : t("End", "Fin"), code ? t("Duration", "Durée") : t("Stage", "Phase")]) {
+    const motion = key === "movement";
+    const stage = t("Stage", "Phase");
+    const headings = [state.elapsed ? t("Elapsed", "Écoulé") : t("Time", "Heure")];
+    if (motion) headings.push(names[key] + (state.trace.phases ? " · " + stage : ""));
+    else headings.push(series ? names[key] : t("End", "Fin"), code ? t("Duration", "Durée") : stage);
+    for (const label of headings) {
       const th = node("th", label);
       th.scope = "col";
       top.append(th);
@@ -469,11 +501,15 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
         focusSelection();
       };
       tr.insertCell().append(button);
-      tr.insertCell().textContent = series ? value(row.value) : clock(row.end);
-      if (code) {
+      const reading = tr.insertCell();
+      reading.textContent = series ? value(row.value) : clock(row.end);
+      const phase = labels[row.stage] ?? t("Unknown", "Inconnue");
+      if (motion) {
+        if (state.trace.phases) reading.append(" · " + phase);
+      } else if (code) {
         total += row.end - row.at;
         tr.insertCell().textContent = duration(row.end - row.at);
-      } else tr.insertCell().textContent = labels[row.stage] ?? t("Unknown", "Inconnue");
+      } else tr.insertCell().textContent = phase;
     }
     const n = items.rows.length;
     const count = t(n === 1 ? "1 stretch" : n + " stretches", n === 1 ? "1 plage" : n + " plages");
@@ -539,7 +575,16 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     g.fillStyle = "#0a161f";
     g.fillRect(0, 0, width, height);
     for (const at of timeTicks(width, x)) line(at, 0, at, height, "#213642");
-    if (series) {
+    if (state.key === "movement") {
+      // Keep the scale fixed. Each code covers an interval. There is no
+      // interpolation between the four classes or across neighbouring slots.
+      for (const n of [1, 2, 3, 4]) line(0, y(n), width, y(n), "#314550");
+      for (const row of rows) {
+        const top = y(row.value);
+        g.fillStyle = row.value === 1 ? "#607c8c" : "#91f2d8";
+        g.fillRect(x(row.at), top, Math.max(1 / ratio, x(row.end) - x(row.at)), pane - top);
+      }
+    } else if (series) {
       for (const n of new Set([high, low])) line(0, y(n), width, y(n), "#314550");
       let prev;
       for (const row of rows) {
@@ -565,13 +610,13 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     }
     const preview = state.preview;
     if (preview) {
-      if (preview.end != null) {
+      if (preview.end != null && preview.value == null) {
         g.fillStyle = "#ffffff30";
         g.fillRect(x(preview.at), height - pane, Math.max(1, x(preview.end) - x(preview.at)), pane);
       } else line(x(preview.at), 0, x(preview.at), pane, "#91f2d8");
     }
     const current = rows[index];
-    const bar = x(series || state.anchor >= current.end ? current.at : state.anchor);
+    const bar = x(current.end == null || state.anchor >= current.end ? current.at : state.anchor);
     if (!series) {
       g.fillStyle = "#ffffff20";
       g.fillRect(x(current.at), 0, x(current.end) - x(current.at), height);
@@ -633,7 +678,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     const { rows, series } = state;
     const { at, scale } = chartTime(event, canvas.getBoundingClientRect());
     const index = NightTrace.locate(rows, at);
-    if (index >= 0) return pick(index, series ? undefined : at);
+    if (index >= 0) return pick(index, rows[index].end == null ? undefined : at);
     // Keep the requested time when a series starts late or ends early.
     // Never snap silently across a whole missing slot, even on a small screen.
     const edge = at < rows[0].at ? 0 : rows.length - 1;

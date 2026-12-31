@@ -594,7 +594,7 @@ function showStages(day) {
 function downloadTrace(rows, key, utc = false) {
   const csv = NightTrace.csv(rows, key, utc ? PulseTime.clock : null);
   if (!csv) return;
-  const prefix = { pulse: "heart-rate", variability: "hrv", phases: "stages" }[key];
+  const prefix = { pulse: "heart-rate", variability: "hrv", phases: "stages", movement: "movement" }[key];
   const dates = rows.length === 1 ? rows[0].day : rows[0].day + "_" + rows.at(-1).day;
   download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "oura-" + prefix + (utc ? "-utc-" : "-") + dates + ".csv");
 }
@@ -2335,7 +2335,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics,
+  const { matches, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, movement, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics,
     !lastStageDate && !el("open-trace").hidden && traces?.get(el("date").value)?.phases);
   const totals = list.querySelector("[data-tool=totals]");
   if (totals && totals.hasAttribute("data-picks") !== picks) {
@@ -2416,6 +2416,11 @@ function filterTools() {
     : homeTool === "night"
     ? t("No overnight chart for the selected date. Try your original Oura ZIP or sleepmodel.csv in a new tab.",
         "Aucun graphique nocturne pour la date choisie. Essayez votre ZIP Oura ou sleepmodel.csv d’origine dans un nouvel onglet.")
+    : movement
+    ? model && !traces?.get(el("date").value)?.movement
+      ? t("No usable 30 s movement series for this night.", "Aucun code de mouvement utilisable pour cette nuit (30 s).")
+      : t("Choose Movement if your Oura file includes a full series of 30 s codes. Times are estimated from bedtime.",
+          "Choisissez Mouvements si votre fichier Oura contient une série complète de codes de 30 s. Horaires estimés depuis le coucher.")
     : samples
     ? t("Suggestion · Choose a measure, then Several nights in one UTC CSV below the chart.",
         "Suggestion · Choisissez la mesure, puis CSV de plusieurs nuits (UTC) sous le graphique.")

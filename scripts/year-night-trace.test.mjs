@@ -1302,3 +1302,135 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.match(await page.textContent("#trace-count"), /60\/60 dates.*150,000 rows/);
   });
 }
+
+test("movement codes describe 30-second slots, independently of the stage cadence", async () => {
+  const { PulseTime } = await import("../web/year/pulse-time.mjs");
+  const movement_30_sec = "1".repeat(59) + "324" + "1".repeat(58);
+  const data = await trace({ movement_30_sec });
+  assert.ok(data.movement);
+  const rows = NightTrace.readings(data, "movement");
+  assert.equal(rows.length, 120);
+  const at = input => NightTrace.locate(rows, NightTrace.around(data, input, false).at);
+  assert.deepEqual([at("23:59:29"), at("23:59:30"), at("00:00"), at("00:00:29"), at("00:00:30")],
+    [58, 59, 60, 60, 61]);
+  assert.deepEqual(rows.slice(59, 62).map(r => [r.at, r.end, r.value, r.stage]),
+    [[1770, 1800, 3, "2"], [1800, 1830, 2, "2"], [1830, 1860, 4, "2"]]);
+  assert.equal(NightTrace.locate(rows, 3600), -1);
+  const csv = NightTrace.csv([{ day, trace: data }], "movement", PulseTime.clock).trim().split("\r\n");
+  assert.equal(csv.length, 121);
+  assert.match(csv[0], /local_time,movement_code,duration_seconds,assumed_start,/);
+  assert.equal(csv[61], day + ",1800,00:00:00,2,30,1,0,3600,2026-12-31T18:15:00Z,345");
+  for (const key of ["pulse", "variability", "phases"]) {
+    assert.equal(NightTrace.csv([{ day, trace: data }], key), NightTrace.csv([{ day, trace: await trace() }], key));
+  }
+  const cut = await trace({ movement_30_sec, bedtime_end: "2027-01-01T00:29:45.500000+05:45" });
+  const single = NightTrace.csv([{ day, trace: cut }], "movement").trim().split("\r\n");
+  assert.equal(single.at(-1), day + ",3570,00:29:30,1,15.5,1,0,3585.5");
+  const floor = await trace({ movement_30_sec: movement_30_sec.slice(1), bedtime_end: "2027-01-01T00:29:45+05:45" });
+  assert.equal(floor.movement, false);
+});
+
+test("invalid or conflicting movement never changes other readings or the night chosen", async () => {
+  const movement_30_sec = "4".repeat(120);
+  const data = await trace({ movement_30_sec });
+  assert.ok(data.movement);
+  for (const value of ["1".repeat(119), "4".repeat(121), "3".repeat(119) + "0", "1".repeat(119) + "x", "2".repeat(7000)]) {
+    const bad = await trace({ movement_30_sec: value });
+    assert.ok(!bad.movement);
+    assert.deepEqual(bad.pulse, data.pulse);
+    assert.equal(NightTrace.csv([{ day, trace: bad }], "movement"), null);
+  }
+  const yes = { ...night, movement_30_sec };
+  for (const other of ["2".repeat(120), "", "invalid"]) {
+    const no = { ...night, movement_30_sec: other };
+    for (const seq of [[no, yes], [yes, no], [yes, no, yes]]) {
+      const result = await OuraRecords.read(file(...seq), NightTrace);
+      const seen = result.traces.get(day);
+      assert.equal(seen.movement, false);
+      assert.deepEqual(seen.pulse, data.pulse);
+      assert.deepEqual(seen.phases, data.phases);
+    }
+  }
+  const { traces, nights } = await OuraRecords.read(file(yes, yes), NightTrace);
+  assert.ok(traces.get(day).movement);
+  assert.ok(!JSON.stringify(nights).includes(movement_30_sec));
+  const other = { ...yes, id: "b", total_sleep_duration: 2500 };
+  const only = await OuraRecords.read(file(other, { ...night, movement_30_sec: "" }), NightTrace);
+  assert.ok(!only.traces.get(day).movement);
+});
+
+test("movement can stand alone and keeps UTC through a repeated hour", async () => {
+  const { PulseTime } = await import("../web/year/pulse-time.mjs");
+  const data = await trace({
+    bedtime_start: "2026-11-01T01:45:00.125-04:00", bedtime_end: "2026-11-01T01:45:00.125-05:00",
+    movement_30_sec: "1234".repeat(30), hrv: "", heart_rate: "", sleep_phase_5_min: "",
+  });
+  assert.ok(data.movement);
+  const rows = NightTrace.readings(data, "movement");
+  assert.equal(rows[0].stage, null);
+  assert.equal(NightTrace.locate(rows, NightTrace.around(data, "0:15", true).at), 30);
+  const csv = NightTrace.csv([{ day: "2026-11-01", trace: data }], "movement", PulseTime.clock);
+  assert.equal(csv.split("\r\n")[31], "2026-11-01,900,,3,30,1,0,3600,2026-11-01T06:00:00.125Z,");
+});
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test("movement slots carry their timing assumption from lookup to CSV in " + engine, async t => {
+    const browser = await nightBrowser(t, engine);
+    if (!browser) return;
+    const page = await browser.newPage({ offline: true, locale: "fr-CA", viewport: { width: 320, height: 600 } });
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("request", r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+    await page.goto(new URL("../streamlit/year/index.html?lang=fr#overnight", import.meta.url).href);
+    const codes = "1".repeat(59) + "3244" + "1".repeat(57);
+    const input = file({ ...night, movement_30_sec: codes }, {
+      ...night, id: "b", day: "2026-12-31", movement_30_sec: codes.slice(1),
+      bedtime_start: "2026-12-30T23:30:00+05:45", bedtime_end: "2026-12-31T00:30:00+05:45",
+      heart_rate: "", hrv: "",
+    });
+    await page.setInputFiles("#picker", {
+      name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(await input.arrayBuffer()),
+    });
+    await page.click("#trace-near summary");
+    const query = page.locator("#near-time");
+    await query.fill("00:00:29");
+    await query.press("Enter");
+    assert.match(await page.textContent("#near-point"), /Léger.*2 · Agitation.*estimé/);
+    await page.getByRole("button", { name: "Voir le mouvement", exact: true }).press("Enter");
+    const chart = page.locator("#trace-chart");
+    assert.equal(await chart.getAttribute("aria-valuenow"), "61");
+    assert.match(await chart.getAttribute("aria-valuetext"), /Heure estimée 00:00:00.*Agitation/);
+    assert.match(await page.textContent("#trace-note"), /30 s.*coucher/);
+    await chart.press("ArrowRight");
+    assert.match(await page.textContent("#trace-time"), /^≈ 00:00:30/);
+    const active = page.locator("#trace-extremes button", { hasText: "4 · Activité" });
+    assert.match(await active.textContent(), /2 créneaux/);
+    for (const index of [62, 63]) {
+      await active.press("Enter");
+      assert.equal(await chart.getAttribute("aria-valuenow"), String(index));
+    }
+    await page.click("#trace-rows summary");
+    await page.locator('#trace-rows [data-row="60"] button').press("Enter");
+    assert.equal(await page.textContent("#trace-value"), "2 · Agitation");
+    const save = async selector => {
+      const [d] = await Promise.all([page.waitForEvent("download"), page.click(selector)]);
+      return readFile(await d.path(), "utf8");
+    };
+    const csv = await save("#trace-csv");
+    assert.equal(csv.trim().split("\r\n")[61], day + ",1800,00:00:00,2,30,1,0,3600");
+    await page.click("[data-trace=phases]");
+    await page.click("#trace-earlier");
+    assert.equal(await page.locator("[data-trace=movement]").count(), 0);
+    assert.match(await page.textContent("#trace-note"), /Mouvements indisponibles/);
+    await page.keyboard.press("Escape");
+    await page.click("#export");
+    const html = await save("#save-report");
+    const data = /<template id="oura-year-data">([^<]+)<\/template>/.exec(html)[1];
+    assert.ok(!Buffer.from(data, "base64").toString().includes(codes));
+    assert.ok(!html.includes(codes));
+    await page.click("#clear");
+    assert.equal(await page.textContent("#near-point"), "");
+    assert.deepEqual(errors, []);
+  });
+}

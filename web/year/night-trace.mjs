@@ -7,6 +7,7 @@ export const NightTrace = (() => {
     coarse: "sleep_phase_5_min",
     pulse: "heart_rate",
     variability: "hrv",
+    movement: "movement_30_sec",
   };
 
   // Convert to integer microseconds before subtracting absolute times. A
@@ -77,7 +78,12 @@ export const NightTrace = (() => {
     const phases = fine && (!coarse || fine.rank <= coarse.rank) ? fine : coarse;
     const pulse = samples(row.pulse, instant, start, length);
     const variability = samples(row.variability, instant, start, length);
-    if (!phases && !pulse && !variability) return { error: "unreadable" };
+    // One code per 30 seconds in bed. There is no independent timestamp or
+    // missing-slot marker. Only align a full series, and mark the start as assumed.
+    const codes = row.movement;
+    const movement = !codes ? undefined : codes.length === Math.ceil(length / 30) &&
+      /^[1234]+$/.test(codes) && { codes, step: 30, assumed: true };
+    if (!phases && !pulse && !variability && !movement) return { error: "unreadable" };
     return {
       length,
       startUs: micros(start),
@@ -87,6 +93,7 @@ export const NightTrace = (() => {
       phases,
       pulse,
       variability,
+      movement,
       unread: [
         ...(!phases && (row.fine || row.coarse) ? ["phases"] : []),
         ...(!pulse && row.pulse ? ["pulse"] : []),
@@ -140,6 +147,13 @@ export const NightTrace = (() => {
 
   function readings(trace, key) {
     if (key === "phases") return runs(trace);
+    if (key === "movement") {
+      const { codes, step } = trace.movement;
+      return Array.from(codes, (code, i) => {
+        const at = i * step;
+        return { at, end: Math.min(at + step, trace.length), value: Number(code), stage: stageAt(trace, at) };
+      });
+    }
     const { offset, interval, values } = trace[key];
     return values.map((value, i) => {
       const at = offset + interval * i;
@@ -163,20 +177,21 @@ export const NightTrace = (() => {
     const labels = ["", "deep", "light", "rem", "awake"];
     const stages = key === "phases";
     const field = key === "pulse" ? "heart_rate_bpm" : "hrv_ms";
-    const columns = stages ? "stage,duration_seconds,check_stages" : field + ",interval_seconds,assumed_start";
+    const columns = stages ? "stage,duration_seconds,check_stages" :
+      key === "movement" ? "movement_code,duration_seconds,assumed_start" : field + ",interval_seconds,assumed_start";
     const lines = ["day,elapsed_seconds,local_time," + columns + ",multiple_main_sleeps" + (stages ? "" : ",time_in_bed_seconds") +
       (utc ? ",time_utc,utc_offset_minutes" : "")];
     for (const { day, trace, hiddenClocks, check } of rows) {
       const series = trace?.[key];
       if (!series) continue;
       const local = !hiddenClocks && trace.startOffset === trace.endOffset;
-      const count = stages ? series.codes.length : series.values.length;
+      const count = (series.codes ?? series.values).length;
       for (let i = 0; i < count; i++) {
-        const at = stages ? i * series.step : series.offset + i * series.interval;
+        const at = series.codes ? i * series.step : series.offset + i * series.interval;
         const elapsed = Math.round(at * 1e6);
         const clock = local ? timeOfDay((Math.round(trace.start * 1e6) + elapsed) % 86400e6) : "";
-        const value = stages ? labels[series.codes[i]] : series.values[i];
-        const duration = stages ? Math.min(series.step, (Math.round(trace.length * 1e6) - elapsed) / 1e6) : series.interval;
+        const value = stages ? labels[series.codes[i]] : (series.codes ?? series.values)[i];
+        const duration = series.codes ? Math.min(series.step, (Math.round(trace.length * 1e6) - elapsed) / 1e6) : series.interval;
         const row = [day, elapsed / 1e6, clock, value, duration,
           Number(Boolean(stages ? check : series.assumed)), Number(Boolean(trace.multiple))];
         if (!stages) row.push(trace.length);

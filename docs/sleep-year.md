@@ -1822,15 +1822,33 @@ The HRV reading at 02:25 is 52 ms. Select a reading or **Show this stage** to mo
   Apple Health, entered nights and CSVs of nightly totals do not supply this chart.
   For reports saved by the local dashboard, use [Sleep in Streamlit](exports.md#check-a-nighttime-reading).
 
+### Read movement codes during sleep
+
+[Open one night](https://maximemichaud.github.io/oura-dashboard/#overnight)
+and choose **Movement** if your Oura export includes `movement_30_sec`.
+Use **Look up a time** to see the code alongside the sleep stage when available.
+Choose a code again to visit its next occurrence.
+
+Each digit describes a 30-second slot. In [Oura’s sleep data](https://cloud.ouraring.com/v2/docs),
+1 means no motion, 2 restless, 3 tossing and turning and 4 active. A code describes
+the ring’s classification. It cannot tell you whether you were awake. Sleep stages
+use a different codebook.
+
+**Times are estimates, including UTC.** The sequence has no separate start time.
+The viewer places the first code at bedtime and marks the times with ≈.
+It needs one code per 30 seconds in bed, including a final partial slot. A matching
+length cannot rule out a shift. An unknown digit, a length mismatch or conflicting
+copies of the sequence leave movement unavailable. Other usable charts remain available.
+
 ### Download overnight heart rate, HRV or stages as CSV
 
-If you have a single cell of digits, [decode the stages](https://maximemichaud.github.io/oura-dashboard/oura-sleep-stages/)
+If you have a single cell of sleep stage digits, [decode the stages](https://maximemichaud.github.io/oura-dashboard/oura-sleep-stages/)
 with the matching column name. The tool counts full intervals from the start of the sequence.
 For actual clock times and the cutoff at wake-up, use the original file.
 
 Open the [overnight chart](https://maximemichaud.github.io/oura-dashboard/#overnight)
 from your original Oura export. Pick a date with the series you want, then select
-**Heart rate**, **HRV** or **Stages**.
+**Heart rate**, **HRV**, **Stages** or **Movement**.
 
 For **one night**, choose **Download CSV** below the chart. For **several nights**,
 open **Several nights in one UTC CSV** directly underneath. Check the dates or select
@@ -1862,6 +1880,8 @@ Both exports use these fields.
   bedtime in the chart. Treat those times as estimates. `time_in_bed_seconds` gives elapsed
   time from bedtime to wake-up, including any time awake. Use it to check where
   the series ends. There are no added rows for missing times outside the series.
+* `movement_code` keeps the original digit. The last `duration_seconds` stops at
+  wake-up. `assumed_start` is always 1 for movement.
 * `stage` is `deep`, `light`, `rem` or `awake`. Each row covers one recorded interval
   (30 seconds or 5 minutes), with `duration_seconds` cut short at wake-up if needed.
   `check_stages` is 1 for the nights marked with an asterisk in the comparison.

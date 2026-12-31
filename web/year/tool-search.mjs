@@ -710,7 +710,12 @@ export const ToolSearch = (() => {
         /\b(vs|versus|compare|comparer|contre|sleep|asleep|sommeil|nuits?|nights?)\b/.test(text));
     const stageTime = !files && !watchEntry && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && stageTimes(text);
     const samples = !files && !definition && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && sampleExport(tokens);
-    const chart = table && overnightChart(text, hasStages);
+    const movement = /^movement_30_sec$/i.test(query.trim()) || table &&
+      (tokens.some(w => /^(movements?|mouvements?)$/.test(w)) ||
+        tokens.some(w => /^(agitation|bouge|move)$/.test(w)) &&
+        tokens.some(w => /^(night|nighttime|overnight|sleep|sleeping|nuits?|nocturnes?|sommeil)$/.test(w))) &&
+      tokens.every(w => /^(movements?|mouvements?|move|bouge|agitation|night|nighttime|overnight|sleep|during|sleeping|time|nuits?|nocturnes?|sommeil|pendant|heure|csv|utc)$/.test(w));
+    const chart = movement ? "night" : table && overnightChart(text, hasStages);
     const timed = daytime ? ["pulse"] : chart ? [chart] : stageTime || samples ? ["night"] : !files && !watchEntry && timedReading(query);
     const omit = !timed && !watchEntry && !files && !definition && !/[\d_:]/.test(query) && unmarked(text);
     const range = !timed && !watchEntry && !files && !definition && !omit && sleepRange(query, text);
@@ -788,7 +793,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, movement, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

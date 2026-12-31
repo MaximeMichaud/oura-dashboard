@@ -183,6 +183,9 @@
 }
 .near-pick button, #near-list .learn { min-height: 44px; }
 #near-list .learn { text-decoration: underline; text-underline-offset: 4px; }
+#near-list .learn:has(+ .learn) { margin-inline-end: 16px; }
+#near-point > * { display: block; }
+#near-point small { color: var(--sub); font-weight: 400; }
 #near-result { scroll-margin-block: 12px; }
 #near-point:not(:empty) {
   font-size: 1.12rem;
@@ -266,6 +269,7 @@
   color: var(--mint);
 }
 #trace-rows tr button {
+  overflow-wrap: normal;
   text-decoration: underline;
   text-underline-offset: .2em;
   margin: 0;

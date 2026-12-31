@@ -1965,15 +1965,35 @@ Dans cet exemple, tapez `2 h 25`, `0225` ou `02:25`, puis choisissez **Chercher*
   Les exports Apple Santé, les nuits saisies et les CSV de totaux par nuit ne donnent pas ce graphique.
   Dans le tableau de bord local, utilisez [Sleep dans Streamlit](exports.md#check-a-nighttime-reading).
 
+### Lire les codes de mouvement pendant la nuit
+
+[Ouvrez le détail d’une nuit](https://maximemichaud.github.io/oura-dashboard/?lang=fr#overnight)
+et choisissez **Mouvements** si votre export Oura contient `movement_30_sec`.
+Utilisez **Chercher une heure précise** pour lire le code à côté de la phase de sommeil
+si elle est disponible. Touchez de nouveau un code pour passer au créneau suivant
+qui porte le même code.
+
+Chaque chiffre correspond à 30 secondes. Dans les [données de sommeil d’Oura](https://cloud.ouraring.com/v2/docs),
+1 indique une absence de mouvement détecté, 2 de l’agitation, 3 des retournements et
+4 de l’activité. Cette classification de la bague ne permet pas de savoir si vous
+étiez éveillé. Les phases de sommeil ont leurs propres codes.
+
+**Les horaires sont estimés, même en UTC.** La série n’a pas d’heure de début propre.
+Le lecteur place le premier code au coucher et marque les horaires du signe ≈.
+Il faut un code par tranche de 30 secondes au lit, dernière tranche incomplète comprise.
+La bonne longueur ne garantit pas l’absence de décalage. Si un code est inconnu,
+si le nombre de codes diffère ou si deux copies se contredisent, les mouvements
+sont indisponibles. Les autres graphiques utilisables restent accessibles.
+
 ### Télécharger le pouls, la VFC ou les phases de la nuit en CSV
 
-Pour une seule cellule de chiffres, [déchiffrez les phases](https://maximemichaud.github.io/oura-dashboard/fr/phases-sommeil-oura/)
+Pour une seule cellule de phases de sommeil, [déchiffrez les phases](https://maximemichaud.github.io/oura-dashboard/fr/phases-sommeil-oura/)
 en choisissant le nom de la colonne. Le calcul compte les intervalles entiers depuis le début
 de la série. Pour obtenir les horaires et vous arrêter au lever, utilisez le fichier d’origine.
 
 [Ouvrez le détail d’une nuit](https://maximemichaud.github.io/oura-dashboard/?lang=fr#overnight)
 à partir de votre export Oura d’origine. Choisissez une date où la série est disponible,
-puis **Pouls**, **VFC** ou **Phases**.
+puis **Pouls**, **VFC**, **Phases** ou **Mouvements**.
 
 Pour **une nuit**, choisissez **Télécharger le CSV** sous le graphique. Pour
 **plusieurs nuits**, ouvrez **CSV de plusieurs nuits (UTC)** juste en dessous.
@@ -2011,6 +2031,8 @@ Les deux exports utilisent les champs suivants.
   au coucher faute d’heure de départ. Ces horaires sont alors estimés. `time_in_bed_seconds`
   donne la durée entre le coucher et le lever, éveil compris. Elle permet de repérer
   les séries écourtées. Le CSV n’ajoute aucune ligne en dehors de la série.
+* `movement_code` reprend le chiffre d’origine. La durée du dernier créneau
+  (`duration_seconds`) s’arrête au lever. `assumed_start` vaut toujours 1 pour les mouvements.
 * `stage` indique la phase de sommeil profond (`deep`), léger (`light`), paradoxal
   (`rem`) ou l’éveil (`awake`). Chaque ligne couvre un intervalle enregistré de 30 secondes
   ou 5 minutes. Le dernier s’arrête au lever. `duration_seconds` en donne la durée.
