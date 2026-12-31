@@ -221,6 +221,47 @@ def test_westward_time_zone_change_preserves_progress_but_records_success(
         assert conn.execute(text("SELECT last_sync_date, record_count FROM sync_log")).one() == (ahead, 0)
 
 
+@pytest.mark.parametrize("retry_view", [False, True])
+def test_main_nights_are_visible_before_the_next_collection(sleep_import, monkeypatch, retry_view):
+    """Opening the dashboard during a long first import should already show the completed nights."""
+    from oura_ingest import ingest
+
+    engine, client = sleep_import
+    sentinel = ingest._SENTINEL_PATH
+    published, statements = [], []
+
+    @event.listens_for(engine, "before_cursor_execute")
+    def note_refresh(conn, cursor, statement, *args):
+        if statement.startswith("REFRESH MATERIALIZED VIEW"):
+            statements.append(statement)
+
+    if retry_view:
+        with engine.begin() as conn:
+            conn.exec_driver_sql("DROP INDEX test_primary_day")
+
+    def fetch(endpoint, *args, **kwargs):
+        if endpoint == "sleep":
+            return [
+                {"day": "2026-12-30", "id": "first", "type": "long_sleep", "total_sleep_duration": 24000},
+                {"day": "2026-12-30", "id": "nap", "type": "sleep", "total_sleep_duration": 1200},
+            ]
+        assert endpoint == "daily_sleep"
+        # A second connection must see the view, but ingestion is still in progress.
+        with engine.begin() as observer:
+            published.append((observer.scalar(text("SELECT total_sleep FROM sleep_primary")), sentinel.exists()))
+            if retry_view:
+                observer.exec_driver_sql("CREATE UNIQUE INDEX test_primary_day ON sleep_primary(day)")
+        return [{"day": "2026-12-30", "score": 75}]
+
+    monkeypatch.setattr(client, "fetch_all", fetch)
+    assert ingest.sync_all(engine, client, scheduled=True)
+    assert published == [(None if retry_view else 24000, False)]
+    assert len(statements) == (2 if retry_view else 1)
+    assert sentinel.exists()
+    with engine.connect() as conn:
+        assert conn.scalar(text("SELECT total_sleep FROM sleep_primary")) == 24000
+
+
 def test_strict_status_recovers_when_a_later_sync_publishes_the_nights(sleep_import):
     """A successful HTTP response and a committed night do not imply the view was refreshed."""
     from datetime import date

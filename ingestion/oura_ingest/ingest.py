@@ -452,9 +452,10 @@ def _sync_locked(
     total = 0
     includes_sleep = any(ep.name == "sleep" for ep in endpoints)
     successful_endpoints = 0
+    view_ready = False
     for ep in endpoints:
         if stop_requested.is_set():
-            if includes_sleep and successful_endpoints:
+            if includes_sleep and successful_endpoints and not view_ready:
                 _refresh_main_nights(engine)
             log.info("Stopped before %s after %d completed collections", ep.name, successful_endpoints)
             return False
@@ -498,7 +499,7 @@ def _sync_locked(
                     raise
                 log.error("[%s] Could not record the authentication failure (database unavailable)", ep.name)
             if auth_error or isinstance(e, (StopRequested, OAuthStoreUnavailable)):
-                if total and includes_sleep:
+                if total and includes_sleep and not view_ready:
                     _refresh_main_nights(engine)
                 if isinstance(e, OAuthStoreUnavailable):
                     return False
@@ -513,8 +514,13 @@ def _sync_locked(
             else:
                 log.error("[%s] Sync failed", ep.name, exc_info=True)
 
-    # Keep refreshing on every run so even a targeted sync can repair an earlier failure.
-    view_ready = _refresh_main_nights(engine) or not includes_sleep
+        # Only sleep feeds this view. Publish its committed nights before a slow
+        # backfill or a rate limit on another collection delays the first visit.
+        if ep.name == "sleep" and len(endpoints) > 1:
+            view_ready = _refresh_main_nights(engine)
+
+    # Retry a failed refresh. Even a targeted run can repair an earlier failure.
+    view_ready = view_ready or _refresh_main_nights(engine) or not includes_sleep
 
     # A failed run must not make the ingestion healthcheck look fresh.
     if successful_endpoints:

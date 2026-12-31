@@ -248,8 +248,10 @@ compare finished periods and export CSV or JSON without a request to Oura.
 For imports and [checking for moved or missing events](reconciliation.md), Compose runs
 the ingestion CLI with the settings from `.env`. An invalid option exits with status 2.
 `--once` returns 0 only after every requested collection completes. For `sleep`, this also
-requires the main-night view to refresh. If that step fails, imported sessions stay in the
-database and the next sync tries to refresh the view again. An error or a skipped run
+requires the main-night view to refresh. In a full import, committed nights become visible
+as soon as the sleep collection refreshes the view. Other collections can still be running.
+If this refresh fails, the importer tries again at the end. Sessions stay in the database
+even if the view is still behind. A later sync can refresh it. An error or a skipped run
 returns 1. The scheduled service keeps its normal retry cycle.
 
 To stop a manual import or check, press Ctrl+C once. The importer lets an active request,

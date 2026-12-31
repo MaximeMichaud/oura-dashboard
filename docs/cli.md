@@ -210,7 +210,8 @@ for a partial result, including `waiting` during the first 48 hours without a se
 | `latest_sleep_day` | Most recent main sleep date visible in the dashboard through today in your time zone, or `null` if none. |
 | `sleep_view_pending` | At least one main sleep date, session ID or duration differs between imported and displayed nights through today. |
 
-While the importer is running, `sleep_view_pending` can briefly be true. If it stays true after a sync,
+Nights can appear in `./oura today` before the other collections finish. A blank score may
+still arrive. During the sleep import, `sleep_view_pending` can briefly be true. If it stays true after a sync,
 check `docker compose logs ingestion` for a `sleep_primary` error or a lost database connection.
 A disconnected importer may have been unable to record its failure in `sync_log`.
 The [next import](operations.md#cli-flags)
