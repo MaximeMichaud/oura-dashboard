@@ -79,6 +79,8 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
   function reset() {
     cancel?.abort();
     cancel = sources = tags = preview = comparison = null;
+    get("book").open = false;
+    set("error", "");
     refresh();
     historyFor(null);
     get("reuse").hidden = !canReuse("tag");
@@ -283,10 +285,16 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
     try {
       const result = await reader.read(sources, file, signal);
       if (signal.aborted || !box.open) return;
+      const other = file === "tag.csv" ? "enhancedtag.csv" : "tag.csv";
+      const both = sources.has(other);
       sources = null;
       tags = result.tags;
       const { skipped, conflicts, unnamed, multiple } = result.warnings;
       const notices = [file];
+      if (both) notices.push(other + t(
+        " was not read. It may have other dates. Use Change file to check.",
+        " n’a pas été lu. Il peut contenir d’autres dates. Utilisez Changer de fichier pour vérifier.",
+      ));
       if (skipped) notices.push(t("Skipped rows or codes", "Lignes ou codes écartés") + " · " + skipped);
       if (conflicts) notices.push(t("Conflicting events skipped", "Événements contradictoires écartés") + " · " + conflicts);
       if (unnamed) notices.push(t("Custom tags without a unique name skipped", "Tags personnalisés sans nom unique écartés") + " · " + unnamed);
@@ -337,7 +345,7 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
     for (const [label, english] of activityLabels) {
       label.textContent = workout ? t(label.dataset.workout, label.dataset.workoutFr) : t(english, label.dataset.fr);
     }
-    lookup.hidden = !!report;
+    get("book").hidden = lookup.hidden = !!report;
     get("align").hidden = !report;
     get("standalone").hidden = !!report;
     get("intro").hidden = !report;
@@ -392,6 +400,19 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
     listen("year", "change", listMonths);
     listen("csv", "click", () => exportDates(false));
     listen("all", "click", () => exportDates(true));
+    listen("xlsx", "click", () => {
+      if (!box.open || comparison || !get("book").open || !tags?.length) return;
+      const rows = tags.flatMap(tag => tag.dates.map(day => ({
+        day, [tag.custom ? "custom" : "tag"]: tag.name,
+      }))).sort((a, b) => a.day.localeCompare(b.day));
+      const metricLabels = { tag: t("Oura tag", "Tag Oura"), custom: t("Custom tag", "Tag personnalisé") };
+      try {
+        download(NightWorkbook.file({ source: "oura", rows, keys: ["tag", "custom"] }, { metricLabels, t }, OuraArchive), "oura-tags.xlsx");
+      } catch {
+        set("error", t("Could not make this workbook. Try the date CSV for one tag.",
+          "Classeur indisponible. Essayez le CSV des dates d’un tag."));
+      }
+    });
     listen("compare", "toggle", compareTag);
     listen("another", "click", () => name.focus());
     listen("when", "change", show);

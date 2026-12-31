@@ -3,8 +3,8 @@ export const tagPaths = { en: "oura-tags/", fr: "fr/tags-oura/" };
 export function tagGuide({ t, viewer, arrow, sharing }) {
   const title = t("Find Oura tags by date and compare sleep", "Retrouver ses tags Oura par date et comparer ses nuits");
   const description = t(
-    "Find a custom Oura Ring tag and export its dates to CSV. Count days by month or compare sleep after tagged events. Your ZIP stays on your device.",
-    "Retrouvez un tag Oura personnalisé et exportez ses dates en CSV. Comptez les jours par mois ou comparez les nuits. Le ZIP reste sur votre appareil.",
+    "Export Oura Ring tags to Excel or save one tag’s dates as CSV. Count days by month or compare nights after a tag. Your ZIP stays on your device.",
+    "Exportez vos tags Oura vers Excel ou les dates d’un tag en CSV. Comptez les jours par mois ou comparez les nuits. Le ZIP reste sur votre appareil.",
   );
   const imageAlt = t(
     "A calendar with a tag and a crescent moon. Find your Oura tags by date.",
@@ -15,8 +15,8 @@ export function tagGuide({ t, viewer, arrow, sharing }) {
   <p class="eyebrow">${t("Oura Ring · Tag history", "Oura Ring · Historique des tags")}</p>
   <h1>${t("When did I use <em>this tag?</em>", "Quand ai-je utilisé <em>ce tag ?</em>")}</h1>
   <p class="lead">${t(
-    "Pick a tag to see its dates by month or download a CSV. Or choose a date to see which tags started that day. All you need is your Oura ZIP or tag files.",
-    "Choisissez un tag pour voir ses dates par mois ou télécharger un CSV. Vous pouvez aussi choisir un jour pour retrouver les tags qui ont commencé ce jour-là. Votre ZIP Oura ou vos fichiers de tags suffisent.",
+    "Find tags by date in your Oura ZIP or tag files. See a tag’s dates by month, download them as CSV or save all your tags in Excel.",
+    "Retrouvez vos tags par date dans le ZIP Oura ou les fichiers de tags. Consultez les dates d’un tag par mois, téléchargez-les en CSV ou enregistrez tous vos tags dans Excel.",
   )}</p>
   <a id="convert" href="${viewer}#tag-dates">${t("Find my tag dates", "Retrouver mes dates")} ${arrow}</a>
   <p class="note">${t("Beta · Your browser reads the file on your device.", "Bêta · Le navigateur lit le fichier sur votre appareil.")}</p>
@@ -79,6 +79,17 @@ ${sharing}
    <p>${t(
     "An unmarked night could follow a walk you forgot to tag. A difference between the groups can’t tell you whether the walk caused it.",
     "Vous pouvez avoir oublié de marquer une marche. Un écart entre les groupes ne permet pas d’en attribuer la cause à la marche.",
+   )}</p>
+  </details>
+  <details>
+   <summary>${t("How do I save all my Oura tags in Excel?", "Comment enregistrer tous mes tags Oura dans Excel ?")}
+   <p>${t(
+    "Open <b>Find my tag dates</b> and choose your ZIP. If you see two histories, choose one. Each can have dates the other lacks. Use <b>Change file</b> to check the other. Open <b>Excel · All tags in this history</b>, then <b>Save names and dates (XLSX)</b>.",
+    "Ouvrez <b>Retrouver mes dates</b> et choisissez votre ZIP. Si vous voyez deux historiques, choisissez-en un. Les dates peuvent différer. Utilisez <b>Changer de fichier</b> pour vérifier l’autre. Ouvrez <b>Excel · Tous les tags de cet historique</b>, puis <b>Enregistrer les noms et les dates (XLSX)</b>.",
+   )}</p>
+   <p>${t(
+    "Keep <code>oura-tags.xlsx</code> private. It includes all years and names, even when you filter the list. Filter <b>Date</b> to see every tag that started that day. Repeated tags appear once per date. The workbook leaves out comments, identifiers and sleep records.",
+    "Gardez <code>oura-tags.xlsx</code> privé. Il contient toutes les années et tous les noms, même si vous filtrez la liste. Filtrez <b>Date</b> pour retrouver les tags qui ont commencé ce jour-là. Un même tag ne figure qu’une fois par date. Le classeur exclut les commentaires, les identifiants et les relevés de sommeil.",
    )}</p>
   </details>
   <details>

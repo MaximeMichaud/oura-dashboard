@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Export all tags in one Oura history to Excel](docs/sleep-year.md#find-the-dates-of-an-oura-tag). The private workbook includes tag names and start dates. The CSV for one tag still contains dates only.
+
 * [Turn an Oura ZIP into daily CSV or JSON](docs/cli.md#read-an-oura-zip-offline) with `./oura zip` and Node.js. Pick the dates and columns to include. The command uses the offline viewer’s file readers.
 
 * [Compare two Oura exports](docs/sleep-year.md#compare-two-oura-exports) before replacing an older ZIP. Check the main sleep duration for each Oura date and see which nights are only in one file.

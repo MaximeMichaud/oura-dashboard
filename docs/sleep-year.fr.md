@@ -1428,6 +1428,18 @@ donne une date de début (`start_day`) au format `AAAA-MM-JJ`. Une marche du 31 
 ni identifiant, ni commentaire. Les dates peuvent rester sensibles. Renommez le fichier en privé
 avant de télécharger les dates d’un autre tag.
 
+**Vous voulez tous vos tags dans Excel ?** Dans le même outil, ouvrez **Excel · Tous les tags
+de cet historique** et choisissez **Enregistrer les noms et les dates (XLSX)**. Gardez
+`oura-tags.xlsx` privé. Il contient tous les tags lisibles et toutes les années de
+l’historique choisi, même si vous avez cherché un nom ou sélectionné une année.
+Si le ZIP propose deux historiques, **Changer de fichier** permet de vérifier l’autre.
+Les dates peuvent différer. Donnez un nom distinct à chaque classeur pour les reconnaître.
+
+Chaque ligne associe une date de début à un code Oura ou à un nom personnalisé. Un tag
+répété le même jour ne compte qu’une fois. Deux tags différents ce jour-là donnent
+deux lignes. Filtrez **Date** pour les retrouver. Le classeur exclut les commentaires,
+les identifiants des événements et les relevés de sommeil.
+
 Une date absente indique seulement que ce tag n’a pas de début lisible ce jour-là dans
 l’historique choisi. Une activité peut avoir eu lieu sans tag. Si un événement dure plusieurs jours,
 seul le premier compte. Les mois sans date de début sont masqués. Fermez la liste avant de montrer
@@ -1484,9 +1496,10 @@ utilise les dates de début du fichier et la durée que vous choisissez. Il ne d
 répétition et la date de fin d’un événement ne prolonge pas la sélection.
 Vérifiez l’aperçu dans votre appli, surtout si vous travaillez de nuit.
 Fermer le sélecteur efface les noms et l’aperçu. Le lecteur
-n’utilise jamais les commentaires comme noms de tags. Aucun téléchargement ne contient
-les noms des tags. Seul le CSV de comparaison indique les nuits marquées. Le CSV du tag
-donne les dates de début des événements avant tout décalage au lendemain.
+n’utilise jamais les commentaires comme noms de tags. Le classeur privé **Excel · Tous
+les tags de cet historique** contient les noms. Les deux CSV les omettent. Le CSV de
+comparaison indique les nuits marquées. Le CSV du tag donne les dates de début des
+événements avant tout décalage au lendemain.
 
 <details>
 <summary>Fichiers de tags reconnus et limites</summary>

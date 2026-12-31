@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import playwright from "playwright";
@@ -133,6 +134,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       ["Choose an activity", "All activities (12)", "Running (6)", "Yoga (6)"]);
     await tag("name").selectOption({ label: "Running (6)" });
     assert.ok(await tag("history").isHidden());
+    assert.ok(await tag("book").isHidden());
     assert.ok(await tag("preview").isHidden());
     await tag("when").selectOption("1");
     assert.deepEqual(await tag("list").locator("tr").nth(1).locator("td").evaluateAll(cells =>
@@ -514,6 +516,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await filter.fill(query);
       assert.equal(await tag("name").locator("option").count(), 2);
     }
+    assert.ok(await tag("book").isHidden());
     await filter.fill("yoga soir");
     const options = await tag("name").locator("option").allTextContents();
     assert.equal(options.length, 3);
@@ -549,7 +552,85 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await tag("name").waitFor();
     assert.equal(await filter.isHidden(), true);
     assert.equal(await tag("name").locator("option").count(), 9);
+    assert.doesNotMatch(await tag("message").innerText(), /was not read|n’a pas été lu/);
     await tag("cancel").click();
+  });
+
+  test(engine + " exports a private workbook only on request, with one row per tag and start date", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 540 } });
+    const tag = id => page.locator("#tag-" + id);
+    const events = [];
+    page.on("download", f => events.push(f.suggestedFilename()));
+    const input = [
+      "start_day;tag_type_code;custom_name;comment;end_day;id",
+      "2026-02-01;custom;=1+2;SECRET;2026-02-03;event1",
+      "2026-02-01;custom;=1+2;SECRET;;event2",
+      "2024-02-29;tag_generic_walk;;SECRET;;event3",
+      "2024-03-02;custom;tag_generic_walk;SECRET;;event4",
+      "2026-02-02;custom;Café & <tea>  _x0041_;SECRET;;event5",
+      "2026-04-01;custom;Contradiction;SECRET;;event6",
+      "2026-04-02;custom;Contradiction;SECRET;;event6",
+      ...ids.map(i => day(i) + ";tag_number_" + i + ";;SECRET;;"),
+    ].join("\n");
+    for (const fr of [false, true]) {
+      await page.goto(viewer.href.split("?")[0] + "?lang=" + (fr ? "fr" : "en") + "#tag-dates");
+      await tag("picker").setInputFiles(ouraZip({
+        "enhancedtag.csv": input,
+        "tag.csv": 'day,tags\n2027-01-06,"[""tag_generic_other""]"',
+      }));
+      await tag("enhanced").click();
+      await tag("filter").fill("Café");
+      const message = await tag("message").innerText();
+      assert.match(message, fr ? /^enhancedtag\.csv\s+tag\.csv n’a pas été lu.*Changer de fichier/ :
+        /^enhancedtag\.csv\s+tag\.csv was not read.*Change file/);
+      assert.equal(await tag("name").locator("option").count(), 2);
+      assert.ok(await tag("xlsx").isHidden());
+      await tag("book").locator("summary").press("Enter");
+      await page.keyboard.press("Tab");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "tag-xlsx");
+      assert.match(await tag("private").innerText(), fr ? /noms et toutes les années/ : /names and years/);
+      assert.equal(events.length, 0);
+      const [file] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+      assert.deepEqual(events, ["oura-tags.xlsx"]);
+      events.length = 0;
+      const rows = JSON.parse(execFileSync("python3", ["-c", String.raw`
+import datetime, json, re, sys, zipfile
+from xml.etree import ElementTree as ET
+z = zipfile.ZipFile(sys.argv[1])
+for part in z.namelist():
+    assert not re.search(b'SECRET|event[0-9]|Contradiction|tag_generic_other', z.read(part))
+sheet = ET.fromstring(z.read("xl/worksheets/sheet1.xml"))
+assert not sheet.findall('.//{*}f')
+result = []
+for i, row in enumerate(sheet.findall('.//{*}row')):
+    cells = ["", "", ""]
+    for cell in row:
+        col = ord(cell.get('r')[0]) - ord('A')
+        if i and col == 0:
+            assert cell.get('s') == '2'
+            cells[0] = (datetime.date(1899,12,30) + datetime.timedelta(days=int(cell.findtext('{*}v')))).isoformat()
+        else:
+            assert cell.get('t') == 'inlineStr'
+            cells[col] = cell.findtext('{*}is/{*}t')
+    result.append(cells)
+print(json.dumps(result))
+`, await file.path()], { encoding: "utf8" }));
+      assert.deepEqual(rows, [
+        fr ? ["Date", "Tag Oura", "Tag personnalisé"] : ["Date", "Oura tag", "Custom tag"],
+        ["2024-02-29", "tag_generic_walk", ""],
+        ["2024-03-02", "", "tag_generic_walk"],
+        ["2026-02-01", "", "=1+2"],
+        ["2026-02-02", "", "Café & <tea>  _x005F_x0041_"],
+        ...ids.map(i => [day(i), "tag_number_" + i, ""]),
+      ]);
+      assert.ok(await tag("dialog").evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+      await tag("retry").click();
+      assert.ok(await tag("book").isHidden());
+      assert.ok(!await tag("book").evaluate(d => d.open));
+      assert.doesNotMatch(await page.content(), /Café &amp; &lt;tea&gt;|tag_number_0/);
+    }
   });
 
   test(engine + " counts tag start dates without reading nights or exposing names in a link", async t => {
@@ -737,6 +818,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await tag("picker").setInputFiles(files);
     await tag("legacy").click();
     await tag("settings").waitFor();
+    assert.match(await tag("message").innerText(), /^tag\.csv\s+enhancedtag\.csv was not read/);
     assert.match(await tag("name").textContent(), /tag_generic_tea/);
     assert.doesNotMatch(await tag("dialog").textContent(), /PRIVATE|HIDDEN/);
     await pick("tag_generic_tea");

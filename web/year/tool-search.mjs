@@ -757,9 +757,9 @@ export const ToolSearch = (() => {
       text.split(" ").filter(word => months.has(word)).length === 2 &&
       /\b(vs|versus|compare|comparer|compared|contre|comparaison|comparison)\b/.test(text);
     const tag = w => /^(tags?|etiquettes?)$/.test(w);
-    const file = w => /^(csv|excel|spreadsheet|tableur|export|exporter|download|telecharger)$/.test(w);
+    const file = w => /^(csv|excel|xlsx|spreadsheet|tableur|export|exporter|download|telecharger|history|historique)$/.test(w);
     const tagCsv = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && tokens.some(tag) && tokens.some(file) &&
-      tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers)$/.test(w));
+      tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers|all|names?|tout(es)?|tous|noms?|pour|fichier|cet)$/.test(w));
     const tagDays = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) &&
       /\b(?:(?:which|what) (?:dates?|days?|evenings?)|quels? (?:jours?|soirs?)|quelles? dates?)\b/.test(text) &&
       /\b(?:tag|tagged|etiquette)\b/.test(text);

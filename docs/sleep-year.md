@@ -1323,6 +1323,17 @@ period. A walk on December 31 stays on December 31 even if you mark January 1. N
 identifier or comment is included. The dates can still be sensitive. Rename the file privately
 before downloading another tag.
 
+**Want all your tags in Excel?** In the same tool, open **Excel · All tags in this history**
+and choose **Save names and dates (XLSX)**. Keep `oura-tags.xlsx` private. It includes
+every readable tag and year in the history you chose, even if you searched for one name
+or selected one year. If your ZIP offers two tag histories, **Change file** lets you
+check the other one. Their dates can differ. Save each workbook under a different
+name so you can tell them apart.
+
+Each row pairs a start date with an Oura code or a custom name. A repeated tag counts
+once per day. Two different tags that day give two rows. Filter **Date** to see both.
+Comments, event identifiers and sleep records stay out of the workbook.
+
 A gap only means the selected history has no readable start for this tag on that day. You
 might have done the activity without tagging it. A multi-day event counts on its first
 day only. Months without a start date are hidden. Close the list before showing anyone
@@ -1377,8 +1388,9 @@ of marked nights. The viewer uses the recorded start dates and the length you ch
 It never infers repetitions or uses the event’s end date to extend a group.
 Check the preview against your app, especially if you work nights.
 Closing the picker discards the tag names and the preview. The viewer never uses notes as
-labels. Tag names stay out of every download. Only the comparison CSV identifies marked
-dates. The separate tag CSV lists event start dates, before any shift to the next night.
+labels. The private **Excel · All tags in this history** workbook includes tag names.
+Both CSV files omit names. The comparison CSV identifies marked nights. The tag CSV
+lists event start dates, before any shift to the next night.
 
 <details>
 <summary>Supported tag files and limits</summary>

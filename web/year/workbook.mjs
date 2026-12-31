@@ -1,5 +1,5 @@
-// A single worksheet of measured nights. Only fixed labels, dates and numbers
-// from the normalized primary source can reach a cell. Never embed the import.
+// A single worksheet. Only the explicit tag export includes personal labels.
+// Never embed the import.
 export const NightWorkbook = (() => {
   const durations = ["sleep", "inBed", "deep", "light", "core", "rem"];
   const keys = [...durations, "hrv", "low", "avgHr", "bed", "wake", "sleepScore", "readiness", "steps", "burn"];
@@ -115,6 +115,12 @@ export const NightWorkbook = (() => {
   function cell(row, key, ref) {
     let value = row[key];
     if (value == null) return "";
+    if (key === "tag" || key === "custom") {
+      // Write literal text, including names that look like formulas or OOXML escapes.
+      if (/[\ufffe\uffff]/.test(value)) throw new Error("Invalid label.");
+      const name = text(value).replace(/_(?=x[0-9a-f]{4}_)/gi, "_x005F_");
+      return `<c r="${ref}" t="inlineStr"><is><t>${name}</t></is></c>`;
+    }
     // The 1900 date system counts calendar days from 1899-12-30 for all
     // supported dates (2000 onwards). Native time cells store fractions of a day.
     let style = 0;

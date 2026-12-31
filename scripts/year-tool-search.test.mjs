@@ -350,6 +350,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.ok(await reset.isVisible());
       }
       await query("Export Oura custom tags to Excel", "tags");
+      for (const q of ["All tags xlsx", "export all my tags with dates to Excel", "tous mes tags dans un tableur",
+        "exporter l’historique des étiquettes", "Excel · Tous les tags de cet historique"]) {
+        await query(q, "tags");
+      }
       await query("Tags to CSV", "tags");
       await query("Télécharger les dates d’un tag", "tags");
       await query("Combien d’heures de sommeil profond ai-je eues mardi dernier ?", "trends");

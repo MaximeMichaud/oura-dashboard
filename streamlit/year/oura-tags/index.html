@@ -8,7 +8,7 @@
 <meta name="robots" content="max-image-preview:large">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CfJY27L5AVWcmDj1Mnl9TiiMZzxhg7VKtwpMfzm6N70='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Find Oura tags by date and compare sleep | Oura Dashboard</title>
-<meta name="description" content="Find a custom Oura Ring tag and export its dates to CSV. Count days by month or compare sleep after tagged events. Your ZIP stays on your device.">
+<meta name="description" content="Export Oura Ring tags to Excel or save one tag’s dates as CSV. Count days by month or compare nights after a tag. Your ZIP stays on your device.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-tags/">
 <link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-tags/">
 <link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/">
@@ -17,7 +17,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="fr_CA">
 <meta property="og:title" content="Find Oura tags by date and compare sleep">
-<meta property="og:description" content="Find a custom Oura Ring tag and export its dates to CSV. Count days by month or compare sleep after tagged events. Your ZIP stays on your device.">
+<meta property="og:description" content="Export Oura Ring tags to Excel or save one tag’s dates as CSV. Count days by month or compare nights after a tag. Your ZIP stays on your device.">
 <meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/oura-tags/">
 <meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/oura-tags/preview.png">
 <meta property="og:image:width" content="1200">
@@ -224,7 +224,7 @@ SOFTWARE.
  <div>
   <p class="eyebrow">Oura Ring · Tag history</p>
   <h1>When did I use <em>this tag?</em></h1>
-  <p class="lead">Pick a tag to see its dates by month or download a CSV. Or choose a date to see which tags started that day. All you need is your Oura ZIP or tag files.</p>
+  <p class="lead">Find tags by date in your Oura ZIP or tag files. See a tag’s dates by month, download them as CSV or save all your tags in Excel.</p>
   <a id="convert" href="../index.html?lang=en#tag-dates">Find my tag dates <span aria-hidden="true">→</span></a>
   <p class="note">Beta · Your browser reads the file on your device.</p>
  </div>
@@ -268,6 +268,11 @@ SOFTWARE.
    <summary>What does the difference mean?</summary>
    <p>The viewer compares the median time asleep on marked nights with the median on other recorded nights. You need five nights in each group. The initial window covers up to 28 days. You can include your full sleep history in the preview.</p>
    <p>An unmarked night could follow a walk you forgot to tag. A difference between the groups can’t tell you whether the walk caused it.</p>
+  </details>
+  <details>
+   <summary>How do I save all my Oura tags in Excel?
+   <p>Open <b>Find my tag dates</b> and choose your ZIP. If you see two histories, choose one. Each can have dates the other lacks. Use <b>Change file</b> to check the other. Open <b>Excel · All tags in this history</b>, then <b>Save names and dates (XLSX)</b>.</p>
+   <p>Keep <code>oura-tags.xlsx</code> private. It includes all years and names, even when you filter the list. Filter <b>Date</b> to see every tag that started that day. Repeated tags appear once per date. The workbook leaves out comments, identifiers and sleep records.</p>
   </details>
   <details>
    <summary>How do I export one tag to a spreadsheet?</summary>

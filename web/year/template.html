@@ -1128,7 +1128,7 @@
  <h2 id="tag-title" tabindex="-1" autofocus data-fr="Marquer des nuits par tag">Mark nights by tag</h2>
  <p class="hint" id="tag-span"></p>
  <section id="tag-start">
-  <p id="tag-standalone" data-fr="Bêta · Choisissez votre ZIP Oura ou vos CSV de tags. Partez d’un tag ou d’une date, même sans relevé de sommeil. Seuls les fichiers de tags sont lus, ici sur votre appareil.">Beta · Choose your Oura ZIP or tag CSV files. Start with a tag or a date, even without sleep records. Only the tag files are read, here on your device.</p>
+  <p id="tag-standalone" data-fr="Bêta · Choisissez votre ZIP Oura ou vos CSV de tags. Retrouvez un jour, un tag ou tous vos tags dans Excel. Seuls les fichiers de tags sont lus sur cet appareil.">Beta · Choose your Oura ZIP or tag CSV files. Look up a date or a tag, or get all tags in Excel. Only tag files are read on this device.</p>
   <p id="tag-intro" data-workout="Choose the same person’s Oura ZIP or workout.csv. Only workout.csv is read on this device. Check the dates. Separate files can come from different people." data-workout-fr="Choisissez le ZIP Oura ou le fichier workout.csv de la personne du bilan. Seul workout.csv est lu sur cet appareil. Vérifiez les dates. Des fichiers séparés peuvent provenir de personnes différentes." data-fr="Choisissez le ZIP Oura de la personne du bilan. L’outil lit uniquement les fichiers de tags sur cet appareil.">Choose the Oura ZIP for the person in this report. This tool reads only the tag files on this device.</p>
   <button id="tag-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="tag-choose" data-workout="Choose ZIP or workout.csv" data-workout-fr="Choisir le ZIP ou workout.csv" data-fr="Choisir le ZIP ou les CSV">Choose ZIP or CSV files</button>
@@ -1161,6 +1161,12 @@
    </div>
    <p class="hint" id="tag-found" role="status"></p>
    <div id="tag-hits" class="tag-actions"></div>
+  </details>
+  <details id="tag-book">
+   <summary data-fr="Excel · Tous les tags de cet historique">Excel · All tags in this history</summary>
+   <p class="hint" id="tag-private" data-fr="Classeur privé. Tous les noms et toutes les années, même si vous avez filtré la liste. Une ligne par tag et par date de début, sans notes.">Private workbook. All names and years, even if you filtered the list. One row per tag and start date, without notes.</p>
+   <button class="secondary" id="tag-xlsx" aria-describedby="tag-private" data-fr="Enregistrer les noms et les dates (XLSX)">Save names and dates (XLSX)</button>
+   <p role="alert" id="tag-error"></p>
   </details>
   <details id="tag-history" hidden>
    <summary data-fr="Dates de début par mois">Start dates by month</summary>
@@ -1231,7 +1237,7 @@
   <p id="tag-keep" class="hint"></p>
   <button class="primary" id="tag-apply"></button>
  </section>
- <p class="hint" data-fr="Les noms s’affichent ici uniquement. Fermer efface cette liste.">Names appear here only. Closing clears this list.</p>
+ <p class="hint" data-fr="Fermer efface cette liste à l’écran.">Closing clears this list from the screen.</p>
  <div class="tag-actions">
   <button class="secondary" id="tag-cancel" data-fr="Annuler">Cancel</button>
   <button class="simple" id="tag-retry" hidden data-fr="Changer de fichier">Change file</button>
