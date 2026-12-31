@@ -572,6 +572,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       "2026-02-02;custom;Café & <tea>  _x0041_;SECRET;;event5",
       "2026-04-01;custom;Contradiction;SECRET;;event6",
       "2026-04-02;custom;Contradiction;SECRET;;event6",
+      "2026-04-03;custom;" + "x".repeat(161) + ";SECRET;;event7",
       ...ids.map(i => day(i) + ";tag_number_" + i + ";;SECRET;;"),
     ].join("\n");
     for (const fr of [false, true]) {
@@ -583,6 +584,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await tag("enhanced").click();
       await tag("filter").fill("Café");
       const message = await tag("message").innerText();
+      assert.match(message, fr ? /trop long\) · 1/ : /overly long name\) · 1/);
       assert.match(message, fr ? /^enhancedtag\.csv\s+tag\.csv n’a pas été lu.*Changer de fichier/ :
         /^enhancedtag\.csv\s+tag\.csv was not read.*Change file/);
       assert.equal(await tag("name").locator("option").count(), 2);

@@ -1404,6 +1404,9 @@ one folder. The viewer cannot tell if extracted files belong to different people
   file share a name, the viewer leaves both out, even if you used only one.
 * `enhancedtag.csv` needs `start_day` and `tag_type_code`. Custom tags need the code `custom`
   and a `custom_name`. A name without a code counts as a skipped row. Notes alone are ignored.
+* Custom names lose leading and trailing spaces. The viewer treats an accented letter the same
+  whether its accent is encoded separately or with the letter. `Café`, `café` and `Cafe` stay
+  separate. After this step, names over 160 UTF-16 units are skipped. Some emoji count as two or more.
 * Preset codes start with `tag_`. Unrecognized codes, ambiguous custom names, invalid dates
   and conflicting versions of an event can leave dates out. The picker reports skips.
 * Use UTF-8 with semicolons, commas or tabs. Limits are 8 MiB per CSV, 40,000 events, 100 codes

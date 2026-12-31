@@ -297,7 +297,8 @@ export const tagPicker = ({ el, node, put, t, download, format, address, reportD
       ));
       if (skipped) notices.push(t("Skipped rows or codes", "Lignes ou codes écartés") + " · " + skipped);
       if (conflicts) notices.push(t("Conflicting events skipped", "Événements contradictoires écartés") + " · " + conflicts);
-      if (unnamed) notices.push(t("Custom tags without a unique name skipped", "Tags personnalisés sans nom unique écartés") + " · " + unnamed);
+      if (unnamed) notices.push(t("Custom tags skipped (missing, ambiguous, invalid or overly long name)",
+        "Tags personnalisés écartés (nom absent, ambigu, invalide ou trop long)") + " · " + unnamed);
       if (multiple) notices.push(t("Events ending on another date", "Événements se terminant un autre jour") + " · " + multiple);
       if (!tags.length) notices.push(t("No usable tags with start dates.", "Aucun tag utilisable avec une date de début."));
       showGroups(notices);

@@ -97,6 +97,15 @@ test("canonically equivalent names agree, distinct catalog IDs still cannot shar
   assert.equal(conflict.warnings.unnamed, 1);
 });
 
+test("custom names are trimmed and composed before applying the length limit", async () => {
+  const max = "a".repeat(158) + "🌙";
+  const values = [max, max + "a", "  Café ", "Cafe\u0301", "Cafe", "café", "e\u0301".repeat(160)];
+  const lines = values.map((name, i) => [i, "2026-01-01", "custom", name, "", ""].join(";"));
+  const result = await reader.read(await sources(csv(current, [header, ...lines].join("\n"))), current);
+  assert.deepEqual(result.tags.map(tag => tag.name).sort(), [max, "Café", "Cafe", "café", "é".repeat(160)].sort());
+  assert.equal(result.warnings.unnamed, 1);
+});
+
 test("no guesses for conflicts, invalid dates, short rows, unnamed tags or unsupported lists", async () => {
   const input = [header, "1;2026-02-29;tag_generic_a;;;", "2;2026-01-02;tag_generic_b;;;",
     "2;2026-01-03;tag_generic_b;;;", "3;2026-02-18;custom;null;;private", "4;2026-02-04;tag_generic_c",

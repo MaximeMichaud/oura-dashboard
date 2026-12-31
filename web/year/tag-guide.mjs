@@ -106,6 +106,10 @@ ${sharing}
   <details>
    <summary>${t("Why is a date missing?", "Pourquoi manque-t-il une date ?")}</summary>
    <p>${t(
+    "The viewer trims spaces at both ends of a custom name. It groups equivalent spellings of the same accented letter, but keeps <b>Café</b>, <b>café</b> and <b>Cafe</b> separate. It skips names over 160 UTF-16 units. Some emoji count as two or more.",
+    "Le lecteur retire les espaces au début et à la fin des noms personnalisés. Il regroupe les écritures équivalentes d’une même lettre accentuée, mais distingue <b>Café</b>, <b>café</b> et <b>Cafe</b>. Il écarte les noms de plus de 160 unités UTF-16. Certains émojis comptent pour deux unités ou plus.",
+   )}</p>
+   <p>${t(
     "Only the start of an event counts. A trip that lasted a week may have just one start date. A date can appear in the tag history and still be outside the comparison window or have no recorded night.",
     "Seul le début d’un événement compte. Un voyage d’une semaine peut avoir une seule date de début. Une date peut figurer dans l’historique des tags et rester hors de la période de comparaison ou sans nuit mesurée.",
    )}</p>

@@ -1515,6 +1515,10 @@ d’un même dossier. Le lecteur ne peut pas vérifier à qui appartiennent les 
 * Dans `enhancedtag.csv`, il faut `start_day` et `tag_type_code`. Un tag personnalisé demande
   le code `custom` et un nom dans `custom_name`. Un nom sans code compte comme ligne écartée.
   Le lecteur ignore les notes seules.
+* Le lecteur retire les espaces au début et à la fin des noms personnalisés. Il reconnaît une même
+  lettre accentuée même si l’accent est codé séparément. `Café`, `café` et `Cafe` restent distincts.
+  Après cette étape, il écarte les noms de plus de 160 unités UTF-16. Certains émojis comptent
+  pour deux unités ou plus.
 * Les codes prédéfinis commencent par `tag_`. Un code inconnu, un nom ambigu, une date invalide
   ou deux versions contradictoires d’un événement peuvent écarter des dates. Le lecteur le signale.
 * Utilisez des fichiers UTF-8 séparés par des points-virgules, des virgules ou des tabulations.
