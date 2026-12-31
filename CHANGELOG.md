@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* [Export daily stress and recovery time or average overnight SpO₂](docs/sleep-year.md#daily-spreadsheet-columns) to Excel or CSV. Choose the measurements before opening your ZIP. Both options start off.
+* [Export daily stress and recovery time or average overnight SpO₂](docs/sleep-year.md#daily-spreadsheet-columns) to Excel or CSV. Choose the measurements before opening your ZIP. You can also compare average time in each stress and recovery zone on weekdays and weekends.
 
 * On totals and device comparison cards, the printed address now opens the same empty tool as the QR code.
 * [See how much of your sleep was deep or REM](docs/sleep-year.md#what-percentage-of-a-month-was-deep-or-rem-sleep) over any date range. Trends shows the average duration per night, the share of time asleep and the number of nights with a reading.

@@ -1496,3 +1496,66 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.inputValue("#days-first"), "2026-12-31");
   });
 }
+
+test("stress and recovery group dates independently with zeros, missing days and conflicts across New Year", async () => {
+  const data = await dailyInput(files(optionalDays), extras);
+  const compare = (first, last, keys) => DaySheet.stressByDayType(DaySheet.select(data, first, last, keys));
+  const stress = { key: "stress", weekdays: { days: 5, count: 2, total: 600 }, weekends: { days: 2, count: 1, total: 90 } };
+  const recovery = { key: "recovery", weekdays: { days: 5, count: 3, total: 3901 }, weekends: { days: 2, count: 1, total: 90 } };
+  assert.deepEqual(compare(...data.bounds), [stress, recovery]);
+  assert.deepEqual(compare(...data.bounds, ["recovery"]), [recovery]);
+  assert.deepEqual(compare(...data.bounds, ["stress"]), [stress]);
+  assert.deepEqual(compare(...data.bounds, ["spo2"]), []);
+  assert.deepEqual(compare("2027-01-04", "2027-01-05"), []);
+  assert.deepEqual(compare("", "2027-01-05"), []);
+  assert.deepEqual(compare("2026-12-31", "2027-01-02", ["stress"]), [
+    { key: "stress", weekdays: { days: 2, count: 1, total: 0 }, weekends: { days: 1, count: 0, total: 0 } },
+  ]);
+  const leap = await dailyInput(files({ "dailystress.csv": "day,stress_high\n2024-02-29,86400\n2024-03-02,5\n2024-03-03,4" }), { includeStress: true });
+  assert.deepEqual(DaySheet.stressByDayType(DaySheet.select(leap, ...leap.bounds)), [
+    { key: "stress", weekdays: { days: 2, count: 1, total: 86400 }, weekends: { days: 2, count: 2, total: 9 } },
+  ]);
+});
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " compares daily stress in the selected range and clears the breakdown", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 }, timezoneId: "America/Los_Angeles" });
+    page.setDefaultTimeout(8000);
+    await page.goto(viewer + "?lang=fr#daily-csv");
+    const groups = page.locator("#days-weekend");
+    const header = groups.locator("summary");
+    const lines = async () => (await groups.locator("#days-averages > *").allTextContents()).map(s => s.replaceAll("\u00a0", " "));
+    const uploadDays = () => page.setInputFiles("#days-picker", ouraZip({ ...sample, ...optionalDays }));
+    await page.check("#days-stress");
+    await uploadDays();
+    await header.waitFor();
+    await header.press("Enter");
+    await page.fill("#days-last", "2027-01-05");
+    assert.deepEqual(await lines(), ["Stress élevé",
+      "Lundi au vendredi · 5 min · 2 / 5", "Samedi et dimanche · 1 min 30 s · 1 / 2",
+      "Récupération élevée", "Lundi au vendredi · 21 min 40 s · 3 / 5", "Samedi et dimanche · 1 min 30 s · 1 / 2"]);
+    assert.ok(await groups.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await page.uncheck('#days-totals input[value="recovery"]');
+    await page.fill("#days-first", "2026-12-31");
+    await page.fill("#days-last", "2027-01-02");
+    assert.deepEqual(await lines(), ["Stress élevé", "Lundi au vendredi · 0 s · 1 / 2", "Samedi et dimanche · Sans relevé · 0 / 1"]);
+    await page.fill("#days-last", "2027-01-01");
+    assert.equal((await lines()).at(-1), "Samedi et dimanche · Aucune date choisie");
+    await page.fill("#days-last", "");
+    assert.ok(await groups.isHidden());
+    assert.deepEqual(await lines(), []);
+    await page.fill("#days-last", "2027-01-04");
+    assert.ok(await groups.isVisible());
+    await page.uncheck('#days-totals input[value="stress"]');
+    assert.ok(await groups.isHidden());
+    await page.check('#days-totals input[value="stress"]');
+    await page.click("#days-clear");
+    assert.deepEqual(await lines(), []);
+    await uploadDays();
+    await page.waitForSelector("#days-data");
+    assert.ok(await groups.isHidden());
+    assert.deepEqual(await lines(), []);
+  });
+}

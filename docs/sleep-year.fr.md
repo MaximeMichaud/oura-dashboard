@@ -629,7 +629,17 @@ aucun fichier ni aucune mesure. L’image porte le nom `oura-totals.png`.
 
 **Stress et récupération (s)** garde le nombre de secondes de stress élevé
 et de récupération élevée à la date du fichier. Par exemple, `5400` correspond à 1 h 30.
-Un zéro enregistré compte. **SpO₂ moyenne de la nuit** donne un pourcentage par date
+Un zéro enregistré compte.
+
+**Le stress dure-t-il plus longtemps le week-end ?** Choisissez vos dates, puis
+ouvrez **Stress et récupération · semaine et week-end**. Comparez les moyennes
+par jour mesuré, arrondies à la seconde. Chaque zone a son propre nombre de jours
+mesurés sur les dates sélectionnées du lundi au vendredi ou du samedi au dimanche.
+Six heures sur trois jours en semaine et quatre heures sur deux jours le week-end
+donnent la même moyenne de deux heures par jour. Vérifiez les périodes sans bague
+avant de conclure. Le tableur garde les secondes d’origine pour chaque date.
+
+**SpO₂ moyenne de la nuit** donne un pourcentage par date
 Oura. Si le champ contient `97.5`, `{"average":97.5}` ou `{'average':97.5}`,
 Excel en français indique 97,5. Gardez le format numérique. Le format pourcentage
 afficherait 9 750 %.

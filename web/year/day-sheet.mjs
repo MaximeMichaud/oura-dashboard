@@ -216,7 +216,28 @@ export const DaySheet = (() => {
     return items;
   }
 
-  return { files, keys, dailyKeys, open, read, select, csv, value, totals, wellness };
+  // Oura dates have no time zone. Keep each zone's own denominator, even
+  // when both columns came from the same row of dailystress.csv.
+  function stressByDayType(plan) {
+    const result = [];
+    const group = () => ({ days: 0, count: 0, total: 0 });
+    for (const key of ["stress", "recovery"]) {
+      if (!plan?.keys.includes(key)) continue;
+      const weekdays = group(), weekends = group();
+      for (const row of plan.rows) {
+        const day = new Date(row.day).getUTCDay();
+        const part = day === 0 || day === 6 ? weekends : weekdays;
+        part.days++;
+        if (row[key] == null) continue;
+        part.count++;
+        part.total += row[key];
+      }
+      if (weekdays.count || weekends.count) result.push({ key, weekdays, weekends });
+    }
+    return result;
+  }
+
+  return { files, keys, dailyKeys, open, read, select, csv, value, totals, stressByDayType, wellness };
 })();
 
 export const nonWearScores = (count, t) => t(
@@ -499,7 +520,27 @@ export const daySheetPicker = ({ el, node, t, address, download, format, openSte
   const chosenKeys = () => [...get("totals").querySelectorAll("input:checked")].map((box) => box.value);
 
   // Sum just the selected cells. Other columns can have readings on more dates.
+  function showStress(selection) {
+    const output = get("averages");
+    const groups = DaySheet.stressByDayType(selection);
+    get("weekend").hidden = !groups.length;
+    output.replaceChildren();
+    if (!groups.length) return;
+    const fmt = format();
+    function line(name, { days, count, total }) {
+      if (!days) return node("p", name + t(" · No dates selected", " · Aucune date choisie"));
+      const value = count ? SleepTotals.duration(Math.round(total / count), fmt) || "0 s" : t("No readings", "Sans relevé");
+      return node("p", [name, value, count + " / " + days].join(" · "));
+    }
+    for (const { key, weekdays, weekends } of groups) {
+      output.append(node("h3", key === "stress" ? t("High stress", "Stress élevé") : t("High recovery", "Récupération élevée")),
+        line(t("Monday to Friday", "Lundi au vendredi"), weekdays),
+        line(t("Saturday and Sunday", "Samedi et dimanche"), weekends));
+    }
+  }
+
   function showTotals(selection) {
+    showStress(selection);
     const button = get("poster"), info = get("more-totals");
     button.hidden = info.hidden = true;
     info.textContent = "";

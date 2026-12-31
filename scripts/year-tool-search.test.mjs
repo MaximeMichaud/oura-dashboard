@@ -1024,6 +1024,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["température en CSV", "days"], ["écart de température", "days"],
         ["temperature_deviation", "days"], ["temperature_deviation_c", "days"],
         ["export de mon stress en mars", "days"], ["temps de stress et de récupération", "days"],
+        ["Stress and recovery on weekends", "days"], ["Stress de semaine et de fin de semaine", "days"],
+        ["Do I have more stress on Saturdays and Sundays?", "days"], ["plus de stress le week-end", "days"],
         ["Daily stress CSV", "days"], ["Daytime stress", "days"], ["recovery_high", "days"],
         ["Average overnight SpO₂", "days"], ["SpO2 en Excel", "days"], ["spo2_percentage", "days"],
         ["dailyspo2.csv", "days"], ["dailystress_2026-01-01_2026-12-31.csv", "days"],
@@ -1047,6 +1049,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.ok(await input.evaluate(el => el === document.activeElement));
       }
       for (const query of ["why is my oxygen low", "SpO₂ 91 pourcent", "stress du chat", "is my stress too high",
+        "weekend stress test", "pourquoi suis-je stressé les fins de semaine", "oxygen on weekends",
         "dailyspo2.csv.old", "oxygen drops at night", "stress test", "raw temperature", "current temperature outside", "why is my temperature high?",
         "temperature_trend_deviation", "température absolue", "température de ma chambre", "température minute par minute"]) {
         await input.fill(query);

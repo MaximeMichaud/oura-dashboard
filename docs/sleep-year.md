@@ -587,6 +587,15 @@ the link. The PNG is named `oura-totals.png`.
 
 **Stress and recovery time** keeps the number of seconds in each high zone on
 the date in the file. For example, `5400` means 1 h 30 min. A recorded zero counts.
+
+**Was my stress time higher on weekends?** Choose dates in the daily table, then
+open **Stress and recovery · weekdays and weekends**. Compare average time per
+recorded day, rounded to the nearest second. For each zone, the two counts give
+days with a reading out of the selected dates from Monday to Friday or Saturday
+and Sunday. Six hours over three measured weekdays and four over two weekend days
+both average two hours a day. Check for gaps in wear time before drawing conclusions.
+The spreadsheet keeps the original seconds for each date.
+
 **Average overnight SpO₂** gives one percentage per Oura date. A cell containing
 `97.5`, `{"average":97.5}` or `{'average':97.5}` gives 97.5 in Excel.
 Use the number as is. Percentage formatting would show 9,750%.

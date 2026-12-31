@@ -692,9 +692,11 @@ export const ToolSearch = (() => {
     const week = /\b(weeks?|weekly|semaines?|hebdo(?:madaire)?s?)\b/.test(text);
     const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query.replace(/\b20\d\d\b/g, "")) && weeklySteps(text, tokens);
     const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
+    const stressWeek = table && tokens.includes("stress") && /\b(week(?:days?|ends?| ends?)|fins? de semaine|samedis?|saturdays?)\b/.test(text) &&
+      tokens.every(w => /^(stress|daytime|high|recovery|time|daily|average|more|plus|temps|durees?|moyenne|recuperation|jours?|weeks?|ends?|weekends?|weekdays?|semaine|fins?|saturdays?|sundays?|samedis?|dimanches?|vs|than|compar(?:e|er))$/.test(w));
     const dailyExtra = files ? tokens.includes("dailystress") || tokens.includes("dailyspo2")
       : /^(?:stress_high|recovery_high)(?:_seconds)?$|^spo2_(?:percentage|average_percent)$/i.test(query.trim()) ||
-      table && tokens.some(w => /^(stress|spo2|spo₂|oxygen|oxygene)$/.test(w)) &&
+      stressWeek || table && tokens.some(w => /^(stress|spo2|spo₂|oxygen|oxygene)$/.test(w)) &&
       tokens.every(w => /^(stress|daytime|time|high|recovery|restored|daily|day|duration|temps|durees?|eleve|recuperation|quotidien|jour|journee|spo2|spo₂|oxygen|blood|average|overnight|night|oxygene|sanguin|moyenne|nuit|export|exporter|download|telecharger|csv|excel|xlsx|spreadsheet|tableur|month|mois)$/.test(w));
     const temperature = /^temperature_deviation(?:_c)?$/i.test(query.trim()) ||
       table && tokens.includes("temperature") && tokens.every(w =>
