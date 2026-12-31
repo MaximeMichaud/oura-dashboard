@@ -1446,6 +1446,24 @@ Pour inclure vos scores de sommeil et de préparation dans les courbes, cochez *
 avant d’ouvrir votre ZIP Oura. Dans un bilan déjà ouvert, dépliez **Suivre une ou deux mesures dans
 le temps** sous le calendrier.
 
+### VFC moyenne sur plusieurs mois
+
+Dans [Tendances](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-trends), ouvrez
+votre ZIP Oura ou un ancien CSV de tendances avec la colonne **Average HRV**.
+Comme **Première mesure**, choisissez **VFC** ou **VFC moyenne** si les maximums sur cinq minutes
+sont disponibles. Sous **Comparer avec**, choisissez **Aucune** et sous **Jours du bilan**,
+**Tous les jours**. Réglez **Du** et **Au** sur les dates voulues.
+
+* **Par mois** donne la médiane des moyennes nocturnes de chaque mois.
+* Pour une seule moyenne sur toute la période, choisissez **Chaque nuit**, puis **Enregistrer les tendances en CSV**.
+  Faites la moyenne des nombres de la colonne `hrv_ms`. Laissez les cases manquantes vides.
+  Chaque nuit avec une mesure compte une fois.
+
+Du 1er octobre 2025 au 30 juin 2026, vous obtenez 273 lignes si le fichier couvre ces deux dates.
+Avec ces réglages, `=NB(C2:C274)` compte les nuits avec une VFC. Si ce nombre est positif,
+`=MOYENNE(C2:C274)` donne leur moyenne en millisecondes. Faire la moyenne des neuf médianes
+mensuelles donne le même poids à chaque mois et peut donner un résultat différent.
+
 ### Mes heures de coucher sont-elles plus régulières ?
 
 Dans [Tendances](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-trends),

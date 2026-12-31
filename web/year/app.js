@@ -2330,7 +2330,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, temperature, weekly, stepChecks, regularity, daytime, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics,
+  const { matches, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics,
     !lastStageDate && !el("open-trace").hidden && traces?.get(el("date").value)?.phases);
   const totals = list.querySelector("[data-tool=totals]");
   if (totals && totals.hasAttribute("data-picks") !== picks) {
@@ -2456,6 +2456,9 @@ function filterTools() {
     : missingHrv
       ? t("No HRV readings in this report. Trends shows the measures you have.",
           "Ce bilan ne contient aucun relevé de VFC. Tendances affiche les mesures disponibles.")
+    : hrvSpan
+      ? t("Suggestion · Set From and To in Trends. Choose Each night for nightly HRV or By month for medians.",
+          "Suggestion · Réglez Du et Au dans Tendances. Choisissez Chaque nuit pour la VFC nocturne ou Par mois pour les médianes.")
     : duration && matches[0].dataset.tool === "trends"
       ? t("Suggestions. Choose a stage in Trends for nightly durations or group medians.",
           "Suggestions. Choisissez une phase dans Tendances pour voir les durées par nuit ou les médianes.")

@@ -1344,6 +1344,22 @@ To include your sleep and readiness scores in the charts, check **Add scores and
 before opening your Oura ZIP. With a report already open, expand
 **Track one or two measures over time** below the calendar.
 
+### Average HRV over several months
+
+In [Trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends), open your Oura ZIP or an
+older Trends CSV with **Average HRV**. Set **First measure** to **HRV** (or **Average HRV** if
+five-minute highs are available), **Compare with** to **None** and **Report days** to **All days**.
+Set **From** and **To** to the dates you want.
+
+* **By month** shows the median of the nightly averages in each month.
+* For one average across the period, choose **Each night** and **Save trends CSV**.
+  Average the numbers in `hrv_ms`. Leave missing cells blank. Each recorded night counts once.
+
+For example, October 1, 2025 through June 30, 2026 gives 273 rows if your file spans both dates.
+With these settings, `=COUNT(C2:C274)` gives the number of nights with HRV.
+If the count is positive, `=AVERAGE(C2:C274)` gives their average in milliseconds.
+Averaging the nine monthly medians gives each month equal weight and can give a different result.
+
 ### Are my bedtimes getting more consistent?
 
 In [Trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends), choose

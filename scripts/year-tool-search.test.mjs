@@ -569,7 +569,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.press("Enter");
         assert.ok(await input.evaluate(f => f === document.activeElement));
       }
-      for (const term of ["vfc basse", "HRV dropped", "VFC", "ma VFC par rapport à l’an passé", "compare HRV over two years"]) {
+      for (const term of ["vfc basse", "HRV dropped", "VFC", "ma VFC par rapport à l’an passé",
+        "compare HRV over two years", "VFC 9 mois", "HRV over 90 days"]) {
         await input.fill(term);
         assert.match(await notice.innerText(), /No HRV|aucun relevé de VFC/);
         await input.press("Enter");
@@ -1263,6 +1264,23 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           assert.ok(await page.isHidden("#tool-home"));
           assert.doesNotMatch(await notice.innerText(), /No overnight chart|Aucun graphique/);
         }
+      }
+      for (const q of ["Average HRV over 9 months", "VFC 9 mois", "HRV beyond 90 days",
+        "VFC moyenne depuis 6 mois", "My heart rate variability over 8 weeks", "VFC sur 2 ans"]) {
+        await search.fill(q);
+        await search.press("Enter");
+        assert.deepEqual(await results(page), ["trends"], q);
+        assert.equal(await page.evaluate(() => document.activeElement.id), "tool-filter");
+        assert.match(await notice.innerText(), kind === "home" ? /From and To/ : /Du et Au/);
+        if (kind !== "home") {
+          assert.equal(await page.inputValue("#trend-first"), "2026-12-30");
+          assert.equal(await page.inputValue("#trend-last"), "2026-12-30");
+        }
+      }
+      for (const q of ["HRV 54321 days", "9 month old HRV", "HRV 9", "VFC 5 min", "VFC du chien sur 6 mois",
+        "Is my HRV normal over 9 months?", "VFC d’une personne de 6 mois", "VFC sur 2.5 mois", "HRV_9_months.csv"]) {
+        await search.fill(q);
+        assert.doesNotMatch(await notice.innerText(), /From and To|Du et Au/);
       }
       for (const q of ["Max HRV", "highest HRV by night", "Average HR and Highest HRV trend graphs",
         "Export my highest HRV point by night", "Peak HRV", "Ma VFC maximale", "Courbe des pics de VFC",
