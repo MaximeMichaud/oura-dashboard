@@ -421,6 +421,16 @@ def _show_connection_screen():
                 /* Keep the inactive panel inert and out of the flow, but at its real
                    width. Otherwise the file chips rewrap during the next click. */
                 .st-key-connection_source { position: relative; }
+                .st-key-connection_source [role="tab"] {
+                    min-width: 0;
+                    min-height: 2.5rem;
+                    height: auto;
+                }
+                .st-key-connection_source [role="tab"] p {
+                    white-space: normal;
+                    text-wrap: balance;
+                    overflow-wrap: anywhere;
+                }
                 .st-key-connection_source [data-testid="stTabPanel"][data-st-inactive] {
                     display: block;
                     position: absolute;

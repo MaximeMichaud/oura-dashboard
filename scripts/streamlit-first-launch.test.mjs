@@ -24,13 +24,16 @@ async function selectFiles(main, files) {
 test("an unconfigured installation asks for Oura access and never displays sample readings", async (t) => {
   const browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined });
   t.after(() => browser.close());
-  for (const [route, width] of [["", 1440], ["Sleep", 390], ["Overview", 390]]) {
+  for (const [route, width] of [["", 1440], ["Sleep", 390], ["Overview", 320]]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const main = page.getByTestId("stMain");
     await page.goto(`${baseUrl}/${route}`);
     await main.getByRole("heading", { name: "Connect your Oura Ring", exact: true }).waitFor();
     await page.locator('[data-testid="stApp"][data-test-script-state="notRunning"]').waitFor();
     assert.equal(await page.getByTestId("stException").count(), 0);
+    const tabs = main.getByRole("tablist");
+    await tabs.getByRole("tab", { name: "Open an Oura export (beta)" }).waitFor();
+    assert.ok(await tabs.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "both import options fit on screen");
     assert.doesNotMatch(await main.innerText(), /synthetic|sample data|demo mode|latest night/i);
     await main.locator("code").filter({ hasText: "http://localhost:8765/callback" }).waitFor();
     assert.equal(await page.locator(".js-plotly-plot, [data-testid=stMetric], .oura-night").count(), 0);
