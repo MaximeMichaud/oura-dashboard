@@ -1559,3 +1559,58 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(await lines(), []);
   });
 }
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " points loose daily files to optional columns without opening them for the user", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 } });
+    page.setDefaultTimeout(8000);
+    const stress = upload("dailystress_2026-12-30_2027-01-05.csv", optionalDays["dailystress.csv"]);
+    const oxygen = upload("DailySpO2.csv", optionalDays["dailyspo2.csv"]);
+    const night = upload("sleepmodel.csv", "day;type;total_sleep_duration\n2026-12-31;long_sleep;26700");
+    const main = Object.entries(sample).map(([name, text]) => upload(name, text));
+    for (const lang of ["fr", "en"]) {
+      await page.goto(viewer + "?lang=" + lang);
+      await page.check("#include-daily");
+      await page.evaluate(() => {
+        window.fileReads = 0;
+        for (const method of ["arrayBuffer", "slice", "text", "stream"]) {
+          const read = File.prototype[method];
+          File.prototype[method] = function (...args) {
+            window.fileReads++;
+            return read.apply(this, args);
+          };
+        }
+      });
+      for (const input of [[...main, stress], [...main, oxygen, stress], [stress, night], [oxygen], [...main, stress, oxygen, night]]) {
+        await page.setInputFiles("#picker", input);
+        await page.waitForSelector("#notice");
+        assert.match(await page.innerText("#notice"), /SpO₂/);
+        assert.equal(await page.inputValue("#picker"), "");
+        assert.ok(await page.isHidden("#results"));
+        await page.press("#daily-only", "Enter");
+        await page.waitForSelector("#days-choose");
+        for (const option of ["sleep", "temp", "burn", "stress", "spo2"]) assert.ok(!await page.isChecked("#days-" + option));
+        assert.equal(await page.inputValue("#days-picker"), "");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector("#days-dialog", { state: "hidden" });
+      }
+      assert.equal(await page.evaluate(() => window.fileReads), 0);
+      for (const input of [[stress, stress], [oxygen, upload("unknown.csv", "")]]) {
+        await page.setInputFiles("#picker", input);
+        await page.waitForSelector("#notice");
+        assert.ok(await page.isHidden("#daily-only"));
+      }
+      await page.setInputFiles("#picker", [stress, oxygen, night]);
+      await page.press("#daily-only", "Enter");
+      for (const option of ["sleep", "stress", "spo2"]) await page.check("#days-" + option);
+      await page.setInputFiles("#days-picker", [stress, oxygen, night]);
+      await page.waitForSelector("#days-count");
+      assert.ok(await page.evaluate(() => window.fileReads > 0));
+      for (const key of ["sleep", "stress", "recovery", "spo2"])
+        assert.ok(await page.isChecked('#days-totals input[value="' + key + '"]'));
+      await page.keyboard.press("Escape");
+    }
+  });
+}

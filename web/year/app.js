@@ -1595,10 +1595,18 @@ async function loadFiles(files) {
   if (reopen && files.length !== 1) return alertUser(reportError("NOT_REPORT"));
   const group = daily && files.length > 1 ? DailyReadings.selectCSVs(files, OuraArchive.csvName) : null;
   const selection = daily ? el("csv-set").textContent : "";
-  function dailyOnly() {
-    const names = files.map(file => OuraArchive.csvName(file.name));
-    const known = Object.values(DaySheet.files);
-    return names.length > 0 && new Set(names).size === names.length && names.every(name => known.includes(name));
+  const dailyNames = Object.values(DaySheet.files);
+  const names = files.length <= dailyNames.length + 1 ? files.map(file => OuraArchive.csvName(file.name)) : [];
+  const unique = names.length > 0 && new Set(names).size === names.length;
+  const dailyOnly = unique && names.every(name => dailyNames.includes(name));
+  // These files belong to the daily table. Suggest it before reading any CSV,
+  // without passing files or checking an option for the reader.
+  if (unique && (names.includes(DaySheet.files.stress) || names.includes(DaySheet.files.spo2)) &&
+      names.every(name => name === "sleepmodel.csv" || dailyNames.includes(name))) {
+    return alertUser(t(
+      "In Daily scores and steps, check stress and recovery or SpO₂. For sleepmodel.csv, check Add nights too. Then select your files again.",
+      "Dans Scores et pas par jour, cochez le stress et la récupération ou la SpO₂. Pour sleepmodel.csv, cochez aussi Ajouter les nuits. Reprenez ensuite vos fichiers.",
+    ), "DAILY_ONLY");
   }
   function missingSleep() {
     alertUser(t(
@@ -1613,17 +1621,14 @@ async function loadFiles(files) {
     );
     if (files.length > 4)
       reason = t("Choose up to four CSVs at once.", "Choisissez au plus quatre CSV à la fois.");
-    else {
-      const names = new Set(files.map((file) => OuraArchive.csvName(file.name)));
-      if (names.size < files.length)
-        reason = t("Use one copy of each file.", "Utilisez un seul exemplaire de chaque fichier.");
-      else if (!names.has("sleepmodel.csv") && [...names].every((name) => name.startsWith("daily")))
-        reason = t("The sleep file is missing.", "Il manque le fichier des nuits.");
-    }
+    else if (names.length && !unique)
+      reason = t("Use one copy of each file.", "Utilisez un seul exemplaire de chaque fichier.");
+    else if (names.length && names.every(name => name.startsWith("daily")))
+      reason = t("The sleep file is missing.", "Il manque le fichier des nuits.");
     alertUser(reason + " " + selection);
   }
   if (files.length !== 1 && !group) {
-    if (files.length <= 3 && dailyOnly()) return missingSleep();
+    if (dailyOnly) return missingSleep();
     if (daily) return selectionError();
     if (["trace", "stages", "log"].includes(startMode)) return alertUser(t(
       "Choose just the original Oura ZIP or sleepmodel.csv. Other Oura CSVs aren’t needed here.",
@@ -1687,7 +1692,7 @@ async function loadFiles(files) {
   } catch (error) {
     if (reopen) return alertUser(reportError(error.code));
     if (error.code === "ASK_HEALTH") return offerHealth(file);
-    if (!isZip && !group && dailyOnly()) return missingSleep();
+    if (!isZip && !group && dailyOnly) return missingSleep();
     const sleepProvided = daily && !isZip && OuraArchive.csvName(file.name) === "sleepmodel.csv";
     alertUser(yearFileMessage(error.message, fr, selection, sleepProvided), isZip && error.code);
   } finally {
