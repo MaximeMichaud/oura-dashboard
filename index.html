@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LeyT47TP2vOcza4JshADr2WQRAaj+7ylQTsyAMnpbZ0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p8FeqEZdsR4sBCCfAba9WgJGUAmcCXEuG1ZPSXECcnI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -19290,6 +19290,7 @@ const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 const label = key => key === "hrv" && keys.includes("peakHrv")
 ? t("Average HRV", "VFC moyenne") : fmt.metricLabels[key];
+const heading = key => (unit.value === "day" ? "" : t("Median · ", "Médiane · ")) + label(key);
 
 function reading(key, n) {
 if (OuraYear.isDuration(key)) {
@@ -19339,7 +19340,7 @@ slot.style.setProperty("--height", n / 31 * 100 + "%");
 if (n) slot.className = "recorded";
 bar.append(slot);
 });
-cell.append(node("span", label(key)), node("strong", periodValue(key, point)),
+cell.append(node("span", heading(key)), node("strong", periodValue(key, point)),
 node("span", point.count + "/" + point.yearDays));
 if (point.count) cell.append(node("span", covered(point)));
 cell.append(bar);
@@ -19368,7 +19369,7 @@ if (max === min) box.classList.add("level");
 const marks = lines.map(({ key, points, values }, index) => {
 const header = node("div", ""), result = node("strong", ""), dot = node("b", "");
 header.className = "trend-reading";
-header.append(node("h3", label(key)), result);
+header.append(node("h3", heading(key)), result);
 if (index) header.classList.add("overlay");
 box.append(dot);
 row.append(header);
@@ -19456,7 +19457,7 @@ if (n != null) dot.style.top = (y(n) * 100) + "%";
 const total = p.yearDays ?? p.dates;
 result.textContent = periodValue(key, p) + (unit.value === "day" ? "" : " · " + p.count + "/" + total);
 if (p.firstReading) result.append(node("small", " · " + covered(p)));
-return label(key) + " " + result.textContent;
+return heading(key) + " " + result.textContent;
 });
 }
 return { mark, draw };
