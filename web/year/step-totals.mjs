@@ -63,7 +63,33 @@ export const StepTotals = (() => {
     return lines.join("\n") + "\n";
   }
 
-  return { summarize, read, year, csv };
+  // Step weeks belong to the file, not to a report year. Walk UTC dates so
+  // local clock changes never repeat a day or skip a Sunday.
+  function weeks({ values, total }) {
+    const rows = [];
+    const first = new Date(total.first);
+    first.setUTCDate(first.getUTCDate() - (first.getUTCDay() + 6) % 7);
+    const end = Date.parse(total.last);
+    const day = 86400000;
+    const iso = ms => new Date(ms).toISOString().slice(0, 10);
+    for (let ms = first.getTime(); ms <= end; ms += 7 * day) {
+      const slots = Array.from({ length: 7 }, (_, i) => values.get(iso(ms + i * day)) ?? null);
+      const measured = slots.filter(n => n != null);
+      const count = measured.length;
+      const sum = count ? measured.reduce((a, b) => a + b, 0) : null;
+      rows.push({ first: iso(ms), last: iso(ms + 6 * day), count, sum,
+        mean: count ? Math.round(sum / count) : null, values: slots });
+    }
+    return rows;
+  }
+
+  function weekCSV(weeks) {
+    const lines = ["week_start,week_end,days_with_steps,steps,mean_steps_per_measured_day,mon,tue,wed,thu,fri,sat,sun"];
+    for (const w of weeks) lines.push([w.first, w.last, w.count, w.sum, w.mean, ...w.values].join(","));
+    return lines.join("\n") + "\n";
+  }
+
+  return { summarize, read, year, csv, weeks, weekCSV };
 })();
 
 // Keep the counts in this dialog. Opening it from the daily export borrows
@@ -100,6 +126,51 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
   const steps = n => t(n === 1 ? "step" : "steps", "pas");
   const days = n => t(n === 1 ? "day" : "days", n > 1 ? "jours" : "jour");
   const number = n => n == null ? "–" : n.toLocaleString(t("en-US", "fr-CA"));
+
+  const panel = get("weeks"), block = get("block"), rows = get("rows");
+  const perPage = 8;
+  let weeks;
+
+  function renderWeeks() {
+    if (!weeks) return;
+    const end = weeks.length - Number(block.value);
+    const names = new Intl.DateTimeFormat(t("en-US", "fr-CA"), { weekday: "short", timeZone: "UTC" });
+    rows.replaceChildren();
+    for (const w of weeks.slice(Math.max(0, end - perPage), end).reverse()) {
+      const detail = node("details", "");
+      const heading = node("summary", format().span(w.first, w.last, true));
+      const total = w.count ? number(w.sum) + " " + steps(w.sum) : t("No readings", "Sans relevé");
+      const average = w.count ? " · " + number(w.mean) + " " + steps(w.mean) + t("/day", "/jour") : "";
+      const stats = node("span", " · " + w.count + "/7 " + days(7) + average);
+      stats.prepend(node("strong", total));
+      heading.append(stats);
+      const daysList = node("ul", "");
+      const start = Date.parse(w.first);
+      for (const [i, value] of w.values.entries()) {
+        const day = start + i * 86400000;
+        const li = node("li", "");
+        li.append(node("span", names.format(day) + " " + format().date(day)), node("span", number(value)));
+        daysList.append(li);
+      }
+      detail.append(heading, daysList);
+      rows.append(detail);
+    }
+  }
+
+  panel.ontoggle = () => {
+    if (!panel.open || !report || weeks) return;
+    weeks = StepTotals.weeks(report);
+    for (let i = 0; i < weeks.length; i += perPage) {
+      const end = weeks.length - i;
+      block.add(new Option(format().span(weeks[Math.max(0, end - perPage)].first, weeks[end - 1].last, true), i));
+    }
+    get("block-label").hidden = weeks.length <= perPage;
+    renderWeeks();
+  };
+  block.onchange = renderWeeks;
+  get("week-csv").onclick = () => {
+    if (weeks) download(new Blob([StepTotals.weekCSV(weeks)], { type: "text/csv;charset=utf-8" }), "oura-steps-weekly.csv");
+  };
 
   function render() {
     if (!report) return;
@@ -181,6 +252,9 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
       clear() {
         select.replaceChildren();
         report = null;
+        weeks = null;
+        block.replaceChildren();
+        rows.replaceChildren();
         get("history").replaceChildren();
         body.replaceChildren();
         list.replaceChildren();

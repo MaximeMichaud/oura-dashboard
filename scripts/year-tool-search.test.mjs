@@ -262,6 +262,14 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.fill(control);
         assert.notEqual((await results(page))[0], "night", control);
       }
+      for (const q of ["pas par semaine", "mes pas de la semaine dernière", "nombre de pas hebdomadaire",
+        "total steps per week", "weekly steps CSV", "step count last week", "how many steps did I take this week?",
+        "combien de pas ai-je faits la semaine dernière ?"]) await query(q, "steps");
+      for (const q of ["Pourquoi je ne dors pas cette semaine ?", "Pas de ZIP cette semaine",
+        "steps and sleep per week", "les pas de la veille et la VFC par semaine"]) {
+        await input.fill(q);
+        assert.notEqual((await results(page))[0], "steps", q);
+      }
       await query("My steps and sleep on one card", "days");
       await query("Une carte avec mon sommeil et mes pas", "days");
       for (const question of ["Excel with sleep and steps on the same date", "sommeil et pas dans Excel",
@@ -634,7 +642,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
       for (const [query, key] of [
         ["sommeil week-end", "trends"], ["weekend sleep", "trends"], ["weekdays", "trends"],
-        ["pas année", "steps"], ["combien de pas cette année ?", "steps"], ["steps", "steps"],
+        ["pas par semaine", "steps"], ["weekly steps", "steps"], ["pas année", "steps"], ["combien de pas cette année ?", "steps"], ["steps", "steps"],
         ["combien de couronnes", "crowns"], ["how many naps", "naps"], ["naps in October", "naps"],
         ["siestes en août", "naps"], ["my sleep stages", "stages"],
         ["my nights in excel", "sheet"], ["mes nuits dans Excel", "sheet"],

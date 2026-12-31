@@ -296,6 +296,17 @@ export const ToolSearch = (() => {
   // The spreadsheet shows totals across years without a download.
   // In French, "pas" may just be a negation. Look for a count or the
   // name of a measure, not "je ne dors pas" or "pas de sommeil".
+  const stepWeekWords = new Set(words(
+    "week weeks weekly steps step count each every last daily days day total totals average sum csv export download " +
+    "pas semaine semaines hebdo hebdomadaire hebdomadaires chaque dernière dernières " +
+    "jour jours faits totaux moyenne somme exporter télécharger"
+  ));
+  function weeklySteps(text, tokens) {
+    return /\b(steps?|pas (?:par|chaque|cette|la|de|hebdo(?:madaire)?s?|semaine)|(?:mes|les|de|des|semaine|hebdo) pas)\b/.test(text) &&
+      !/\b(en semaine|pas de semaine)\b/.test(text) &&
+      tokens.every(w => stepWeekWords.has(w));
+  }
+
   const activityWords = new Set(words(
     "compare comparer versus vs correlate correlation lien matter affect longer more better less after if " +
     "pas steps step count walk walking marche marcher plus davantage mieux si apres veille active actives calories kcal activity burn " +
@@ -507,12 +518,16 @@ export const ToolSearch = (() => {
     const definition = /\b(?:what is (?:heart rate variability|hrv)|que (?:veut dire|signifie) (?:la )?(?:variabilite cardiaque|vfc))\b/.test(text);
     if (definition) tokens = [];
     const activity = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && activityPair(text, tokens);
-    const dated = !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && datedSheet(text, tokens);
+    const week = /\b(weeks?|weekly|semaines?|hebdo(?:madaire)?s?)\b/.test(text);
+    const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && weeklySteps(text, tokens);
+    const dated = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && datedSheet(text, tokens);
     const needed = dated === "sheet" ? "steps" : activity;
     const missingActivity = needed && available && !available.includes(needed);
     const rank = (mode, tool, alternate) => original.map(({ section, items }) => {
       const rows = items.map(item => {
-        if (missingActivity) return { item, points: -1 };
+        // “Pas” can negate a question. Two matches on “pas” and “semaine”
+        // alone must not send a sleep question to the step counter.
+        if (missingActivity || (!tool && mode === "partial" && week && !weekly && item.dataset.tool === "steps")) return { item, points: -1 };
         if (tool) {
           const key = item.dataset.tool;
           return { item, points: key === tool ? 2 : key === alternate ? 1 : -1 };
@@ -554,8 +569,8 @@ export const ToolSearch = (() => {
     const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || picks || combined || dated || weekday) hint = true;
-    let ranked = omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
+    if (weekly || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || picks || combined || dated || weekday) hint = true;
+    let ranked = weekly ? rank("partial", "steps") : omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : combined ? rank("partial", "naps")
       : mean || picks ? rank("partial", "totals") : years ? rank("partial", "years")
       : minimum || peak ? rank("partial", "trends")

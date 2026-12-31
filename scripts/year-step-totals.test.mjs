@@ -26,6 +26,26 @@ const asZip = (entries) => new File([ouraZip(entries).buffer], "export.zip");
 const file = (str, name = "dailyactivity.csv") => new File([str], name);
 const read = (input, archive = OuraArchive) => StepTotals.read([input], archive, OuraRecords);
 
+test("Monday weeks include all seven dates even across New Year, missing weeks and zero readings", async () => {
+  const weeks = StepTotals.weeks(await read(file(csv)));
+  assert.equal(weeks[0].first, "2024-02-26");
+  assert.equal(weeks[0].last, "2024-03-03");
+  assert.equal(weeks[0].sum, 529);
+  assert.equal(weeks[0].mean, 529);
+  const turn = weeks.find(w => w.first === "2025-12-29");
+  assert.deepEqual(turn, {
+    first: "2025-12-29", last: "2026-01-04", count: 3, sum: 708, mean: 236,
+    values: [null, null, 700, 8, 0, null, null],
+  });
+  const out = StepTotals.weekCSV(weeks).trimEnd().split("\n");
+  assert.equal(out.length, 150);
+  assert.equal(out[0], "week_start,week_end,days_with_steps,steps,mean_steps_per_measured_day,mon,tue,wed,thu,fri,sat,sun");
+  assert.ok(out.includes("2026-02-23,2026-03-01,0,,,,,,,,,"));
+  assert.equal(out.at(-1), "2026-12-28,2027-01-03,2,1001,501,,,,1001,0,,");
+  const zero = StepTotals.weeks(await read(file("day,steps,non_wear_time\n2026-03-08,0,10")));
+  assert.deepEqual([zero[0].count, zero[0].sum, zero[0].mean], [1, 0, 0]);
+});
+
 test("step totals use activity dates, including leap day, and keep zero distinct from no reading", async () => {
   for (const input of [file(csv), asZip({ "dailyactivity.csv": csv }), file(csv, "DAILYACTIVITY_2024-02-29_2027-01-02.csv")]) {
     const report = await read(input);
@@ -212,6 +232,29 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.selectOption("#steps-year", "2027");
     assert.match(await compact.first().innerText(), /janvier\s+0 pas · 1\/31 jours · 0 pas\/jour/i);
     await page.selectOption("#steps-year", "2026");
+    const pane = page.locator("#steps-weeks");
+    assert.equal(await pane.count(), 1);
+    await pane.locator(":scope > summary").press("Enter");
+    const weeks = page.locator("#steps-rows details");
+    await weeks.first().waitFor();
+    assert.equal(await weeks.count(), 8);
+    assert.match(await weeks.first().innerText(), /2026.*2027/s);
+    assert.match(await weeks.first().innerText(), /1\s?001 pas.*2\/7 jours.*501 pas\/jour/s);
+    await weeks.first().locator("summary").press("Enter");
+    const seven = weeks.first().locator("li");
+    assert.equal(await seven.count(), 7);
+    assert.match(await seven.nth(4).innerText(), /ven.*1.*janv.*\s0$/is);
+    assert.match(await seven.nth(5).innerText(), /sam.*2.*janv.*–$/is);
+    assert.ok(await page.locator("#steps-dialog").evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+    await page.selectOption("#steps-block", { index: 18 });
+    assert.equal(await weeks.count(), 5);
+    assert.match(await weeks.last().innerText(), /529 pas/);
+    const weekly = page.waitForEvent("download");
+    await page.locator("#steps-week-csv").press("Enter");
+    const exported = await weekly;
+    assert.equal(exported.suggestedFilename(), "oura-steps-weekly.csv");
+    assert.equal(await readFile(await exported.path(), "utf8"), StepTotals.weekCSV(StepTotals.weeks(await read(file(csv)))));
+    assert.equal(await page.inputValue("#steps-year"), "2026");
     await page.evaluate(() => { document.documentElement.style.removeProperty("font-size"); });
     assert.ok(await page.locator("#steps-dialog").evaluate(d => d.scrollWidth <= d.clientWidth + 1));
     const download = page.waitForEvent("download");
@@ -227,6 +270,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.locator("#steps-clear").press("Enter");
     assert.equal(await page.locator("#steps-months tbody tr").count(), 0);
     assert.equal(await compact.count(), 0);
+    assert.equal(await weeks.count(), 0);
+    assert.equal(await page.locator("#steps-block option").count(), 0);
     assert.equal(await page.locator("#steps-dialog details[open]").count(), 0);
     assert.doesNotMatch(await page.textContent("#steps-dialog"), /202[4567]|private/);
     await page.setInputFiles("#steps-picker", {

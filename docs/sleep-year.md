@@ -429,6 +429,19 @@ nearest whole step and clears your entries when you leave. The public link opens
 and choose your Oura ZIP or its `dailyactivity.csv`. It works without a sleep
 file. The ZIP stays on your device. Only the activity CSV is extracted.
 
+**Which days counted each week?** Open **Weekly steps and daily counts**.
+Weeks run Monday to Sunday across the whole file, even at New Year. Choose
+a block of up to eight weeks, newest first. Open any week to see its seven
+dates. A week with four recorded days shows 4/7 and averages those four
+days. A recorded zero counts. An empty week has no total or average.
+
+**Save all weeks as CSV** includes every week from the first reading to the
+last, oldest first, regardless of the year or block on screen. Each row has
+both dates, the number of measured days, total steps, the rounded average
+per measured day and seven daily counts. Missing readings stay blank.
+Use the [daily table](#export-daily-scores-and-steps) for a rolling seven
+days, a different start day or an exact date range.
+
 1. Choose a year. The total includes each recorded date once. If the file
    spans several years, the line below also gives the total for all of them.
 2. Read **Days** as days measured out of calendar days. For example, **25/31**

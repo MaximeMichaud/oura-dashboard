@@ -27,7 +27,7 @@
 .steps-lead label, :is(#steps-summary, #naps-summary, #crowns-summary) span { color: var(--sub); font-size: .9rem; }
 #poster-period-row { flex-wrap: wrap; }
 #poster-period { max-width: 100%; }
-#poster-period, :is(#steps-year, #naps-year, #naps-period, #crowns-year) {
+#poster-period, :is(#steps-year, #steps-block, #naps-year, #naps-period, #crowns-year) {
   display: block;
   min-height: 44px;
   padding: .5rem;
@@ -87,6 +87,18 @@
   .annual-months tr > :nth-child(2) { width: 20%; }
   .annual-months tr > :nth-child(3) { width: 33%; padding-left: 2%; }
 }
+
+#steps-weeks { margin-bottom: .75rem; border-bottom: 1px solid var(--line); }
+#steps-weeks > p { margin-top: .5rem; }
+#steps-block { max-width: 100%; margin-bottom: .75rem; }
+#steps-rows details { margin: 0; }
+#steps-rows summary { padding: .7rem 0; font-size: .94rem; }
+#steps-rows summary span { display: block; margin: .25rem 0 0 1rem; color: var(--sub); font-weight: 400; }
+#steps-rows strong { color: var(--mint); }
+#steps-rows ul { margin: 0; padding: 0 0 .75rem 1rem; list-style: none; }
+#steps-rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem; padding: .28rem 0; }
+#steps-rows li span:first-child { color: var(--sub); }
+#steps-week-csv { margin: .85rem 0; }
 
 #naps-all { border-bottom: 1px solid var(--line); margin-bottom: .8rem; }
 #naps-all[open] { padding-bottom: 1rem; }

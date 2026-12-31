@@ -244,7 +244,7 @@
     <a class="learn" id="pulse-start-link" href="#heart-rate-csv"><span data-fr="Exporter mes relevés de fréquence cardiaque">Export heart rate readings by time</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" data-guide="stamp" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-heart-rate-csv/"><span data-fr="Lire un horodatage Oura à l’heure locale">Read one Oura timestamp in local time</span><svg aria-hidden="true"><use href="#external"/></svg></a>
     <a class="learn" id="workouts-start-link" href="#workouts"><span data-fr="Retrouver mes entraînements par activité">Find my workouts by activity</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
-    <a class="learn" id="steps-start-link" href="#step-totals"><span data-fr="Additionner mes pas par mois et par an">Count my steps by month and year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
+    <a class="learn" id="steps-start-link" href="#step-totals"><span data-fr="Mes pas par semaine, mois et année">My steps by week, month and year</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="days-start-link" href="#daily-csv"><span data-fr="Scores et pas par jour (bêta)">Daily scores and steps (beta)</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" id="print-start" href="#sleep-log"><span data-fr="Imprimer mon journal ou créer un PDF">Print a sleep log or save a PDF</span><svg aria-hidden="true"><use href="#forward"/></svg></a>
     <a class="learn" data-guide="files" rel="noreferrer" target="_blank" href="https://maximemichaud.github.io/oura-dashboard/oura-export-files/"><span data-fr="Trouver une colonne dans mon ZIP Oura">Find a column in my Oura ZIP</span><svg aria-hidden="true"><use href="#external"/></svg></a>
@@ -850,7 +850,7 @@
       <option value="pulse" data-fr="Fréquence cardiaque en CSV">Heart rate to CSV</option>
       <option value="crowns" data-fr="Calendrier des scores et couronnes">Score calendar and crowns</option>
       <option value="workouts" data-fr="Entraînements par activité">Workouts by activity</option>
-      <option value="steps" data-fr="Pas par mois et par an">Monthly and yearly steps</option>
+      <option value="steps" data-fr="Pas par semaine, mois et année">Weekly, monthly and yearly steps</option>
       <option value="days" data-fr="Scores et pas par jour">Daily scores and steps</option>
       <option value="seconds" data-fr="Secondes en heures">Seconds to hours</option>
       <option value="log" data-fr="Journal à imprimer">Print a sleep log</option>
@@ -1731,7 +1731,7 @@
 <dialog id="steps-dialog" class="annual-file" aria-labelledby="steps-title">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
  <p class="overline" data-fr="Activité · Oura Ring">Activity · Oura Ring</p>
- <h2 id="steps-title" autofocus tabindex="-1" data-fr="Mes pas par mois et par an">My steps by month and year</h2>
+ <h2 id="steps-title" autofocus tabindex="-1" data-fr="Mes pas par semaine, mois et année">My steps by week, month and year</h2>
  <div id="steps-start">
   <p data-fr="Ouvrez votre ZIP Oura ou dailyactivity.csv. Le lecteur additionne les pas de chaque journée, même sans nuit enregistrée.">Open your Oura ZIP or dailyactivity.csv. The viewer adds up the steps on each activity date, even without a night of sleep.</p>
   <input type="file" accept=".zip,.csv" id="steps-picker" hidden>
@@ -1754,6 +1754,13 @@
   </div>
   <p id="steps-history" class="hint"></p>
   <p id="steps-warnings" hidden></p>
+  <details id="steps-weeks">
+   <summary data-fr="Pas par semaine et détail des 7 jours">Weekly steps and daily counts</summary>
+   <p class="hint" data-fr="Tout le fichier, du lundi au dimanche, même au Nouvel An. Ouvrez une semaine pour voir les sept jours. Un tiret indique un jour sans relevé, exclu de la moyenne. La dernière journée peut être incomplète.">All years, Monday through Sunday, even at New Year. Open a week to see all seven days. A dash marks a missing reading, left out of the average. The last day may be incomplete.</p>
+   <label id="steps-block-label"><span data-fr="Période">Date range</span><select id="steps-block" autocomplete="off"></select></label>
+   <div id="steps-rows"></div>
+   <button class="secondary" id="steps-week-csv" data-fr="CSV de toutes les semaines">Save all weeks as CSV</button>
+  </details>
   <table id="steps-months" class="annual-months" aria-describedby="steps-method">
    <thead><tr>
     <th scope="col" data-fr="Mois">Month</th>
@@ -1957,7 +1964,7 @@
    <button class="primary" id="days-copy-csv" disabled data-fr="Télécharger le CSV Wellness">Download Wellness CSV</button>
   </details>
   <button class="learn" id="days-crowns" data-fr="Scores et couronnes sur tout le fichier" hidden>Scores and crowns for the whole file</button>
-  <button class="learn" id="days-step-totals" data-fr="Pas par mois et par an sur tout le fichier" hidden>Monthly and yearly steps for the whole file</button>
+  <button class="learn" id="days-step-totals" data-fr="Pas par semaine, mois et année sur tout le fichier" hidden>Weekly, monthly and yearly steps for the whole file</button>
   <section id="days-sample" aria-labelledby="days-page">
    <div class="days-actions">
     <h3 id="days-page" aria-live="polite"></h3>

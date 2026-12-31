@@ -462,6 +462,21 @@ et choisissez le ZIP Oura ou son fichier `dailyactivity.csv`. Aucun fichier de
 sommeil n’est nécessaire. Le ZIP reste sur votre appareil. Seul le CSV
 d’activité est extrait.
 
+**Quels jours ont compté chaque semaine ?** Ouvrez **Pas par semaine et
+détail des 7 jours**. Les semaines vont du lundi au dimanche sur tout le
+fichier, même au Nouvel An. Choisissez un groupe de huit semaines au plus,
+de la plus récente à la plus ancienne. Ouvrez une semaine pour voir les sept
+dates. Avec quatre jours mesurés, vous lirez 4/7 et la moyenne de ces quatre
+jours. Un zéro mesuré compte. Une semaine vide reste sans total ni moyenne.
+
+**CSV de toutes les semaines** couvre toutes les semaines du premier au
+dernier relevé, de la plus ancienne à la plus récente, quelle que soit
+l’année ou la période affichée. Chaque ligne indique les deux dates, le
+nombre de jours mesurés, le total, la moyenne arrondie par jour mesuré
+et les sept relevés quotidiens. Une mesure absente donne une case vide.
+Pour les sept derniers jours, un autre jour de départ ou des dates précises,
+utilisez **Scores et pas par jour**.
+
 1. Choisissez l’année. Chaque date mesurée compte une seule fois. Si le
    fichier couvre plusieurs années, la ligne sous le total donne aussi le
    nombre de pas sur tout l’historique.

@@ -4,8 +4,8 @@ export function stepGuide({ t, viewer, arrow, sharing }) {
   const title = t("Oura Ring step totals by week, month and year",
     "Total des pas Oura Ring par semaine, par mois et par an");
   const description = t(
-    "Add up a week of steps here or open your Oura ZIP for totals by month and year. Check how many days counted and save a card or CSV. No upload or API key.",
-    "Additionnez vos pas de la semaine ou ouvrez votre ZIP Oura pour les totaux par mois et par an. Vérifiez les jours mesurés et gardez une carte ou un CSV.",
+    "Add up a week of steps here or open your Oura ZIP for weekly, monthly and yearly totals. Check how many days counted and save a card or CSV. No upload or API key.",
+    "Additionnez vos pas de la semaine ou ouvrez votre ZIP Oura pour les totaux par semaine, mois et année. Vérifiez les jours mesurés et gardez une carte ou un CSV.",
   );
   const imageAlt = t("Two shoe prints inside a ring on the Oura step counter.",
     "Deux empreintes de chaussures dans un cercle sur le compteur de pas Oura.");
@@ -16,10 +16,10 @@ export function stepGuide({ t, viewer, arrow, sharing }) {
   <p class="eyebrow">Oura Ring · dailyactivity.csv</p>
   <h1>${t("How many steps <em>did I take?</em>", "Combien de pas <em>ai-je faits ?</em>")}</h1>
   <p class="lead">${t(
-    "Open your Oura ZIP to see your total for each month, year and the whole file. Check how many days your ring recorded, even if you have no sleep data.",
-    "Ouvrez votre ZIP Oura pour voir vos pas par mois, par année et sur tout l’historique. Retrouvez le nombre de jours mesurés, même sans données de sommeil.",
+    "Open your Oura ZIP to see your total for each week, month, year and the whole file. Check how many days your ring recorded, even if you have no sleep data.",
+    "Ouvrez votre ZIP Oura pour voir vos pas par semaine, par mois, par année et sur tout l’historique. Retrouvez le nombre de jours mesurés, même sans données de sommeil.",
   )}</p>
-  <a id="convert" href="${viewer}#step-totals">${t("See monthly and yearly totals", "Voir les totaux de pas")} ${arrow}</a>
+  <a id="convert" href="${viewer}#step-totals">${t("See my step totals", "Voir les totaux de pas")} ${arrow}</a>
   <p class="note">${t("Your file stays on this device. No installation or API key.",
     "Votre fichier reste sur cet appareil. Sans installation ni clé API.")}</p>
   <p><a href="${viewer}#oura-export">${t("How to get your ZIP", "Comment obtenir le ZIP")} ${arrow}</a></p>
@@ -73,8 +73,8 @@ ${sharing}
   <details open>
    <summary>${t("How can I check a specific week from my ZIP?", "Comment vérifier une semaine précise dans le ZIP ?")}</summary>
    <p>${t(
-     'Open <a href="' + viewer + '#daily-csv">Daily scores and steps</a> with the same ZIP. Select Last 7 days or choose your own dates. Keep Steps checked to see the total, recorded days and average above the table. The shortcut ends on the latest date in the files, which can be incomplete.',
-     'Ouvrez <a href="' + viewer + '#daily-csv">Scores et pas par jour</a> avec le même ZIP. Choisissez les 7 derniers jours ou vos propres dates. Gardez la case Pas cochée pour voir le total, les jours mesurés et la moyenne au-dessus du tableau. Le raccourci se termine à la dernière date des fichiers, qui peut être incomplète.',
+     'Open <strong>Weekly steps and daily counts</strong> in the step counter above. Choose a week to see all seven days, Monday through Sunday. The weekly CSV covers all years. For a different start day, open <a href="' + viewer + '#daily-csv">Daily scores and steps</a> with the same ZIP. Select Last 7 days or choose your own dates. Keep Steps checked to see the total, recorded days and average above the table. The shortcut ends on the latest date in the files, which can be incomplete.',
+     'Ouvrez <strong>Pas par semaine et détail des 7 jours</strong> dans le compteur ci-dessus. Choisissez une semaine pour voir les sept jours, du lundi au dimanche. Le CSV des semaines couvre toutes les années. Pour commencer un autre jour, ouvrez <a href="' + viewer + '#daily-csv">Scores et pas par jour</a> avec le même ZIP. Choisissez les 7 derniers jours ou vos propres dates. Gardez la case Pas cochée pour voir le total, les jours mesurés et la moyenne au-dessus du tableau. Le raccourci se termine à la dernière date des fichiers, qui peut être incomplète.',
    )}</p>
   </details>
   <details>
