@@ -291,17 +291,26 @@ jobs:
       - name: Check Git and Docker exclusions with synthetic exports
         run: python3 scripts/validate-build-inputs.py
 
-      - name: Build all images
-        run: |
-          DOCKER_BUILDKIT=1 docker compose --profile ingestion build \
-            --build-arg BUILDKIT_INLINE_CACHE=1
+      - name: Build and check both applications from a private checkout
         env:
           COMPOSE_DOCKER_CLI_BUILD: 1
-
-      - name: Check ingestion CLI without starting a sync
         run: |
+          context=$(mktemp -d "$RUNNER_TEMP/oura-build-XXXXXXXX")
+          git archive HEAD docker-compose.yaml postgres ingestion streamlit |
+            (umask 077 && tar -x --no-same-permissions -C "$context")
+          cd "$context"
+          test "$(stat -c %a streamlit/.streamlit)" = 700
+          test "$(stat -c %a ingestion/oura_ingest/cli.py)" = 600
+          DOCKER_BUILDKIT=1 docker compose --profile ingestion build \
+            --build-arg BUILDKIT_INLINE_CACHE=1
           docker compose --profile ingestion run --rm --no-deps ingestion \
             python -m oura_ingest.cli --list-endpoints | grep -Fx daily_cardiovascular_age
+          docker compose run --rm --no-deps streamlit sh -ec '
+            test "$(id -u)" = 10001
+            test -r .streamlit/config.toml
+            test -r year/index.html
+            test -r app.py && test ! -w app.py
+          '
 
   viewer:
     name: Offline viewer (${{ matrix.browser }})

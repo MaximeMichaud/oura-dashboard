@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* [Start from a private checkout](docs/setup.md#checkout-permissions). The Python images keep their code readable by the app. Setup checks the PostgreSQL and Grafana mounts before you connect Oura.
 * [Check the first import](docs/setup.md#check-your-first-import) from the Docker host. Main nights can appear while other collections load. Setup now distinguishes a refused sleep score request from an outage. `make status` includes stopped services.
 * [Readiness](docs/exports.md#why-do-my-readiness-contributors-differ-from-the-app) now explains why the fields in Streamlit, Grafana and the CSV can differ from the Oura app after its December 2026 update.
 

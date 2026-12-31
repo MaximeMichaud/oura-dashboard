@@ -17,7 +17,10 @@ RUN apk add --no-cache --virtual .build-deps gcc g++ musl-dev postgresql-dev \
 
 COPY . .
 
-RUN addgroup -g 10001 -S appgroup && adduser -u 10001 -S appuser -G appgroup
+# The build context can come from a private checkout. Keep the published
+# code readable by the runtime user and writable only by root.
+RUN addgroup -g 10001 -S appgroup && adduser -u 10001 -S appuser -G appgroup \
+    && chmod -R u=rwX,go=rX /app
 USER 10001:10001
 
 EXPOSE 8501

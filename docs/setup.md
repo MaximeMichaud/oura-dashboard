@@ -174,9 +174,10 @@ and `make status`.
 
 ### Checkout permissions
 
-If `make setup` says a container cannot read the application, check the permissions on the
-source files. Cloning with `umask 077` or `027` can make them unreadable inside the images.
-PostgreSQL can also report `10-init.sql: Permission denied` on first startup.
+A clone made with `umask 077` or `027` can block PostgreSQL or Grafana from reading
+files mounted directly from the checkout. `make setup` checks those permissions before
+creating settings or asking for Oura access. The two Python images set permissions on
+their own copies of the application. Your source files and private parent folder stay as they are.
 
 For a **new installation with no settings or database**, use a private parent directory.
 Change the mask only for the public clone.
@@ -189,9 +190,10 @@ mkdir -m 700 my-oura &&
 ```
 
 If you already created `.env` or started PostgreSQL, keep the same checkout and volume.
-Restore read access for the container users to the original application code in `streamlit/`
-and `ingestion/oura_ingest/`, the two SQL scripts mounted from `postgres/`, `grafana/grafana.ini`
-and `grafana/provisioning/`. The directories inside these trees also need search permission.
+The container users need read access to `postgres/init.sql`,
+`postgres/configure-grafana-role.sql`, `grafana/grafana.ini` and the public YAML and
+JSON files under `grafana/provisioning/`. The four mounted directories there
+(`alerting`, `dashboards`, `dashboards-json` and `datasources`) need read and search access.
 Keep `.env` private. Never change permissions recursively on the whole project.
 After a successful authorization, run `make up-full` to rebuild and retry, then `./oura status`.
 

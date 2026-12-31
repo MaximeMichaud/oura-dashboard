@@ -36,9 +36,20 @@ class Computer:
         self.stub.mkdir()
         for name in (".env.example", "docker-compose.yaml"):
             shutil.copy(ROOT / name, self.root)
-        for name in ("streamlit/app.py", "ingestion/oura_ingest/cli.py"):
+        for name in (
+            "streamlit/app.py",
+            "ingestion/oura_ingest/cli.py",
+            "postgres/init.sql",
+            "postgres/configure-grafana-role.sql",
+            "grafana/grafana.ini",
+            "grafana/provisioning/alerting/sync_staleness.yaml",
+            "grafana/provisioning/dashboards/dashboard.yaml",
+            "grafana/provisioning/datasources/postgres.yaml",
+            "grafana/provisioning/dashboards-json/01-overview.json",
+        ):
             entry = self.root / name
-            entry.parent.mkdir(parents=True)
+            entry.parent.mkdir(parents=True, exist_ok=True)
+            entry.parent.chmod(0o755)
             entry.write_text("# Public application code\n")
             entry.chmod(0o644)
         self.docker = self.stub / "docker"
@@ -84,9 +95,20 @@ def computer(tmp_path, monkeypatch):
     return Computer(tmp_path, monkeypatch)
 
 
-@pytest.mark.parametrize("name", ["streamlit/app.py", "ingestion/oura_ingest/cli.py"])
-@pytest.mark.parametrize("mode", [0o600, 0o640])
-def test_private_checkout_stops_before_creating_credentials(computer, name, mode):
+@pytest.mark.parametrize(
+    "name,mode",
+    [
+        ("postgres/init.sql", 0o640),
+        ("postgres/configure-grafana-role.sql", 0o600),
+        ("grafana/grafana.ini", 0o600),
+        ("grafana/provisioning/alerting", 0o700),
+        ("grafana/provisioning/dashboards", 0o744),
+        ("grafana/provisioning/dashboards-json", 0o701),
+        ("grafana/provisioning/dashboards-json/01-overview.json", 0o640),
+        ("grafana/provisioning/datasources/postgres.yaml", 0o640),
+    ],
+)
+def test_private_mount_stops_before_creating_credentials(computer, name, mode):
     entry = computer.root / name
     entry.chmod(mode)
     message = computer.refuses("docs/setup.md#checkout-permissions")
@@ -95,6 +117,17 @@ def test_private_checkout_stops_before_creating_credentials(computer, name, mode
     assert not (computer.stub / "calls").exists()
     assert not computer.prompts
     assert not computer.env.exists()
+
+
+@pytest.mark.parametrize("name", ["streamlit/app.py", "ingestion/oura_ingest/cli.py"])
+@pytest.mark.parametrize("mode", [0o600, 0o640])
+def test_private_build_sources_are_normalized_only_inside_the_image(computer, name, mode):
+    entry = computer.root / name
+    entry.parent.chmod(0o700)
+    entry.chmod(mode)
+    computer.prepare("", "yes")
+    assert entry.stat().st_mode & 0o777 == mode
+    assert entry.parent.stat().st_mode & 0o777 == 0o700
 
 
 def test_private_parent_does_not_prevent_container_access_to_public_code(computer):

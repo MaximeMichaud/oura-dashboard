@@ -39,6 +39,41 @@ class SetupError(Exception):
     """A problem the user can fix. The message never contains the value of a setting."""
 
 
+def _check_container_inputs(root: Path) -> None:
+    # The images set read permissions on their own copies of the application.
+    for name in ("streamlit/app.py", "ingestion/oura_ingest/cli.py"):
+        path = root / name
+        if not path.is_file() or not os.access(path, os.R_OK):
+            raise SetupError(f"Cannot read {name}. Restore the project's copy and try again.")
+
+    # Bind mounts keep the host's permissions. Check only the public configuration
+    # that PostgreSQL and Grafana read under their own UIDs, never the parent checkout.
+    def check_mount(name: str, *, folder: bool = False) -> None:
+        try:
+            mode = (root / name).stat().st_mode
+        except OSError:
+            mode = 0
+        if not (stat.S_ISDIR(mode) if folder else stat.S_ISREG(mode)):
+            raise SetupError(f"Cannot read {name}. Restore the project's copy and try again.")
+        if not mode & stat.S_IROTH or (folder and not mode & stat.S_IXOTH):
+            raise SetupError(
+                f"The container cannot read {name} with these file permissions. "
+                "No settings changed. See docs/setup.md#checkout-permissions."
+            )
+
+    for name in ("postgres/init.sql", "postgres/configure-grafana-role.sql", "grafana/grafana.ini"):
+        check_mount(name)
+    for directory in ("alerting", "dashboards", "dashboards-json", "datasources"):
+        folder = f"grafana/provisioning/{directory}"
+        check_mount(folder, folder=True)
+        try:
+            for path in sorted((root / folder).iterdir()):
+                if path.suffix in {".json", ".yaml", ".yml"}:
+                    check_mount(path.relative_to(root).as_posix())
+        except OSError:
+            raise SetupError(f"Cannot read {folder}. Restore the project's copy and try again.") from None
+
+
 def prepare(root: Path) -> dict[str, str]:
     """Check this computer, ask for confirmation, create root/.env and return its non-secret choices."""
     env_file = root / ".env"
@@ -57,20 +92,7 @@ def prepare(root: Path) -> dict[str, str]:
     except (OSError, KeyError, ValueError):
         raise SetupError(".env.example is missing or incomplete. Restore the project's copy and try again.") from None
 
-    # Docker COPY preserves the checkout's modes but changes the owner to root.
-    # Both Python images run as 10001:10001. Catch a restrictive clone before OAuth.
-    for name in ("streamlit/app.py", "ingestion/oura_ingest/cli.py"):
-        try:
-            mode = (root / name).stat().st_mode
-        except OSError:
-            mode = 0
-        if not stat.S_ISREG(mode):
-            raise SetupError(f"Cannot read {name}. Restore the project's copy and try again.")
-        if not mode & stat.S_IROTH:
-            raise SetupError(
-                f"The container cannot read {name} with these file permissions. "
-                "No settings changed. See docs/setup.md#checkout-permissions."
-            )
+    _check_container_inputs(root)
 
     # Compose prefers exported variables to .env, now and in every later command.
     if inherited := sorted((example.keys() | COMPOSE_KEYS) & os.environ.keys()):
