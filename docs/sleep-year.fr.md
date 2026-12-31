@@ -1730,7 +1730,7 @@ nuit avec une série utilisable, même si les dates plus récentes n’ont que d
 * Fermez le graphique pour retrouver la date de départ du bilan. Pour aller directement
   à une autre nuit, choisissez sa date sous le cercle, puis **Explorer cette nuit**.
 
-![Nuit fictive du 30 décembre 2026. À 02 h 25, la bague indique un éveil, 82 bpm et une VFC de 52 ms. Les relevés cinq minutes avant et après sont visibles.](images/overnight-fr.png)
+![Nuit fictive du 26 décembre 2026. À 02 h 25, la bague indique un éveil, 82 bpm et une VFC de 52 ms. Les relevés cinq minutes avant et après sont visibles.](images/overnight-fr.png)
 
 ### Quel était mon pouls quand je me suis réveillé ?
 

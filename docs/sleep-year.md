@@ -1606,7 +1606,7 @@ night with a usable series, even if the newest dates have only totals.
 * Closing the chart returns to the original report date. To go straight to another date,
   choose it under the circle and select **Explore this night**.
 
-![Synthetic Oura night on December 30, 2026. At 02:25 the ring shows Awake, 82 bpm and 52 ms HRV, with the readings five minutes before and after.](images/overnight.png)
+![Synthetic Oura night on December 26, 2026. At 02:25 the ring shows Awake, 82 bpm and 52 ms HRV, with the readings five minutes before and after.](images/overnight.png)
 
 ### What was my heart rate when I woke up?
 

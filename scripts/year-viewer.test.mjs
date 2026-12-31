@@ -79,11 +79,18 @@ test("the screenshot rolls over at Toronto midnight, including in summer", () =>
   }
 });
 
-test("a dated screenshot can be reproduced but cannot include future nights", () => {
+test("a dated screenshot can be reproduced but cannot include future nights", async () => {
   const now = new Date("2027-01-01T04:59:59Z");
   const example = screenshotExample(["2026-12-26"], now);
   assert.equal(example.count, 318);
   assert.equal(example.paired, 290);
+  for (const language of ["en", "fr"]) {
+    const suffix = language === "fr" ? ".fr" : "";
+    const guide = await readFile(new URL("../docs/sleep-year" + suffix + ".md", import.meta.url), "utf8");
+    const date = new Date(example.through).toLocaleDateString(language, { dateStyle: "long", timeZone: "UTC" });
+    const night = guide.split("\n").find(line => line.includes("(images/overnight" + (suffix ? "-fr" : "") + ".png)"));
+    assert.ok(night?.includes(date), date);
+  }
   assert.throws(() => screenshotExample(["2027-01-01"], now), /no later than today/);
   assert.throws(() => screenshotExample(["2026-02-29"], now), /YYYY-MM-DD/);
 });

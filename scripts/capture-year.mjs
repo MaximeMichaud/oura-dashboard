@@ -102,6 +102,8 @@ try {
     await page.locator("#trend-position").press("ArrowLeft");
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.activeElement.blur());
+    const labels = await page.locator("#trend-charts h3").allTextContents();
+    assert.deepEqual(labels, suffix ? ["Médiane · Sommeil", "Médiane · VFC"] : ["Median · Time asleep", "Median · HRV"]);
     await page.locator("#trends").screenshot({ path: path("docs/images/sleep-trends" + suffix + ".png") });
     await page.locator("#trends > summary").click();
     await page.locator("#totals > summary").click();
@@ -145,6 +147,7 @@ try {
     assert.ok(await dialog.evaluate((d) => d.clientHeight === d.scrollHeight));
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.activeElement.blur());
+    assert.ok(await page.isVisible("#mark-sheet"));
     await dialog.screenshot({ path: path("docs/images/marked-nights" + suffix + ".png") });
     await page.click("#mark-clear");
     await page.click("#ranges-back");
@@ -243,6 +246,11 @@ try {
     await page.mouse.move(0, 0);
     const dialog = page.locator("#trace-dialog");
     assert.ok(await dialog.evaluate((box) => box.clientHeight >= box.scrollHeight));
+    assert.ok(await page.isVisible("#trace-range summary"));
+    const displayed = new Date(through).toLocaleDateString(suffix ? "fr-CA" : "en-US", {
+      year: "numeric", month: "short", day: "numeric", timeZone: "UTC",
+    });
+    assert.equal(await page.textContent("#trace-heading"), displayed);
     await dialog.screenshot({ path: path("docs/images/overnight" + suffix + ".png") });
     await page.setViewportSize({ width: 1080, height: 1280 });
 
@@ -330,6 +338,7 @@ try {
     assert.ok(await dialog.evaluate(d => d.clientHeight >= d.scrollHeight));
     await view.evaluate(() => document.activeElement.blur());
     await view.mouse.move(0, 0);
+    assert.ok(await view.isVisible("#steps-weeks summary"));
     await dialog.screenshot({ path: path("docs/images/step-totals" + suffix + ".png") });
     await view.click("#steps-poster");
     assert.equal(await view.inputValue("#poster-period"), String(year));
