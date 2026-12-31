@@ -531,7 +531,7 @@ def _show_export_form():
         if not st.form_submit_button("Open selected CSVs"):
             return
     if not uploads:
-        st.error("Choose sleepmodel.csv or sleep.csv. For a ZIP, expand ‘Open a ZIP on this device’ above.")
+        st.error("Choose sleepmodel.csv or sleep.csv. For a ZIP, expand **Open a ZIP on this device** above.")
         return
     ctx = get_script_run_ctx()
     try:
