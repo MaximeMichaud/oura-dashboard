@@ -16,6 +16,14 @@
 * [Check your export](docs/sleep-year.md#check-the-dates-in-your-oura-zip) and include nights in the daily table without choosing the files again. If only the sleep CSV in the ZIP is damaged, reopen the ZIP with nights unchecked to see your scores and steps.
 * Save the nights you entered for your watch as a two-column CSV. Reopen it with your Oura ZIP later, even if you entered the nights across New Year.
 
+## [0.6.0](https://github.com/MaximeMichaud/oura-dashboard/compare/v0.5.0...v0.6.0) (2026-12-31)
+
+[Download the empty offline viewer](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.6.0/oura-sleep-viewer.html)
+or [read the release notes](https://github.com/MaximeMichaud/oura-dashboard/releases/tag/v0.6.0).
+For Docker, use `OURA_IMAGE_TAG=0.6.0` with the `v0.6.0` checkout. The database schema is unchanged from v0.5.0.
+
+### Changes since 0.5.0
+
 * When a preview blocks JavaScript, the empty viewer links to the export instructions and a saved report explains how to [reopen it](docs/sleep-year.md#work-offline).
 * Fix rounding when two decimal readings fall on either side of a half-tenth. For example, nightly HRV values of 10.1 and 10.2 ms now give a displayed median of 10.2 ms.
 

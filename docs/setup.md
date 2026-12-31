@@ -15,8 +15,9 @@ One HTML file is enough for your own web server. It includes the viewer, charts,
 and license. This option works with files you open in your browser. For background sync
 and Grafana, use [guided setup](#guided-setup).
 
-* For a fixed version, download [the empty v0.5.0 viewer](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-  and name it `index.html`. This release predates the [newer tools](sleep-year.md#work-offline).
+* For a fixed version, download [the empty v0.6.0 viewer](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.6.0/oura-sleep-viewer.html)
+  and name it `index.html`. For the [current version](https://maximemichaud.github.io/oura-dashboard/),
+  choose **Save offline HTML** before opening your data.
 * For the version in your checkout, run the following commands at the root of this Git repository
   on Linux or macOS. They create a new folder and copy just the committed viewer. Use a new
   folder name if you already have one at this path.
@@ -53,7 +54,7 @@ requires an active Oura Membership for Gen3 and later.
 You can [install from a source ZIP](#install-from-a-source-zip) or use Git to get the current
 version from `main`. For a specific release, use its **Source code (zip)** from
 [Releases](https://github.com/MaximeMichaud/oura-dashboard/releases) or replace the clone command
-below with `git clone --branch v0.5.0 https://github.com/MaximeMichaud/oura-dashboard.git` for 0.5.0.
+below with `git clone --branch v0.6.0 https://github.com/MaximeMichaud/oura-dashboard.git` for 0.6.0.
 
 ```bash
 git clone https://github.com/MaximeMichaud/oura-dashboard.git
@@ -227,7 +228,7 @@ Linux images on amd64 or arm64, set this line in `.env` before running `make oau
 COMPOSE_FILE=docker-compose.yaml:compose.images.yaml
 ```
 
-For a checkout of `v0.5.0`, also set `OURA_IMAGE_TAG=0.5.0` in `.env` before pulling.
+For a checkout of `v0.6.0`, also set `OURA_IMAGE_TAG=0.6.0` in `.env` before pulling.
 The image tag omits the leading `v`. This pins both services to the same release as the SQL
 and Grafana files in your checkout.
 

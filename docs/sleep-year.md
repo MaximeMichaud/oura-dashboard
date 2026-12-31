@@ -2105,8 +2105,9 @@ sleep log and comparisons of sleep stages across devices.
 You can also open [the viewer in a checkout](../streamlit/year/index.html) directly from disk
 or [host the empty viewer](setup.md#host-the-empty-viewer) as a single page on your server.
 
-The [v0.5.0 download](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-predates these features. Both files start empty and work without a web server.
+The [v0.6.0 download](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.6.0/oura-sleep-viewer.html)
+also opens ZIPs with dates in the sleep CSV filename. Both copies start empty
+and work without a web server. The guides linked from the viewer need an internet connection.
 
 If you see **Your Oura data** instead of the file picker, follow **How to get your Oura ZIP** for
 the export steps. To open the ZIP, use a browser with JavaScript. If you see **Your private

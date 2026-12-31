@@ -2280,8 +2280,9 @@ le journal de sommeil et la comparaison des phases entre appareils.
 Vous pouvez aussi [héberger le lecteur vide](setup.md#host-the-empty-viewer) sur votre serveur
 avec un seul fichier HTML. Gardez vos bilans personnels hors du site.
 
-La [version v0.5.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-précède ces fonctions. Les deux fichiers s’ouvrent sans données et sans serveur web.
+La [version v0.6.0](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.6.0/oura-sleep-viewer.html)
+ouvre aussi les ZIP dont le nom du CSV des nuits contient des dates. Les deux copies
+s’ouvrent sans données et sans serveur web. Les liens vers les guides nécessitent une connexion Internet.
 
 Si vous voyez **Vos données Oura** à la place du sélecteur de fichiers, le lien **Comment obtenir
 votre ZIP Oura** explique où demander l’export. Pour lire le ZIP, ouvrez la page dans un
@@ -2528,9 +2529,9 @@ Un export déjà téléchargé reste consultable dans le [lecteur](https://maxim
 
 Pour une **première installation** sur Linux ou macOS, utilisez Docker Compose v2, Make et
 Python 3.10 ou une version plus récente. Installez le logiciel sur l’ordinateur où vous ouvrirez
-le lien d’autorisation. Le guide suit la branche `main`. Pour installer la version `v0.5.0`,
+le lien d’autorisation. Le guide suit la branche `main`. Pour installer la version `v0.6.0`,
 choisissez **Source code (zip)** dans les [versions publiées](https://github.com/MaximeMichaud/oura-dashboard/releases)
-et ouvrez le dossier `oura-dashboard-0.5.0` à la place de `oura-dashboard-main`.
+et ouvrez le dossier `oura-dashboard-0.6.0` à la place de `oura-dashboard-main`.
 
 **Sans Git**, [téléchargez le code du tableau de bord](https://github.com/MaximeMichaud/oura-dashboard/archive/refs/heads/main.zip).
 Extrayez toute l’archive, y compris le fichier caché `.env.example`. Ouvrez un terminal dans

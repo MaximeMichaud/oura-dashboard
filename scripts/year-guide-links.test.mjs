@@ -516,13 +516,13 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
             "https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#run-on-a-home-server-over-ssh");
           assert.match(await ssh.innerText(), lang === "fr" ? /Serveur sans navigateur/ : /home server/);
           assert.equal(await selected.locator("code").textContent(),
-            "git clone --branch v0.5.0 https://github.com/MaximeMichaud/oura-dashboard.git oura-home &&\ncd oura-home &&\nmake setup");
+            "git clone --branch v0.6.0 https://github.com/MaximeMichaud/oura-dashboard.git oura-home &&\ncd oura-home &&\nmake setup");
         } else if (id === "csv") {
           assert.equal(await selected.locator("pre code").textContent(),
-            "docker run --rm -p 127.0.0.1:8502:8501 ghcr.io/maximemichaud/oura-dashboard/streamlit:0.5.0");
+            "docker run --rm -p 127.0.0.1:8502:8501 ghcr.io/maximemichaud/oura-dashboard/streamlit:0.6.0");
           assert.match(await selected.innerText(), /sleepmodel\.csv/);
           assert.equal(await selected.locator("a.start").getAttribute("href"),
-            "https://github.com/MaximeMichaud/oura-dashboard/blob/v0.5.0/docs/setup.md#open-an-oura-export");
+            "https://github.com/MaximeMichaud/oura-dashboard/blob/v0.6.0/docs/setup.md#open-an-oura-export");
         } else {
           assert.equal(await selected.locator("a.start").getAttribute("href"),
             (lang === "fr" ? "../../" : "../") + "index.html?lang=" + lang);
@@ -546,7 +546,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
       const guide = "https://github.com/MaximeMichaud/oura-dashboard/blob/";
       assert.equal(await page.locator('#connect a[href$="#finish-setup"]').getAttribute("href"),
-        guide + "v0.5.0/docs/setup.md#finish-setup");
+        guide + "v0.6.0/docs/setup.md#finish-setup");
       assert.equal(await page.locator('#from-site a[href$="#host-the-empty-viewer"]').getAttribute("href"),
         guide + "main/docs/setup.md#host-the-empty-viewer");
       const scopes = page.locator("#oauth-scopes");

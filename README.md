@@ -167,9 +167,9 @@ Choose **Save offline HTML** in the [browser viewer](https://maximemichaud.githu
 copy with all the current tools. **Save** in an open report keeps all imported nights.
 You can also [host the empty viewer](docs/setup.md#host-the-empty-viewer) as a single HTML file.
 
-The [v0.5.0 HTML download](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.5.0/oura-sleep-viewer.html)
-is a fixed release. It predates the ZIP date check, daily scores export, monthly totals, sleep calendar,
-custom periods, marked nights, overnight chart, PDF logs and sleep stage comparisons across nights or devices.
+The [v0.6.0 HTML download](https://github.com/MaximeMichaud/oura-dashboard/releases/download/v0.6.0/oura-sleep-viewer.html)
+includes the date check, daily spreadsheet and comparison with the previous 28 days.
+If you saved a report with v0.5.0, you can reopen it without the original ZIP.
 
 **Make a poster** creates a PNG with dates and numbers hidden by default. Check the preview
 before sharing. **Share the tool** gives you a link to the empty viewer.
@@ -232,7 +232,7 @@ For a **new local installation**, use Docker Compose v2, Make and Python 3.10+ o
 Run setup on the Docker host. For a **headless home server**, [authorize Oura and open both
 dashboards from your laptop over SSH](docs/setup.md#run-on-a-home-server-over-ssh).
 The examples use `main`.
-To stay on 0.5.0, use the [release source](https://github.com/MaximeMichaud/oura-dashboard/releases/tag/v0.5.0)
+To stay on 0.6.0, use the [release source](https://github.com/MaximeMichaud/oura-dashboard/releases/tag/v0.6.0)
 and follow the [instructions for versioned images](docs/setup.md#use-published-images) if you prefer prebuilt containers.
 
 **Without Git**, [download the dashboard source ZIP](https://github.com/MaximeMichaud/oura-dashboard/archive/refs/heads/main.zip),
@@ -445,7 +445,7 @@ Read the notes about replacing older measurements before starting.
 [![Release](https://img.shields.io/github/v/release/MaximeMichaud/oura-dashboard)](https://github.com/MaximeMichaud/oura-dashboard/releases)
 
 Follow [GitHub releases](https://github.com/MaximeMichaud/oura-dashboard/releases) with **Watch** > **Custom** > **Releases**.
-See the [changelog](CHANGELOG.md) for the offline reader, spreadsheet exports and dashboard changes in 0.5.0.
+See the [changelog](CHANGELOG.md) for the offline reader, spreadsheet exports and dashboard changes in 0.6.0.
 
 Got a question the dashboards cannot answer? [Suggest a feature](https://github.com/MaximeMichaud/oura-dashboard/issues/new/choose)
 with a synthetic example, or [trace a metric through the code](CONTRIBUTING.md#trace-one-reading-from-the-api-to-both-dashboards).

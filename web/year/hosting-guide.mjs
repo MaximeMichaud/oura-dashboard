@@ -10,7 +10,7 @@ export function hostingGuide({ t, viewer, arrow, sharing }) {
   const imageAlt = t("A terminal and two servers beside the title Host your Oura dashboard.",
     "Un terminal et deux serveurs à côté du titre Hébergez votre tableau Oura.");
   const docs = ref => "https://github.com/MaximeMichaud/oura-dashboard/blob/" + ref + "/docs/setup.md";
-  const stable = docs("v0.5.0");
+  const stable = docs("v0.6.0");
   const support = "https://support.ouraring.com/hc/" + t("en-us", "fr") + "/articles/";
   const choices = [
     ["sync", t("Automatic sync", "Synchronisation")],
@@ -42,11 +42,11 @@ export function hostingGuide({ t, viewer, arrow, sharing }) {
       'For a new installation on Linux or macOS, use Git, Make, Python 3.10+ and Docker Compose v2. You need an Oura account, an OAuth app and, for Gen3 and newer rings, <a href="' + support + '4415266939155">an active membership</a>.',
       'Pour une nouvelle installation sous Linux ou macOS, utilisez Git, Make, Python 3.10 ou plus et Docker Compose v2. Il faut un compte Oura, une application OAuth et, à partir de la Gen3, <a href="' + support + '4415266939155">un abonnement actif</a>.',
     )}</p>
-    <pre><code>git clone --branch v0.5.0 https://github.com/MaximeMichaud/oura-dashboard.git oura-home &amp;&amp;
+    <pre><code>git clone --branch v0.6.0 https://github.com/MaximeMichaud/oura-dashboard.git oura-home &amp;&amp;
 cd oura-home &amp;&amp;
 make setup</code></pre>
-    <p class="note">${t("Stable release v0.5.0. Run these commands with Docker on this computer.",
-      "Version stable v0.5.0. Exécutez ces commandes avec Docker sur cet ordinateur.")}</p>
+    <p class="note">${t("Stable release v0.6.0. Run these commands with Docker on this computer.",
+      "Version stable v0.6.0. Exécutez ces commandes avec Docker sur cet ordinateur.")}</p>
     <a class="start" href="#connect">${t("Connect my ring", "Connecter ma bague")} ${arrow}</a>
     <p><a href="${docs("main")}#run-on-a-home-server-over-ssh">${t(
       "No browser on your home server? Connect from a laptop over SSH",
@@ -59,7 +59,7 @@ make setup</code></pre>
       "For one Streamlit session, start the container on your own computer. Your selected CSVs go to this local server. File mode needs no OAuth app or database.",
       "Pour une session Streamlit, lancez le conteneur sur votre ordinateur. Les CSV sélectionnés sont envoyés à ce serveur local. La lecture de fichiers ne demande ni application OAuth ni base de données.",
     )}</p>
-    <pre><code>docker run --rm -p 127.0.0.1:8502:8501 ghcr.io/maximemichaud/oura-dashboard/streamlit:0.5.0</code></pre>
+    <pre><code>docker run --rm -p 127.0.0.1:8502:8501 ghcr.io/maximemichaud/oura-dashboard/streamlit:0.6.0</code></pre>
     <p>${t(
       'Visit <b>http://127.0.0.1:8502</b>. Choose <b>Open an Oura export (beta)</b>, select <b>sleepmodel.csv</b> from your extracted ZIP, then <b>Open selected CSVs</b>. Choose <b>Clear files</b> when done. Press Ctrl+C in the terminal to stop the container.',
       'Ouvrez <b>http://127.0.0.1:8502</b>. Choisissez <b>Open an Oura export (beta)</b>, puis <b>sleepmodel.csv</b> dans le ZIP décompressé et <b>Open selected CSVs</b>. À la fin, cliquez sur <b>Clear files</b>. Appuyez sur Ctrl+C dans le terminal pour arrêter le conteneur.',
