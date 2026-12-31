@@ -412,6 +412,20 @@ export const ToolSearch = (() => {
       /\b(?:naps?|siestes?)\b/.test(text) && /\b(?:include|including|incluses?|comprises?|avec|with|total|sommeil|nights?|nuits?)\b/.test(text);
   }
 
+  // A nightly maximum needs the original series. Avoid interpreting
+  // questions about causes, targets or health as requests for a chart.
+  const peakWords = new Set(words(
+    "hrv vfc avghr average avg mean moyenne moyennes compare comparer versus vs max maximum maxima maximal maximale maximales " +
+    "highest peak peaks point points pic pics plus elevee haute hauts valeur valeurs readings samples releves " +
+    "chart charts plot graph graphs trends trend history graphique graphiques evolution courbe courbes tendances tendance historique " +
+    "night nights nightly daily each nuit nuits nocturne chaque jour jours mois weekly monthly yearly export exporter csv extract extraire view"
+  ));
+  function peakTrend(tokens) {
+    return tokens.some(w => w === "hrv" || w === "vfc") &&
+      tokens.some(w => /^(?:max(?:imum|ima|imal|imale|imales)?|peaks?|pics?|highest|elevee|haute)$/.test(w)) &&
+      tokens.every(w => peakWords.has(w));
+  }
+
   function minimumTrend(text) {
     const measure = /\b(?:(?:lowest|resting) (?:heart rate|hr|pulse)|rhr|pouls (?:minimum|au repos)|frequence cardiaque (?:minimale|au repos))\b/;
     const period = /\b(?:trends?|graphs?|charts?|plot|history|over time|tendances?|courbes?|graphiques?|evolution|historique|sur la duree)\b/;
@@ -520,13 +534,14 @@ export const ToolSearch = (() => {
     const combined = !files && !definition && !/[:_]|\.[\p{L}\p{N}]/u.test(query.replace(/\blong_sleep\b/gi, "")) &&
       !tokens.some(w => /\d/.test(w) && w !== "2") && combinedSleep(text);
     const picks = !combined && !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && recordedNight(text);
+    const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || minimum || picks || combined || dated || weekday) hint = true;
+    if (timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || picks || combined || dated || weekday) hint = true;
     let ranked = omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : combined ? rank("partial", "naps")
       : mean || picks ? rank("partial", "totals") : years ? rank("partial", "years")
-      : minimum ? rank("partial", "trends")
+      : minimum || peak ? rank("partial", "trends")
       : workouts ? rank("partial", "workouts") : monthPair ? rank("partial", "dates") : tagCsv || tagDays ? rank("partial", "tags")
       : weekday ? rank("partial", "weekday") : dated ? rank("partial", dated) : activity ? rank("partial", "measures", "trends") : rank("all");
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
@@ -570,7 +585,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, picks, combined, minimum, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

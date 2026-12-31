@@ -2271,7 +2271,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, picks, combined, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   const totals = list.querySelector("[data-tool=totals]");
   if (totals && totals.hasAttribute("data-picks") !== picks) {
     totals.toggleAttribute("data-picks", picks);
@@ -2288,6 +2288,12 @@ function filterTools() {
     : picks
     ? t("Suggestion · Check the date below the months. Your data may end before last night.",
         "Suggestion · Vérifiez la date sous les mois. Vos données peuvent s’arrêter avant la nuit dernière.")
+    : peak
+    ? model && !metrics.includes("peakHrv")
+      ? t("No nightly HRV high in this report. Check the 5 min readings in your original Oura ZIP.",
+          "Aucun maximum de VFC dans ce bilan. Vérifiez les relevés à 5 min dans votre ZIP Oura d’origine.")
+      : t("Suggestion · Open the original Oura ZIP and choose Highest HRV (5 min) in Trends.",
+          "Suggestion · Ouvrez le ZIP Oura d’origine et choisissez VFC maximale (5 min) dans Tendances.")
     : minimum
     ? model && !metrics.includes("low")
       ? t("This report has no nightly minimum heart rate. Trends lists the available measures.",

@@ -1284,6 +1284,31 @@ offsets for the main sleep from the original file. When you export a clock colum
 a note flags affected nights in the selected dates. The CSV, workbook and saved
 HTML omit the offsets. Use **Time in bed** for the duration.
 
+### Highest HRV by night
+
+[Open Trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) with your original Oura ZIP or
+`sleepmodel.csv`. Choose **Average and highest HRV** to plot both on the same scale
+when they share nights. If your file has only samples, choose **Highest HRV (5 min)**.
+Switch to **Each night**, select a date and choose **See this night’s highest reading**
+to open the chart at the first occurrence. If the high repeats, choose **Highest**
+in the night view to cycle through the times.
+
+[Oura distinguishes average and maximum HRV](https://support.ouraring.com/hc/en-us/articles/360025441974-Heart-Rate-Variability).
+The viewer reads the average from `average_hrv`. For the high, it uses the largest
+five-minute `hrv` sample from bedtime up to, but excluding, the end of the longest
+main sleep. When the series has no start time, it starts at bedtime. Missing slots
+can hide a higher value. Your app may show a different number.
+
+* Check **HRV readings** under the chart. With 38 of 84 readings, the high describes
+  those 38 samples. Each night counts once in the weekly, monthly and yearly medians.
+* **Save trends CSV** includes `peak_hrv_ms` for individual nights or
+  `median_peak_hrv_ms` for a group. Check `hrv_samples` against `hrv_slots`.
+  `incomplete_hrv_nights` and `assumed_hrv_start_nights` count nights with gaps
+  and assumed starts among the included highs. With no high, the four counts stay blank.
+* Only a series with a 300-second interval and a maximum from 0.01 to 1,000 ms
+  qualifies. There is no estimate from the average. These highs are available in
+  Trends and its CSV. Reopen the original file to use them after saving an HTML report.
+
 ### Heart rate and other trends
 
 **How has my average sleeping heart rate changed?** Choose **Average heart rate (file)**
@@ -1293,7 +1318,7 @@ main sleep in your Oura ZIP or sleep CSV. The average comes directly from
 The app averages five-minute blocks, so its number can differ. The viewer leaves the average
 blank when it’s missing, unreadable or disputed. It never estimates it from the heart rate chart.
 
-* Choose **Time asleep** and **HRV**, or choose **None** for a single chart.
+* Choose **Time asleep** and **HRV** (**Average HRV** when highs are available), or choose **None** for a single chart.
   Sleep and HRV have separate scales. Follow the vertical line to read the two values
   for the same dates.
 * Set **From** and **To**, including both dates. **Last 90 days** ends on the last
@@ -1336,7 +1361,8 @@ blank when it’s missing, unreadable or disputed. It never estimates it from th
 * Choose **Explore correlations** below the charts to plot one point per night with both
   readings. The number on the button counts these nights. Even from a monthly view, Pearson’s r
   uses the individual nights. The two measures, dates and **Report days** carry over.
-  [Check the pairs](#explore-correlations) or save them as a CSV.
+  [Check the pairs](#explore-correlations) or save them as a CSV. This button is unavailable
+  for **Highest HRV (5 min)**.
 * Tap a chart or move the slider with the arrow keys. Switch to **Each night**
   to check individual dates. A genuine zero gets a dot. Missing readings stay blank.
   Widely scattered clock times can show **Varies** instead of a median.

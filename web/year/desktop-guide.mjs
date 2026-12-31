@@ -104,8 +104,15 @@ ${sharing}
   <details open>
    <summary>${t("Can I still see two trends on one screen?", "Comment suivre deux tendances sur le même écran ?")}</summary>
    <p>${t(
-     'Open <a href="' + viewer + '#sleep-trends">sleep trends</a> and choose two measures such as time asleep and HRV. Compare individual nights or weekly and monthly medians across years. Select a point to check the dates and counts. Choose <strong>Explore correlations</strong> below the charts to see Pearson’s r on the individual nights with both readings. The dates and weekday filter carry over.',
-     'Ouvrez <a href="' + viewer + '#sleep-trends">vos tendances</a> et choisissez deux mesures, par exemple le sommeil et la VFC. Suivez les nuits ou les médianes par semaine et par mois sur plusieurs années. Sélectionnez un point pour vérifier les dates et les effectifs. Sous les courbes, choisissez <strong>Voir les corrélations</strong> pour obtenir le r de Pearson sur les nuits ayant les deux mesures. Les dates et les jours de la semaine choisis sont conservés.',
+     'Open <a href="' + viewer + '#sleep-trends">sleep trends</a> and choose two measures such as time asleep and HRV. Compare individual nights or weekly and monthly medians across years. Select a point to check the dates and counts. For sleep and HRV, choose <strong>Explore correlations</strong> below the charts to see Pearson’s r on the individual nights with both readings. The dates and weekday filter carry over.',
+     'Ouvrez <a href="' + viewer + '#sleep-trends">vos tendances</a> et choisissez deux mesures, par exemple le sommeil et la VFC. Suivez les nuits ou les médianes par semaine et par mois sur plusieurs années. Sélectionnez un point pour vérifier les dates et les effectifs. Pour le sommeil et la VFC, choisissez <strong>Voir les corrélations</strong> sous les courbes pour obtenir le r de Pearson sur les nuits ayant les deux mesures. Les dates et les jours de la semaine choisis sont conservés.',
+   )}</p>
+  </details>
+  <details>
+   <summary>${t("How can I see my highest HRV each night?", "Comment retrouver ma VFC maximale chaque nuit ?")}</summary>
+   <p>${t(
+     'Open <a href="' + viewer + '#sleep-trends">Trends</a> with the original Oura ZIP. Choose <strong>Highest HRV (5 min)</strong> and <strong>Each night</strong>. Select a date to check the sample count and open the highest reading. An old Trends CSV contains no five-minute readings.',
+     'Ouvrez <a href="' + viewer + '#sleep-trends">Tendances</a> avec le ZIP Oura d’origine. Choisissez <strong>VFC maximale (5 min)</strong> et <strong>Chaque nuit</strong>. Sélectionnez une date pour vérifier le nombre de relevés et voir l’heure du maximum. Un ancien CSV de tendances ne fournit pas les relevés à cinq minutes.',
    )}</p>
   </details>
   <details open>

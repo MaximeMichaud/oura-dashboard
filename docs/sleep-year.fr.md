@@ -1381,6 +1381,35 @@ Un avis apparaît avant l’export si les dates sélectionnées et au moins une 
 d’horaires sont concernées. Les CSV, les classeurs et le bilan HTML ne conservent
 pas les décalages. Utilisez **Temps au lit** pour retrouver la durée.
 
+### VFC maximale par nuit
+
+[Ouvrez Tendances](https://maximemichaud.github.io/oura-dashboard/#sleep-trends) avec votre ZIP Oura
+d’origine ou `sleepmodel.csv`. Choisissez **VFC moyenne et maximale** pour suivre
+les deux sur la même échelle quand elles ont des nuits en commun. Si le fichier
+ne contient que les relevés, choisissez **VFC maximale (5 min)**.
+Passez à **Chaque nuit**, sélectionnez une date et choisissez **Voir le maximum de cette nuit**.
+La courbe s’ouvre sur le premier relevé qui atteint ce maximum. En cas d’égalité,
+choisissez **Maximum** dans le détail de la nuit pour parcourir les heures.
+
+[Oura distingue la moyenne et le maximum de VFC](https://support.ouraring.com/hc/en-us/articles/360025441974-Heart-Rate-Variability).
+Le lecteur reprend la moyenne de `average_hrv`. Pour le maximum, il retient la plus grande
+valeur de la série `hrv` à cinq minutes d’intervalle, du coucher inclus au lever exclu
+du plus long sommeil principal. Si le début de la série manque, le lecteur suppose
+qu’elle commence au coucher. Un relevé manquant peut cacher une valeur plus haute.
+L’application peut afficher un autre chiffre.
+
+* Vérifiez **Relevés de VFC** sous la courbe. Avec 38 relevés sur 84, le maximum
+  porte sur ces 38 valeurs. Chaque nuit compte une fois dans la médiane de la semaine,
+  du mois ou de l’année.
+* Le CSV des tendances contient `peak_hrv_ms` par nuit ou `median_peak_hrv_ms` par groupe.
+  Comparez `hrv_samples` à `hrv_slots`. Les colonnes `incomplete_hrv_nights` et
+  `assumed_hrv_start_nights` comptent les nuits retenues avec des lacunes ou un début
+  supposé. Ces quatre colonnes restent vides sans maximum.
+* Il faut une série à 300 secondes d’intervalle et un maximum de 0,01 à 1 000 ms.
+  La moyenne ne permet pas de retrouver le maximum. Ces maximums figurent dans
+  Tendances et son CSV. Rouvrez le fichier d’origine pour les retrouver après
+  l’enregistrement d’un bilan HTML.
+
 ### Pouls et autres tendances
 
 **Comment évolue mon pouls moyen la nuit ?** Choisissez **Pouls moyen (fichier)**
@@ -1391,7 +1420,7 @@ L’application fait la moyenne de blocs de cinq minutes et peut donc afficher u
 Si la moyenne manque, est illisible ou fait l’objet d’un conflit, la case reste vide.
 Le lecteur ne la déduit jamais de la courbe du pouls.
 
-* Choisissez **Sommeil** et **VFC**, ou **Aucune** pour garder une seule courbe.
+* Choisissez **Sommeil** et **VFC** (**VFC moyenne** si les maximums sont disponibles), ou **Aucune** pour garder une seule courbe.
   Le sommeil et la VFC ont chacun leur échelle. Suivez le trait vertical pour lire
   les deux valeurs aux mêmes dates.
 * Réglez les dates **Du** et **Au**, toutes deux incluses. Les **90 derniers jours**
@@ -1438,7 +1467,7 @@ Le lecteur ne la déduit jamais de la courbe du pouls.
   avec les deux mesures. Le nombre sur le bouton compte ces nuits. Même depuis la vue par mois,
   le r de Pearson utilise les valeurs de chaque nuit. Les deux mesures, les dates et le choix
   des **Jours du bilan** sont repris. [Vérifiez les paires](#explorer-les-corrélations)
-  ou enregistrez-les en CSV.
+  ou enregistrez-les en CSV. Ce bouton n’est pas disponible avec **VFC maximale (5 min)**.
 * Touchez un graphique ou déplacez le curseur avec les flèches du clavier.
   Passez à **Chaque nuit** pour regarder une date précise. Un vrai zéro a un
   point. Une mesure absente laisse un blanc. Des horaires trop dispersés

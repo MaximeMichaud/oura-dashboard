@@ -982,3 +982,41 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(problems, []);
   });
 }
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " directs a highest HRV request to the original samples without guessing a health question", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 690 } });
+    page.setDefaultTimeout(7000);
+    await page.goto(viewer.href + "?lang=en#find-tool");
+    const search = page.locator("#tool-filter"), notice = page.locator("#tool-count");
+    for (const kind of ["home", "average", "peaks"]) {
+      if (kind !== "home") {
+        await page.goto(viewer.href + "?lang=fr");
+        const data = [
+          "day;type;bedtime_start;bedtime_end;total_sleep_duration;average_hrv;hrv",
+          "2026-12-30;long_sleep;2026-12-30T01:00:00+01:00;2026-12-30T08:00:00+01:00;21120;49;" +
+            (kind === "average" ? "" : '{"interval":300,"items":[45,66]}'),
+        ];
+        await page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(data.join("\n")) });
+        await page.waitForSelector("#results");
+        await page.click("#tools");
+      }
+      for (const q of ["Max HRV", "highest HRV by night", "Average HR and Highest HRV trend graphs",
+        "Export my highest HRV point by night", "Peak HRV", "Ma VFC maximale", "Courbe des pics de VFC",
+        "VFC moyenne et maximale", "Ma variabilité cardiaque la plus élevée par nuit"]) {
+        await search.fill(q);
+        await search.press("Enter");
+        assert.deepEqual(await results(page), ["trends"], q);
+        assert.equal(await page.evaluate(() => document.activeElement.id), "tool-filter");
+        assert.match(await notice.innerText(), kind === "average" ? /aucun maximum/i : /Highest HRV|VFC maximale/i);
+      }
+      for (const q of ["Is my max HRV normal?", "Quand ma VFC est-elle dangereuse ?",
+        "Should I improve my max HRV?", "Max HRV during running", "Highest heart rate", "VFC maximale du chat"]) {
+        await search.fill(q);
+        assert.doesNotMatch(await notice.innerText(), /Highest HRV|VFC maximale|aucun maximum/i);
+      }
+    }
+  });
+}
