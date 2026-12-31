@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-q+3b4gqi3bK3M40UnaUPuQ6sJe5BhdAEoRfvKhMy7dE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0qGUzYMAOyiQvIIoDLE32Npyp8Y8q67jdR4/NMgVPM4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -20700,6 +20700,9 @@ const note = [healthSkipped(i ? second.skipped : current.skipped, t), healthQual
 .filter(Boolean).join(". ");
 return note ? (i ? "B · " : "A · ") + note : "";
 });
+
+
+const quality = notes.filter(Boolean).join(" ");
 if (metric.hidden && healthB && !current.manual) {
 const hasStages = (n) => ["deep", "rem", "core", "light"].some((field) => n[field] != null);
 for (const [name, rows] of [["A", [...current.days.values()]], ["B", second.nights]]) {
@@ -20807,8 +20810,10 @@ const nights = pairs(paired);
 put("source-within", t("Within 15 min on ", "Écart de 15 min ou moins sur ") +
 bands[1].count + t(" of ", " des ") + nights + ".");
 el("source-gaps").hidden = false;
-
+const ring = el("source-same-ring");
+const caution = [ring.hidden ? "" : ring.textContent, check, quality].filter(Boolean).join(" ");
 el("source-card").onclick = () => showCard({
+caution,
 heading: t("TWO SOURCES", "DEUX SOURCES"),
 measure: label(key), nights, total: paired, bands,
 value: unit(absolute, false),
@@ -25039,15 +25044,14 @@ put("poster-warning", description + t(
 ));
 } else if (kind === "source") {
 
-const caution = [el("source-same-ring"), el("source-check")]
-.filter(node => !node.hidden).map(node => node.textContent).join(" ");
+const { caution, ...card } = comparison;
 put("poster-caution", caution);
 el("poster-caution").hidden = !caution;
 const code = el("gap-code");
 code.onchange = () => {
 put("poster-status", "");
 YearArt.gapPoster(el("print"), {
-...comparison,
+...card,
 link: posterAddress + (code.checked ? "" : "/#compare-devices"),
 invite: t("Compare your nights", "Comparez vos nuits"),
 
