@@ -309,6 +309,69 @@ def test_week_rounds_sleep_once_and_compares_hrv_before_rounding_in_every_format
     assert variation["text"] in html and "<strong>0.7</strong> ms" in html
 
 
+def test_daily_export_of_stress_and_oxygen_is_explicit_and_independent_of_sleep(db, capsys):
+    db.fetchall.return_value = [
+        (date(2025, 3, 2), *[None] * 11, 0, 125, 97.5),
+        (date(2025, 3, 4), *[None] * 11, 86400, 0, None),
+        (date(2025, 3, 5), *[None] * 11, -1, 86401, 0),
+        (date(2025, 3, 6), *[None] * 11, 0.5, None, 0.965),
+        (date(2025, 3, 7), *[None] * 11, None, None, 101),
+        (date(2025, 3, 8), *[None] * 11, 60, None, 100),
+    ]
+    fields = "spo2_average_percent,recovery_high_seconds,stress_high_seconds"
+    args = ["export", "daily", "--columns", fields, "--last", "7"]
+    assert cli.main(args) == 0
+    output, progress = capsys.readouterr()
+    assert output.splitlines() == [
+        "day," + fields,
+        "2025-03-02,97.5,125,0",
+        "2025-03-03,,,",
+        "2025-03-04,,0,86400",
+        "2025-03-05,,,",
+        "2025-03-06,,,",
+        "2025-03-07,,,",
+        "2025-03-08,100,,60",
+    ]
+    assert "Days with data: 3" in progress
+    db.execute.assert_called_once()
+    assert cli.main([*args, "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert list(rows[0]) == ["day", *fields.split(",")]
+    assert [list(row.values())[1:] for row in rows] == [
+        [97.5, 125, 0],
+        [None] * 3,
+        [None, 0, 86400],
+        [None] * 3,
+        [None] * 3,
+        [None] * 3,
+        [100, None, 60],
+    ]
+
+
+@pytest.mark.parametrize(
+    ("options", "selected", "excluded"),
+    [
+        ([], "daily_sleep", ("daily_stress", "daily_spo2")),
+        (["--columns", "steps,hrv_ms"], "daily_activity", ("daily_stress", "daily_spo2")),
+        (["--columns", "stress_high_seconds"], "daily_stress", ("daily_spo2", "sleep_primary")),
+        (["--columns", "recovery_high_seconds"], "daily_stress", ("daily_spo2", "sleep_primary")),
+        (["--columns", "spo2_average_percent"], "daily_spo2", ("daily_stress", "sleep_primary")),
+    ],
+)
+def test_daily_export_only_reads_optional_collections_on_request(db, capsys, options, selected, excluded):
+    db.fetchall.return_value = []
+    assert cli.main(["export", "daily", "--last", "1", *options]) == 0
+    db.execute.assert_called_once()
+    sql = db.execute.call_args.args[0]
+    assert selected in sql and all(name not in sql for name in excluded)
+    output = capsys.readouterr().out
+    if not options:
+        assert output.splitlines()[0] == (
+            "day,sleep_score,readiness_score,activity_score,steps,sleep_seconds,deep_seconds,"
+            "light_seconds,rem_seconds,hrv_ms,lowest_hr_bpm"
+        )
+
+
 def test_custom_week_includes_blank_days_and_excludes_unchosen_fields(db, capsys):
     db.fetchall.return_value = [
         # First day has scores and a measured zero. The second has no readings.

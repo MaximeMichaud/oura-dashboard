@@ -320,6 +320,7 @@ They make no calls to Oura and require no additional credentials.
 ```
 
 The HTML report contains private nightly readings. The [CLI guide](docs/cli.md) covers custom periods, JSON output, private files and exit codes.
+You can also [export 90 days of stress, recovery and overnight SpO₂](docs/cli.md#export-stress-recovery-and-oxygen-for-90-days).
 For events missing from Oura, the importer has a separate [read-only comparison](docs/reconciliation.md).
 
 ## What changed in your sleep?

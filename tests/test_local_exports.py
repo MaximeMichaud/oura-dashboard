@@ -377,6 +377,16 @@ def _insert(connection):
     add("daily_sleep", ("day", "score"), [(day(24), 80), (day(26), None), *outside])
     add("daily_readiness", ("day", "score"), [(day(25), 75), *outside])
     add(
+        "daily_stress",
+        ("day", "stress_high", "recovery_high"),
+        [(day(24), 0, 122), (day(28), 3631, 0), (day(30), None, 86400), (day(31), -1, 86401), (before, 30, 60)],
+    )
+    add(
+        "daily_spo2",
+        ("day", "spo2_percentage_average"),
+        [(day(24), 97.25), (day(25), 0), (day(26), 0.97), (day(29), 98), (day(30), 96.5), (after, 99)],
+    )
+    add(
         "daily_activity",
         ("day", "steps", "active_calories", "total_calories", "equivalent_walking_distance", "score"),
         [
@@ -482,6 +492,38 @@ def test_postgres_daily_export_uses_one_main_night_and_keeps_activity_on_its_own
         subset, count, _ = export_data(cursor, "daily", START, END, ZONE, "json", columns=("steps", "deep_seconds"))
     assert count == 2
     assert strict_json(subset)[-1] == {"day": "2001-10-31", "steps": 9001, "deep_seconds": 0}
+
+
+def test_postgres_optional_daily_fields_keep_their_own_dates_and_do_not_change_default_exports(database):
+    def chosen(*names, fmt="csv"):
+        with database.connection.cursor() as cursor:
+            return export_data(cursor, "daily", START, END, ZONE, fmt, columns=names)
+
+    stress, recovery, oxygen = "stress_high_seconds", "recovery_high_seconds", "spo2_average_percent"
+    out, count, private = chosen(oxygen, "sleep_seconds", stress, recovery)
+    assert (count, private) == (5, False)
+    assert out.splitlines() == [
+        "day,spo2_average_percent,sleep_seconds,stress_high_seconds,recovery_high_seconds",
+        "2001-10-24,97.25,25200,0,122",
+        "2001-10-25,,,,",
+        "2001-10-26,,,,",
+        "2001-10-27,,,,",
+        "2001-10-28,,,3631,0",
+        "2001-10-29,98,,,",
+        "2001-10-30,96.5,,,86400",
+        "2001-10-31,,24000,,",
+    ]
+    assert [chosen(key)[1] for key in (oxygen, stress, recovery)] == [3, 2, 3]
+    assert chosen(oxygen, recovery, stress)[1] == 4
+    payload, count, _ = chosen(stress, oxygen, fmt="json")
+    assert count == 4
+    assert strict_json(payload)[4:6] == [
+        {"day": "2001-10-28", stress: 3631, oxygen: None},
+        {"day": "2001-10-29", stress: None, oxygen: 98},
+    ]
+    default, days, _ = sql_export(database, "daily", fmt="json")
+    assert days == 3
+    assert all(list(row) == HEADERS["daily"].split(",") for row in strict_json(default))
 
 
 def test_postgres_daily_picker_matches_the_terminal_bytes_and_column_order(database, monkeypatch):

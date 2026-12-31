@@ -129,7 +129,7 @@ The first command writes `day,sleep_seconds,hrv_ms,steps` and seven rows to stdo
 A date with no readings still has a row. The count on stderr includes a day only if
 at least one chosen measurement is present. Use [a private file](#save-a-private-copy) to keep it.
 
-Leave out `--columns` for all ten measurements or give their names in the order you prefer.
+Leave out `--columns` for the ten default measurements below or give their names in the order you prefer.
 The file starts with `day`. Each score and step count stays on its Oura date.
 
 | Choose any of these columns | What counts |
@@ -142,6 +142,30 @@ The file starts with `day`. Each score and step count stays on its Oura date.
 For a date with several main sleeps, the dashboard uses the longest one.
 A missing, zero or over-24-hour main sleep leaves its nightly readings blank. Naps are excluded.
 To compare steps with the **following** night instead, [save a sleep year](#save-your-sleep-year) with `--daily`.
+
+### Export stress, recovery and oxygen for 90 days
+
+This example writes one row for each of the last 90 completed dates. It reads the local database
+in a single query, including dates when only one collection has data.
+
+```bash
+./oura export daily --last 90 --columns sleep_seconds,stress_high_seconds,recovery_high_seconds,spo2_average_percent
+```
+
+The three optional columns below appear only when you name them. Use `--json` for numbers and
+`null` in place of blank CSV cells.
+
+| Optional column | What it contains |
+| --- | --- |
+| `stress_high_seconds` | Seconds Oura reports in the high stress zone on that date |
+| `recovery_high_seconds` | Seconds in the high recovery zone on that date |
+| `spo2_average_percent` | The overnight average oxygen saturation on that Oura date, in percent |
+
+A recorded zero is valid for either duration. An absent reading stays blank. The two durations
+are independent, each from 0 to 86,400 seconds. The percentage must be greater than 1 and
+at most 100. The reader leaves zeroes and possible fractions such as 0.97 blank.
+Sleep and oxygen stay on their Oura dates, even when one is missing. To study sleep **after**
+a day of activity, match that day to the next date’s sleep in your spreadsheet.
 
 ## Save a private copy
 
@@ -163,7 +187,7 @@ The files contain health information. A tag name or a workout time can identify 
 
 | `./oura export` dataset | Columns and units |
 | --- | --- |
-| [`daily`](#choose-a-week-of-daily-readings) | All selected dates. Choose scores, steps, sleep and stage durations **in seconds**, HRV and lowest heart rate |
+| [`daily`](#choose-a-week-of-daily-readings) | All selected dates. Choose scores, steps, sleep and stage durations **in seconds**, HRV, lowest heart rate or [stress, recovery and SpO₂](#export-stress-recovery-and-oxygen-for-90-days) |
 | `nights` | Date, sleep and deep sleep **in minutes**, HRV in ms. Like the home page, dates without any measured value are left out |
 | `overview` | Date, sleep score, readiness score and steps |
 | `activity` | Date, steps, active and total calories in kcal, equivalent walking distance in km and activity score |

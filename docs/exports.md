@@ -76,7 +76,7 @@ Opening the same files again cannot add new readings.
 A missing daily file leaves its columns empty. If `dailyactivity.csv` has scores but no `steps` column,
 its scores are available and steps stay blank.
 
-The [terminal command](cli.md#choose-a-week-of-daily-readings) lists all ten columns, units and rules
+The [terminal command](cli.md#choose-a-week-of-daily-readings) lists the ten default columns, optional fields, units and rules
 for zeros. For a ZIP alone, [choose dates and columns in your browser](sleep-year.md#export-daily-scores-and-steps)
 and check **Add nights** for the sleep measurements.
 

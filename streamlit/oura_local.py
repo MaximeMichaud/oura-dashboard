@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import psycopg2
 from data import DEFAULT_TIMEZONE
-from data.daily_export import MEASURES, checked_columns
+from data.daily_export import MEASURES, OPTIONAL_MEASURES, checked_columns
 from data.periods import DAY_COLUMNS, compare, gaps, read_dates
 from data.sync_health import ENDPOINTS, status
 
@@ -88,7 +88,10 @@ def build_parser() -> argparse.ArgumentParser:
                 "--columns",
                 action=RangeArgument,
                 metavar="NAME,NAME",
-                help="daily only. Keep the date and these readings in order (default all): " + ", ".join(MEASURES),
+                help="daily only. Keep the date and these readings in order. Defaults: "
+                + ", ".join(MEASURES)
+                + ". Available on request: "
+                + ", ".join(OPTIONAL_MEASURES),
             )
             cmd.add_argument("--last", type=int, action=RangeArgument, help="last 1 to 366 completed days (default 30)")
             cmd.add_argument(
