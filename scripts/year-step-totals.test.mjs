@@ -121,10 +121,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     };
     const period = page.locator("#poster-period");
     await open(csv);
-    assert.deepEqual(await period.locator("option").allTextContents(), ["2026", "January 2026", "December 2026"]);
+    assert.deepEqual(await period.locator("option").allTextContents(), ["2026", "All years", "January 2026", "December 2026"]);
     assert.ok(await page.isHidden("#detailed"));
     assert.match(await page.innerText("#poster-warning"), /1,009 steps.*3.*365.*336 steps/);
     const year = await download("oura-steps-2026.png");
+    await period.selectOption("all");
+    const history = await page.innerText("#poster-warning");
+    assert.match(history, /All years.*2,238 steps.*6 \/ 1,038 days recorded.*373 steps\/day/);
+    assert.doesNotMatch(history, /2024|2027|February|January|private/);
+    const all = await download("oura-steps-all.png");
+    assert.ok(!all.equals(year));
     await period.selectOption("2026-01");
     const jan = await download("oura-steps-2026-01.png");
     assert.ok(!jan.equals(year));
@@ -145,6 +151,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     // Same aggregates, different dates, counts on those dates and completely different other months.
     await open("day;steps\n2026-01-11;1\n2026-01-19;7\n2026-04-01;50000");
     assert.equal(await period.inputValue(), "2026");
+    assert.equal(await period.locator("option[value=all]").count(), 0);
     await period.selectOption("2026-01");
     assert.deepEqual(await download("oura-steps-2026-01.png"), jan);
     await page.keyboard.press("Escape");

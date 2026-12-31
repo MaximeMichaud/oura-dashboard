@@ -439,11 +439,12 @@ file. The ZIP stays on your device. Only the activity CSV is extracted.
    nearest whole step. Use the [daily table](#export-daily-scores-and-steps)
    for individual dates. You can also open the monthly totals from that table
    without choosing your ZIP again. The totals use the whole file.
-4. Choose **Preview month or year PNG** to make a card. Pick the whole year
-   or a month with readings. The arc shows the fraction of calendar days
-   measured. Check the image before saving or sharing. It shows the total,
-   average and day count, without listing dates. With one measured day the
-   total is that day's step count.
+4. Choose **Preview my steps as a PNG** for the selected year or a month with
+   readings. If several years have readings, **All years** covers the first
+   through the last recorded date in the file. The arc shows the fraction of
+   days measured. The average uses measured days only, including recorded zeros.
+   Check the image before sharing. It shows counts without listing dates.
+   With one measured day the total is that day's step count.
 
 [<img src="images/step-totals.png" width="406" alt="Monthly step counts in a synthetic 2026 example. April has no readings and May has 29.">](https://maximemichaud.github.io/oura-dashboard/#step-totals)
 

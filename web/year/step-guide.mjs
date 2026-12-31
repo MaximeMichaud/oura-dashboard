@@ -62,8 +62,8 @@ ${sharing}
      "Choisissez l’année. Si un mois affiche 25/31, le total et la moyenne portent sur 25 jours. Le lecteur additionne les pas relevés. Multiplier une moyenne arrondie par 31 risquerait de compter des jours sans mesure.")}</p>
   </li>
   <li><h3>${t("Keep a card or a CSV", "Gardez une carte ou un CSV")}</h3>
-   <p>${t("Save all 12 months as CSV or preview a PNG for one month or the year. It includes your total, daily average and number of recorded days. Check what is visible before sharing.",
-     "Enregistrez les 12 mois en CSV ou affichez une carte PNG du mois ou de l’année. Elle montre le total, la moyenne par jour et le nombre de jours mesurés. Vérifiez-la avant de la partager.")}</p>
+   <p>${t("Save the 12 months as CSV or preview a PNG for one month, one year or all years. All years covers the first to the last reading in the file. The image shows total steps, average per recorded day and days measured. Check it before sharing.",
+     "Enregistrez les 12 mois en CSV ou affichez une carte PNG d’un mois, d’une année ou de toutes les années. Ce dernier choix va du premier au dernier relevé du fichier. La carte montre le total, la moyenne par jour mesuré et le nombre de jours mesurés. Vérifiez-la avant de la partager.")}</p>
   </li>
  </ol>
 </section>

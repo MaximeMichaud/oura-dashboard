@@ -197,6 +197,13 @@ export const stepPicker = ({ el, node, t, download, format, address }) => {
         average: number(mean) + " " + steps(mean) + t("/day", "/jour"),
       });
       const cards = [card(y, y, year, year.months.reduce((sum, m) => sum + m.days, 0))];
+      if (report.years.length > 1) {
+        const { first, last, sum, count } = report.total;
+        const span = 1 + (Date.parse(last) - Date.parse(first)) / 86400000;
+        const all = card("all", t("All years", "Toutes les années"), { sum, count, mean: Math.round(sum / count) }, span);
+        all.count += t(" · First to last reading", " · Du premier au dernier relevé");
+        cards.push(all);
+      }
       year.months.forEach((m, i) => {
         if (m.count) cards.push(card(m.month, format().months[i] + " " + y, m, m.days));
       });

@@ -473,10 +473,11 @@ d’activité est extrait.
    mesuré, arrondie au pas le plus proche. Le [tableau quotidien](#exporter-les-scores-et-les-pas-par-jour)
    donne le détail par date. Depuis ce tableau, vous pouvez aussi ouvrir les
    totaux mensuels de tout le fichier sans choisir le ZIP une seconde fois.
-4. Choisissez **Aperçu PNG du mois ou de l’année**, puis l’année entière
-   ou un mois avec des relevés. L’arc indique la part des jours mesurés dans
-   la période. Vérifiez l’image avant de l’enregistrer ou de la partager.
-   Elle donne le total, la moyenne et le compte des jours, sans énumérer les
+4. Choisissez **Aperçu de mes pas en PNG** pour l’année choisie ou un mois avec
+   des relevés. Si plusieurs années ont des mesures, **Toutes les années** va
+   du premier au dernier relevé du fichier. L’arc indique la part des jours
+   mesurés. La moyenne porte sur ces jours, zéros mesurés compris. Vérifiez
+   l’image avant de la partager. Elle affiche les décomptes sans énumérer les
    dates. Avec un seul jour mesuré, le total révèle les pas de ce jour.
 
 [<img src="images/step-totals-fr.png" width="406" alt="Pas par mois dans un exemple fictif de 2026. Avril n’a aucun relevé et mai compte 29 jours mesurés.">](https://maximemichaud.github.io/oura-dashboard/?lang=fr#step-totals)

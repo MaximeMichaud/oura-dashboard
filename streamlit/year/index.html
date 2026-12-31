@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-q80B7nEyD6sd0+YiYnGqAet7bYPppAtS8Caj4ixuRrA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IjjXaSyS8dTULMydC/BDDSTwAwtq0uS/s/cW9IdFEmQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -7795,7 +7795,7 @@ SOFTWARE.
 <p class="hint" id="steps-method" data-fr="Jours avec un relevé sur les jours du mois. La moyenne ne compte que ces relevés. Un tiret indique une mesure absente. Le dernier jour peut être incomplet.">Days with a reading out of calendar days. The average uses only days with a reading. A dash means no reading. The last day may be incomplete.</p>
 <div class="days-actions">
 <button class="primary" id="steps-csv"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="CSV des 12 mois">Save 12 months as CSV</span></button>
-<button class="secondary" id="steps-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu PNG du mois ou de l’année">Preview month or year PNG</span></button>
+<button class="secondary" id="steps-poster"><svg aria-hidden="true"><use href="#card"/></svg><span data-fr="Aperçu de mes pas en PNG">Preview my steps as a PNG</span></button>
 <button class="secondary" id="steps-clear" data-fr="Effacer et ouvrir un autre fichier">Clear and open another file</button>
 <button class="secondary" id="steps-return" data-fr="Retour au tableau quotidien">Back to the daily table</button>
 </div>
@@ -12534,6 +12534,13 @@ count: number(count) + " / " + number(days) + t(" days recorded", " jours mesur�
 average: number(mean) + " " + steps(mean) + t("/day", "/jour"),
 });
 const cards = [card(y, y, year, year.months.reduce((sum, m) => sum + m.days, 0))];
+if (report.years.length > 1) {
+const { first, last, sum, count } = report.total;
+const span = 1 + (Date.parse(last) - Date.parse(first)) / 86400000;
+const all = card("all", t("All years", "Toutes les années"), { sum, count, mean: Math.round(sum / count) }, span);
+all.count += t(" · First to last reading", " · Du premier au dernier relevé");
+cards.push(all);
+}
 year.months.forEach((m, i) => {
 if (m.count) cards.push(card(m.month, format().months[i] + " " + y, m, m.days));
 });
