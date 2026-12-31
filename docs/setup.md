@@ -279,8 +279,19 @@ Then run the local OAuth setup helper from the repository root.
 make oauth-setup
 ```
 
-The helper opens `http://localhost:8765/callback` on localhost before printing the Oura authorization link. If the port is unavailable, it exits before you sign in. After authorization it exchanges the callback code, tests the API and writes OAuth values to `.env` without removing `OURA_TOKEN`.
-If both are configured, ingestion tries the legacy token first and switches to OAuth after a 401.
+The helper opens `http://localhost:8765/callback` on localhost before printing the Oura authorization link. If the port is unavailable, it exits before you sign in. After authorization it exchanges the callback code and saves the new values in `.env`
+without removing `OURA_TOKEN`. If both are configured, ingestion tries the legacy token first and switches to OAuth after a 401.
+
+When you request `daily`, the helper then asks Oura for recent sleep scores. This checks permission
+to read that collection. An empty response with zero scores is a successful check. If you leave
+`daily` out of the requested scopes, the helper skips the check.
+
+* **401 or 403** stops guided setup before it starts the stack. Keep `.env`. For 401, check the
+  app settings and authorize again. For 403, check the app's `daily` permission and your
+  [Oura membership](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API).
+  Run `make oauth-setup` again, then `make up-full` once the check passes.
+* **Access could not be verified** means the check was inconclusive, for example during an
+  outage. The authorization is already saved. After startup, [check your first import](#check-your-first-import).
 
 New connections use [PKCE S256](https://cloud.ouraring.com/docs/authentication) and verify the callback
 `state`. The client secret is still required. Existing connections need no new approval.

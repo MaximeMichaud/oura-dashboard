@@ -12,6 +12,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from requests import HTTPError
+
 from .auth import (
     SCOPE_ERROR,
     EnvTokenProvider,
@@ -80,6 +82,30 @@ def _test_token(access_token: str) -> int:
     return len(list(OuraClient(token=access_token).fetch_all("daily_sleep", start, end)))
 
 
+def _check_daily_access(access_token: str, scopes: str, result: dict[str, object]) -> str:
+    """Keep the saved grant, even when the first sleep request is unsuccessful."""
+    if "daily" not in scopes.split():
+        note = "Daily access was not requested. Skipped the sleep score check."
+        result["note"] = note
+        return f"Oura OAuth succeeded. {note}"
+    try:
+        result["daily_sleep_records"] = _test_token(access_token)
+    except Exception as exc:
+        status = exc.response.status_code if isinstance(exc, HTTPError) and exc.response is not None else None
+        if status in (401, 403):
+            advice = (
+                "Check the app settings and authorize again."
+                if status == 401
+                else "Check your Oura membership and the app's daily permission."
+            )
+            message = f"Authorization saved. Oura refused the sleep score request ({status})."
+            result.update(ok=False, error=f"{message} Keep .env. {advice} Then run 'make oauth-setup'.")
+            return f"{message} See the terminal for the next step."
+        result["warning"] = "tokens saved but API test failed"
+        return "Authorization saved. Sleep score access could not be verified. Check the import in the terminal."
+    return "Oura OAuth succeeded. You can close this tab."
+
+
 def _run_oauth_setup(env_file: str | None, host: str, port: int) -> int:
     client_id = os.environ.get("OURA_CLIENT_ID") or input("Oura client ID: ").strip()
     client_secret = os.environ.get("OURA_CLIENT_SECRET") or getpass.getpass("Oura client secret: ").strip()
@@ -136,11 +162,7 @@ def _run_oauth_setup(env_file: str | None, host: str, port: int) -> int:
                         },
                     )
                     result.update({"ok": True, "env_file": str(env_path)})
-                    try:
-                        result["daily_sleep_records"] = _test_token(token.access_token)
-                    except Exception:
-                        result["warning"] = "tokens saved but API test failed"
-                    message = "Oura OAuth succeeded. You can close this tab."
+                    message = _check_daily_access(token.access_token, scopes, result)
                 except Exception as exc:
                     reason = str(exc) if isinstance(exc, OAuthError) else "OAuth token exchange or storage failed"
                     result.update({"ok": False, "error": reason})
@@ -184,7 +206,10 @@ def _run_oauth_setup(env_file: str | None, host: str, port: int) -> int:
         print(f"ERROR: {result.get('error')}", file=sys.stderr)
         return 1
 
-    print("OAuth setup completed.")
+    if result.get("warning"):
+        print("Authorization saved. Sleep score access could not be verified. Check './oura status' after startup.")
+    else:
+        print("OAuth setup completed.")
     print(json.dumps(result, sort_keys=True))
     return 0
 

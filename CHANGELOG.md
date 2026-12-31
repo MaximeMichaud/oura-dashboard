@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* [Check the first import](docs/setup.md#check-your-first-import) from the Docker host. Main nights can appear while other collections load. Setup now distinguishes a refused sleep score request from an outage. `make status` includes stopped services.
 * [Readiness](docs/exports.md#why-do-my-readiness-contributors-differ-from-the-app) now explains why the fields in Streamlit, Grafana and the CSV can differ from the Oura app after its December 2026 update.
 
 * If Oura returns [invalid_scope](docs/setup.md#if-oura-shows-invalid_scope), the setup helper and Streamlit now explain which permissions to check.

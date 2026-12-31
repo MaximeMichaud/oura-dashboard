@@ -198,6 +198,57 @@ class TestOAuthSetup:
             "ok": True,
         }
 
+    @pytest.mark.parametrize(
+        "scopes, response_code, expected, message",
+        [
+            ("personal daily", 401, 1, "401"),
+            ("daily", 403, 1, "403"),
+            ("daily", 503, 0, "could not be verified"),
+            ("personal", None, 0, "not requested"),
+        ],
+    )
+    def test_authorization_distinguishes_denial_outage_and_limited_scopes(
+        self, tmp_path, monkeypatch, capsys, scopes, response_code, expected, message
+    ):
+        import requests
+        from oura_ingest import cli
+        from oura_ingest.auth import OAuthToken
+
+        env_file = tmp_path / "oauth.env"
+        for key, value in {"CLIENT_ID": "test-id", "CLIENT_SECRET": "test-secret", "OAUTH_SCOPES": scopes}.items():
+            monkeypatch.setenv("OURA_" + key, value)
+        monkeypatch.delenv("OURA_REDIRECT_URI", raising=False)
+        monkeypatch.setattr(cli.secrets, "token_urlsafe", MagicMock(return_value="test-state"))
+        monkeypatch.setattr(
+            cli, "exchange_authorization_code", MagicMock(return_value=OAuthToken("saved-access", None, None))
+        )
+        server, interaction = _callback_server(["/callback?code=grant-code&state=test-state"])
+        monkeypatch.setattr(cli, "HTTPServer", server)
+        monkeypatch.setattr(cli, "OAUTH_TIMEOUT_SECONDS", 2)
+        response = requests.Response()
+        response.status_code = response_code
+        probe = MagicMock(side_effect=requests.HTTPError("private reply", response=response))
+        monkeypatch.setattr(cli, "_test_token", probe)
+
+        code = cli._run_oauth_setup(str(env_file), "127.0.0.1", 8765)
+        _assert_callback_completed(interaction)
+        terminal = capsys.readouterr()
+        output = terminal.out + terminal.err
+        browser = interaction["responses"][0][1]
+        assert "OURA_ACCESS_TOKEN=saved-access" in env_file.read_text()
+        for private in ("saved-access", "private reply", "grant-code", "test-secret"):
+            assert private not in output + browser
+        assert code == expected
+        assert probe.call_count == int(response_code is not None)
+        assert message in output and message in browser
+        if expected:
+            assert "OAuth setup completed" not in output
+            assert "OAuth succeeded" not in browser
+            assert "Keep .env" in terminal.err and "make oauth-setup" in terminal.err
+            assert ("membership" if response_code == 403 else "authorize") in terminal.err
+        else:
+            assert json.loads(terminal.out.strip().splitlines()[-1])["ok"]
+
     def test_callback_keeps_saved_tokens_when_smoke_test_fails(self, tmp_path, monkeypatch, capsys):
         from oura_ingest import cli
         from oura_ingest.auth import OAuthToken
