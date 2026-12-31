@@ -1,5 +1,5 @@
 // A single main sleep. Time on the chart is always elapsed time from bedtime.
-// Absolute timestamps and raw JSON stay out of the reports and downloads.
+// Only the UTC range export includes absolute timestamps. Reports omit the series.
 export const NightTrace = (() => {
   "use strict";
   const columns = {
@@ -80,6 +80,7 @@ export const NightTrace = (() => {
     if (!phases && !pulse && !variability) return { error: "unreadable" };
     return {
       length,
+      startUs: micros(start),
       start: start.clock * 60 + (micros(start) % 60e6) / 1e6,
       startOffset: start.offset,
       endOffset: end.offset,
@@ -158,12 +159,13 @@ export const NightTrace = (() => {
 
   // Build this file only on request, from the same in-bed slots as the chart.
   // A sleep date is a label for the entire night, including times before midnight.
-  function csv(rows, key) {
+  function csv(rows, key, utc) {
     const labels = ["", "deep", "light", "rem", "awake"];
     const stages = key === "phases";
     const field = key === "pulse" ? "heart_rate_bpm" : "hrv_ms";
     const columns = stages ? "stage,duration_seconds,check_stages" : field + ",interval_seconds,assumed_start";
-    const lines = ["day,elapsed_seconds,local_time," + columns + ",multiple_main_sleeps" + (stages ? "" : ",time_in_bed_seconds")];
+    const lines = ["day,elapsed_seconds,local_time," + columns + ",multiple_main_sleeps" + (stages ? "" : ",time_in_bed_seconds") +
+      (utc ? ",time_utc,utc_offset_minutes" : "")];
     for (const { day, trace, hiddenClocks, check } of rows) {
       const series = trace?.[key];
       if (!series) continue;
@@ -178,6 +180,7 @@ export const NightTrace = (() => {
         const row = [day, elapsed / 1e6, clock, value, duration,
           Number(Boolean(stages ? check : series.assumed)), Number(Boolean(trace.multiple))];
         if (!stages) row.push(trace.length);
+        if (utc) row.push(utc(trace.startUs + elapsed) + "Z", local ? trace.startOffset : "");
         lines.push(row.join(","));
       }
     }

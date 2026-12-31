@@ -1369,6 +1369,17 @@
  </details>
  <button class="secondary" id="trace-csv" aria-describedby="trace-csv-help"></button>
  <p class="hint" id="trace-csv-help" data-fr="Ce CSV privé contient la date, les horaires et tous les relevés de la mesure choisie pour cette nuit, même si vous filtrez le tableau. Le bilan HTML conserve les totaux par nuit.">This private CSV includes the date, times and all readings of the chosen measure for this night, even when you filter the table. The HTML report keeps nightly totals.</p>
+ <details id="trace-range">
+  <summary data-fr="CSV de plusieurs nuits (UTC)">Several nights in one UTC CSV</summary>
+  <p class="hint" data-fr="Ce fichier privé contient tous les relevés de la mesure choisie pour le plus long sommeil principal de chaque date Oura. Si la série n’a pas d’heure de début, les heures UTC sont estimées à partir du coucher.">Private file. All slots of the selected measure for the longest main sleep on each Oura date. UTC times are estimates when the series is assumed to start at bedtime.</p>
+  <div class="sheet-dates">
+   <label><span data-fr="Du">From</span><input type="date" id="trace-from" required autocomplete="off"></label>
+   <label><span data-fr="Au">Through</span><input type="date" id="trace-to" required autocomplete="off"></label>
+  </div>
+  <button id="trace-all" class="learn" data-fr="Toutes les dates">All dates</button>
+  <p id="trace-count" role="status"></p>
+  <button class="secondary" id="trace-download" disabled aria-describedby="trace-count"></button>
+ </details>
 </dialog>
 <dialog id="map-dialog" aria-labelledby="map-heading">
  <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>

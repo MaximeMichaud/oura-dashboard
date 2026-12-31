@@ -319,17 +319,26 @@ test("a stage CSV follows the displayed dates and original intervals, keeping th
   ]);
 });
 
+async function nightBrowser(t, engine) {
+  const pw = await import("playwright").catch((e) => {
+    if (process.env.CI) throw e;
+  });
+  if (!pw) {
+    t.skip("npm ci --prefix scripts is required");
+    return null;
+  }
+  const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
+  const browser = await pw[engine].launch({
+    headless: true, executablePath: engine === "chromium" && existsSync(chrome) ? chrome : undefined,
+  });
+  t.after(() => browser.close());
+  return browser;
+}
+
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
   test("explore a night without adding its timeline to a private report in " + engine, async (t) => {
-    const pw = await import("playwright").catch((e) => {
-      if (process.env.CI) throw e;
-    });
-    if (!pw) return t.skip("npm ci --prefix scripts is required");
-    const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || "/opt/google/chrome/chrome";
-    const browser = await pw[engine].launch({
-      headless: true, executablePath: engine === "chromium" && existsSync(chrome) ? chrome : undefined,
-    });
-    t.after(() => browser.close());
+    const browser = await nightBrowser(t, engine);
+    if (!browser) return;
     const page = await browser.newPage({
       offline: true, timezoneId: "Pacific/Kiritimati", locale: "en-US", viewport: { width: 320, height: 640 },
     });
@@ -1144,3 +1153,115 @@ test("nightly HRV peaks use the slots in the original sleep period and retain th
   assert.equal(NightTrace.peakHrv({ error: "conflict" }), null);
   assert.equal(NightTrace.peakHrv(undefined), null);
 });
+
+test("a UTC range preserves the exact instant and keeps assumptions separate from wall clocks", async () => {
+  const { PulseTime } = await import("../web/year/pulse-time.mjs");
+  const short = await trace({
+    bedtime_start: "2026-12-31T23:30:00.012345+05:45",
+    heart_rate: signal([61, null, 0], "2026-12-31T23:50:00.002345+05:45"),
+    hrv: JSON.stringify({ interval: 120, items: [0, null, 73] }),
+  });
+  const rows = [{ day, trace: short }];
+  const pulse = NightTrace.csv(rows, "pulse", PulseTime.clock).trim().split("\r\n");
+  assert.match(pulse[0], /,time_utc,utc_offset_minutes$/);
+  assert.deepEqual(pulse.slice(1).map(s => s.split(",").slice(-2)), [
+    ["2026-12-31T18:05:00.002345Z", "345"], ["2026-12-31T18:10:00.002345Z", "345"],
+    ["2026-12-31T18:15:00.002345Z", "345"],
+  ]);
+  const one = NightTrace.csv(rows, "pulse").trim().split("\r\n");
+  assert.deepEqual(pulse.map(s => s.split(",").slice(0, -2).join(",")), one);
+  const hrv = NightTrace.csv([{ ...rows[0], hiddenClocks: true }], "variability", PulseTime.clock);
+  assert.match(hrv, /2027-01-01,0,,0,120,1,0,3599\.987655,2026-12-31T17:45:00\.012345Z,\r\n/);
+  const phases = NightTrace.csv(rows, "phases", PulseTime.clock);
+  assert.match(phases, /,2026-12-31T17:45:00\.012345Z,345\r\n/);
+});
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test("one UTC range CSV follows the selected chart across clock changes and gaps in " + engine, async t => {
+    const browser = await nightBrowser(t, engine);
+    if (!browser) return;
+    const page = await browser.newPage({ offline: true, timezoneId: "Pacific/Chatham", viewport: { width: 320, height: 640 } });
+    page.setDefaultTimeout(12000);
+    const load = async () => {
+      const changed = "2026-11-01T01:30:00-04:00";
+      const earlier = { ...night, day: "2026-11-01", id: "b", bedtime_start: changed,
+        bedtime_end: "2026-11-01T02:30:00-05:00", hrv: signal([85, null, 0], changed, 3600) };
+      const nap = { ...earlier, type: "sleep", id: "c", hrv: signal([93], changed) };
+      const previous = { ...night, day: "2026-12-31", id: "d", hrv: "", heart_rate: "",
+        bedtime_start: "2026-12-30T23:30:00+05:45", bedtime_end: "2026-12-31T00:30:00+05:45" };
+      const csv = file(night, previous, earlier, earlier, nap);
+      await page.setInputFiles("#picker", {
+        name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(await csv.arrayBuffer()),
+      });
+      await page.waitForSelector("#results");
+      await page.fill("#date", day);
+      await page.click("#open-trace");
+      await page.click('[data-trace="variability"]');
+      await page.locator("#trace-range summary").press("Enter");
+      await page.waitForFunction(() => document.getElementById("trace-from").min);
+    };
+    const csv = async () => {
+      const [result] = await Promise.all([page.waitForEvent("download"), page.locator("#trace-download").press("Enter")]);
+      const lines = (await readFile(await result.path(), "utf8")).trimEnd().split("\r\n");
+      return [result.suggestedFilename(), lines];
+    };
+    await page.goto(new URL("../streamlit/year/index.html?lang=en", import.meta.url).href);
+    await load();
+    assert.equal(await page.inputValue("#trace-from"), "2026-12-19");
+    assert.equal(await page.inputValue("#trace-to"), day);
+    assert.match(await page.textContent("#trace-count"), /1\/14.*12/);
+    await page.click("#trace-all");
+    assert.equal(await page.inputValue("#trace-from"), "2026-11-01");
+    assert.match(await page.textContent("#trace-count"), /2\/62.*14.*1/);
+    const [name, lines] = await csv();
+    assert.equal(name, "oura-hrv-utc-2026-11-01_2027-01-01.csv");
+    assert.equal(lines.length, 15);
+    assert.equal(lines[1], "2026-11-01,0,,85,3600,0,0,7200,2026-11-01T05:30:00Z,");
+    assert.equal(lines[2], "2026-11-01,3600,,,3600,0,0,7200,2026-11-01T06:30:00Z,");
+    assert.equal(lines[3], "2027-01-01,0,23:30:00,39,300,0,0,3600,2026-12-31T17:45:00Z,345");
+    assert.ok(await page.locator("#trace-dialog").evaluate(el => el.scrollWidth <= el.clientWidth));
+    await page.fill("#trace-from", "");
+    assert.ok(await page.isDisabled("#trace-download"));
+    await page.fill("#trace-from", day);
+    await page.fill("#trace-to", "2026-12-31");
+    assert.ok(await page.isDisabled("#trace-download"));
+    await page.fill("#trace-from", "2026-12-31");
+    assert.ok(await page.isDisabled("#trace-download"));
+    await page.fill("#trace-to", day);
+    await page.click('[data-trace="phases"]');
+    assert.match(await page.textContent("#trace-count"), /2\/2.*24/);
+    const [stages, output] = await csv();
+    assert.equal(stages, "oura-stages-utc-2026-12-31_2027-01-01.csv");
+    assert.equal(output.length, 25);
+    assert.match(output[0], /stage,duration_seconds,check_stages,multiple_main_sleeps,time_utc,utc_offset_minutes/);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.getElementById("trace-from").value);
+    for (const id of ["trace-from", "trace-to"]) {
+      assert.equal(await page.inputValue("#" + id), "");
+      assert.equal(await page.getAttribute("#" + id, "max"), null);
+    }
+    assert.equal(await page.textContent("#trace-count"), "");
+    await page.click("#clear");
+    assert.equal(await page.textContent("#trace-download"), "");
+
+    const readings = Array(2500).fill(54);
+    const many = file(...Array.from({ length: 61 }, (_, i) => {
+      const date = new Date(Date.UTC(2026, 9, 1 + i)).toISOString().slice(0, 10);
+      const start = date + "T00:00:00+02:00";
+      return { day: date, id: "f" + i, type: "long_sleep", bedtime_start: start,
+        bedtime_end: date + "T07:00:00+02:00", total_sleep_duration: 23340, hrv: signal(readings, start, 10) };
+    }));
+    await page.setInputFiles("#picker", {
+      name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(await many.arrayBuffer()),
+    });
+    await page.click("#open-trace");
+    await page.click("#trace-range summary");
+    await page.waitForFunction(() => document.getElementById("trace-from").min);
+    await page.click("#trace-all");
+    assert.ok(await page.isDisabled("#trace-download"));
+    assert.match(await page.textContent("#trace-count"), /Shorten the range/);
+    await page.fill("#trace-to", "2026-11-29");
+    assert.ok(await page.isEnabled("#trace-download"));
+    assert.match(await page.textContent("#trace-count"), /60\/60 dates.*150,000 rows/);
+  });
+}

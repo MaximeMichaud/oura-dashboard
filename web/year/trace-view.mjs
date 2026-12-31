@@ -8,7 +8,7 @@ const stageLabels = (t) => ({ 1: t("Deep", "Profond"), 2: t("Light", "Léger"), 
 
 // The scrubber follows real sample slots, including nulls. The stages view
 // steps through continuous runs, so even a short awakening has a stop.
-export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel, browse }) => {
+export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neighbours, dateLabel, browse }) => {
   const dialog = el("trace-dialog");
   const canvas = el("trace-chart");
   const table = el("trace-rows");
@@ -21,7 +21,77 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
   const zone = (n) => "UTC" + (n < 0 ? "−" : "+") + time(Math.abs(n) * 60).slice(0, 5);
   let state = null;
 
+  const range = el("trace-range");
+  const from = el("trace-from");
+  const to = el("trace-to");
+  const save = el("trace-download");
+  function resetRange() {
+    range.open = false;
+    for (const input of [from, to]) {
+      input.value = "";
+      input.removeAttribute("min");
+      input.removeAttribute("max");
+    }
+    save.disabled = true;
+    save.textContent = "";
+    put("trace-count", "");
+  }
+  function updateRange() {
+    if (!range.open || !state) return;
+    const { key, names } = state;
+    const { days, traces } = readings();
+    if (!from.min) {
+      const dates = [...days.keys()].sort();
+      from.min = to.min = dates[0];
+      from.max = to.max = dates.at(-1);
+      const start = StageMap.shift(state.day, -13);
+      from.value = start < from.min ? from.min : start;
+      to.value = state.day;
+    }
+    save.textContent = t("Download", "Télécharger") + " · " + names[key] + " (CSV)";
+    save.disabled = true;
+    if (!from.validity.valid || !to.validity.valid || from.value > to.value) {
+      put("trace-count", t("Check both dates.", "Vérifiez les deux dates."));
+      return;
+    }
+    const rows = [];
+    let count = 0, blanks = 0, assumed = 0;
+    for (const [day, trace] of traces) {
+      const series = trace?.[key];
+      if (!series || day < from.value || day > to.value) continue;
+      count += (series.codes || series.values).length;
+      if (count > 150000) {
+        put("trace-count", t("Over 150,000 rows. Shorten the range.", "Plus de 150 000 lignes. Réduisez la période."));
+        return;
+      }
+      if (series.values) for (const n of series.values) if (n == null) blanks++;
+      if (series.assumed) assumed++;
+      rows.push({ day, trace, hiddenClocks: !StageMap.local(days.get(day), trace), check: StageMap.checkStages(trace) });
+    }
+    const dates = (to.valueAsNumber - from.valueAsNumber) / 86400000 + 1;
+    const n = (value) => value.toLocaleString(t("en-US", "fr-CA"));
+    put("trace-count", count ? n(rows.length) + "/" + n(dates) + (dates === 1 ? " date" : " dates") +
+      " · " + n(count) + t(count === 1 ? " row" : " rows", count === 1 ? " ligne" : " lignes") +
+      (blanks ? " · " + n(blanks) + t(blanks === 1 ? " blank" : " blanks", blanks === 1 ? " case vide" : " cases vides") : "") +
+      (assumed ? " · " + n(assumed) + t(assumed === 1 ? " assumed start" : " assumed starts",
+        assumed === 1 ? " départ supposé" : " départs supposés") : "")
+      : t("No readings on these dates.", "Aucun relevé à ces dates."));
+    save.disabled = !count;
+    return count ? rows : null;
+  }
+  el("trace-all").onclick = () => {
+    from.value = from.min;
+    to.value = to.max;
+    updateRange();
+  };
+  range.ontoggle = from.oninput = to.oninput = updateRange;
+  save.onclick = () => {
+    const rows = updateRange();
+    if (rows) downloadTrace(rows.sort((a, b) => a.day.localeCompare(b.day)), state.key, true);
+  };
+
   function start(trace, day, date, hiddenClocks, anchor = null, recordedEnd = "", preferred) {
+    resetRange();
     const labels = stageLabels(t);
     const names = { pulse: t("Heart rate", "Pouls"), variability: t("HRV", "VFC"), phases: t("Stages", "Phases") };
     const elapsed = hiddenClocks || trace.startOffset !== trace.endOffset;
@@ -192,6 +262,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
     const format = (n) => String(n).replace(".", t(".", ","));
     const value = (n) => n == null ? t("Missing", "Absente") : format(n) + " " + unit;
     Object.assign(state, { key, series, rows, low, high, value });
+    updateRange();
     updateDates();
     el("trace-skip").hidden = true;
     put("trace-skip", "");
@@ -605,6 +676,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, da
   new ResizeObserver(draw).observe(canvas);
 
   function clear() {
+    resetRange();
     resetTime();
     state = null;
     el("trace-awake").hidden = true;

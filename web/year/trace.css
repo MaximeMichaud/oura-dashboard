@@ -208,7 +208,10 @@
   border-color: var(--mint);
 }
 #trace-extremes { margin-block: 12px; }
-#trace-csv, #map-csv {
+#trace-range summary { padding-block: 12px; }
+#trace-all { margin-block: 8px; min-height: 44px; color: var(--mint); }
+#trace-count { margin: 0; font-variant-numeric: tabular-nums; }
+#trace-csv, #trace-download, #map-csv {
   margin-top: 14px;
   min-height: 44px;
   max-width: 100%;

@@ -588,15 +588,16 @@ function showStages(day) {
   if (complete && !addsUp)
     box.append(node("p", t("These stages don’t add up to time asleep.", "Le total des phases diffère de la durée du sommeil.")));
 }
-function downloadTrace(rows, key) {
-  const csv = NightTrace.csv(rows, key);
+function downloadTrace(rows, key, utc = false) {
+  const csv = NightTrace.csv(rows, key, utc ? PulseTime.clock : null);
   if (!csv) return;
   const prefix = { pulse: "heart-rate", variability: "hrv", phases: "stages" }[key];
   const dates = rows.length === 1 ? rows[0].day : rows[0].day + "_" + rows.at(-1).day;
-  download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "oura-" + prefix + "-" + dates + ".csv");
+  download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "oura-" + prefix + (utc ? "-utc-" : "-") + dates + ".csv");
 }
 const traceView = NightTraceView({
   el, node, put, t, downloadTrace,
+  readings: () => ({ days: model.days, traces }),
   neighbours: (day, key) => NightTrace.neighbours(traces, day, key),
   dateLabel: (day) => fmt.date(day, true),
   browse: (day, key) => inspectNight(day, null, key),

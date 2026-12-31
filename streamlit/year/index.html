@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0qGUzYMAOyiQvIIoDLE32Npyp8Y8q67jdR4/NMgVPM4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-x0D7cNGsXJN6ALldCrg9CTwoi0kSd37wwnRYud4pagE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -3536,7 +3536,10 @@ background: #183334;
 border-color: var(--mint);
 }
 #trace-extremes { margin-block: 12px; }
-#trace-csv, #map-csv {
+#trace-range summary { padding-block: 12px; }
+#trace-all { margin-block: 8px; min-height: 44px; color: var(--mint); }
+#trace-count { margin: 0; font-variant-numeric: tabular-nums; }
+#trace-csv, #trace-download, #map-csv {
 margin-top: 14px;
 min-height: 44px;
 max-width: 100%;
@@ -7394,6 +7397,17 @@ SOFTWARE.
 </details>
 <button class="secondary" id="trace-csv" aria-describedby="trace-csv-help"></button>
 <p class="hint" id="trace-csv-help" data-fr="Ce CSV privé contient la date, les horaires et tous les relevés de la mesure choisie pour cette nuit, même si vous filtrez le tableau. Le bilan HTML conserve les totaux par nuit.">This private CSV includes the date, times and all readings of the chosen measure for this night, even when you filter the table. The HTML report keeps nightly totals.</p>
+<details id="trace-range">
+<summary data-fr="CSV de plusieurs nuits (UTC)">Several nights in one UTC CSV</summary>
+<p class="hint" data-fr="Ce fichier privé contient tous les relevés de la mesure choisie pour le plus long sommeil principal de chaque date Oura. Si la série n’a pas d’heure de début, les heures UTC sont estimées à partir du coucher.">Private file. All slots of the selected measure for the longest main sleep on each Oura date. UTC times are estimates when the series is assumed to start at bedtime.</p>
+<div class="sheet-dates">
+<label><span data-fr="Du">From</span><input type="date" id="trace-from" required autocomplete="off"></label>
+<label><span data-fr="Au">Through</span><input type="date" id="trace-to" required autocomplete="off"></label>
+</div>
+<button id="trace-all" class="learn" data-fr="Toutes les dates">All dates</button>
+<p id="trace-count" role="status"></p>
+<button class="secondary" id="trace-download" disabled aria-describedby="trace-count"></button>
+</details>
 </dialog>
 <dialog id="map-dialog" aria-labelledby="map-heading">
 <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -9556,6 +9570,7 @@ const variability = samples(row.variability, instant, start, length);
 if (!phases && !pulse && !variability) return { error: "unreadable" };
 return {
 length,
+startUs: micros(start),
 start: start.clock * 60 + (micros(start) % 60e6) / 1e6,
 startOffset: start.offset,
 endOffset: end.offset,
@@ -9634,12 +9649,13 @@ return at - rows[index].at <= rows[next].at - at ? index : next;
 
 
 
-function csv(rows, key) {
+function csv(rows, key, utc) {
 const labels = ["", "deep", "light", "rem", "awake"];
 const stages = key === "phases";
 const field = key === "pulse" ? "heart_rate_bpm" : "hrv_ms";
 const columns = stages ? "stage,duration_seconds,check_stages" : field + ",interval_seconds,assumed_start";
-const lines = ["day,elapsed_seconds,local_time," + columns + ",multiple_main_sleeps" + (stages ? "" : ",time_in_bed_seconds")];
+const lines = ["day,elapsed_seconds,local_time," + columns + ",multiple_main_sleeps" + (stages ? "" : ",time_in_bed_seconds") +
+(utc ? ",time_utc,utc_offset_minutes" : "")];
 for (const { day, trace, hiddenClocks, check } of rows) {
 const series = trace?.[key];
 if (!series) continue;
@@ -9654,6 +9670,7 @@ const duration = stages ? Math.min(series.step, (Math.round(trace.length * 1e6) 
 const row = [day, elapsed / 1e6, clock, value, duration,
 Number(Boolean(stages ? check : series.assumed)), Number(Boolean(trace.multiple))];
 if (!stages) row.push(trace.length);
+if (utc) row.push(utc(trace.startUs + elapsed) + "Z", local ? trace.startOffset : "");
 lines.push(row.join(","));
 }
 }
@@ -9734,7 +9751,7 @@ const stageLabels = (t) => ({ 1: t("Deep", "Profond"), 2: t("Light", "Léger"), 
 
 
 
-const NightTraceView = ({ el, node, put, t, downloadTrace, neighbours, dateLabel, browse }) => {
+const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neighbours, dateLabel, browse }) => {
 const dialog = el("trace-dialog");
 const canvas = el("trace-chart");
 const table = el("trace-rows");
@@ -9747,7 +9764,77 @@ const time = (seconds) => [Math.floor(seconds / 3600), Math.floor(seconds / 60) 
 const zone = (n) => "UTC" + (n < 0 ? "−" : "+") + time(Math.abs(n) * 60).slice(0, 5);
 let state = null;
 
+const range = el("trace-range");
+const from = el("trace-from");
+const to = el("trace-to");
+const save = el("trace-download");
+function resetRange() {
+range.open = false;
+for (const input of [from, to]) {
+input.value = "";
+input.removeAttribute("min");
+input.removeAttribute("max");
+}
+save.disabled = true;
+save.textContent = "";
+put("trace-count", "");
+}
+function updateRange() {
+if (!range.open || !state) return;
+const { key, names } = state;
+const { days, traces } = readings();
+if (!from.min) {
+const dates = [...days.keys()].sort();
+from.min = to.min = dates[0];
+from.max = to.max = dates.at(-1);
+const start = StageMap.shift(state.day, -13);
+from.value = start < from.min ? from.min : start;
+to.value = state.day;
+}
+save.textContent = t("Download", "Télécharger") + " · " + names[key] + " (CSV)";
+save.disabled = true;
+if (!from.validity.valid || !to.validity.valid || from.value > to.value) {
+put("trace-count", t("Check both dates.", "Vérifiez les deux dates."));
+return;
+}
+const rows = [];
+let count = 0, blanks = 0, assumed = 0;
+for (const [day, trace] of traces) {
+const series = trace?.[key];
+if (!series || day < from.value || day > to.value) continue;
+count += (series.codes || series.values).length;
+if (count > 150000) {
+put("trace-count", t("Over 150,000 rows. Shorten the range.", "Plus de 150 000 lignes. Réduisez la période."));
+return;
+}
+if (series.values) for (const n of series.values) if (n == null) blanks++;
+if (series.assumed) assumed++;
+rows.push({ day, trace, hiddenClocks: !StageMap.local(days.get(day), trace), check: StageMap.checkStages(trace) });
+}
+const dates = (to.valueAsNumber - from.valueAsNumber) / 86400000 + 1;
+const n = (value) => value.toLocaleString(t("en-US", "fr-CA"));
+put("trace-count", count ? n(rows.length) + "/" + n(dates) + (dates === 1 ? " date" : " dates") +
+" · " + n(count) + t(count === 1 ? " row" : " rows", count === 1 ? " ligne" : " lignes") +
+(blanks ? " · " + n(blanks) + t(blanks === 1 ? " blank" : " blanks", blanks === 1 ? " case vide" : " cases vides") : "") +
+(assumed ? " · " + n(assumed) + t(assumed === 1 ? " assumed start" : " assumed starts",
+assumed === 1 ? " départ supposé" : " départs supposés") : "")
+: t("No readings on these dates.", "Aucun relevé à ces dates."));
+save.disabled = !count;
+return count ? rows : null;
+}
+el("trace-all").onclick = () => {
+from.value = from.min;
+to.value = to.max;
+updateRange();
+};
+range.ontoggle = from.oninput = to.oninput = updateRange;
+save.onclick = () => {
+const rows = updateRange();
+if (rows) downloadTrace(rows.sort((a, b) => a.day.localeCompare(b.day)), state.key, true);
+};
+
 function start(trace, day, date, hiddenClocks, anchor = null, recordedEnd = "", preferred) {
+resetRange();
 const labels = stageLabels(t);
 const names = { pulse: t("Heart rate", "Pouls"), variability: t("HRV", "VFC"), phases: t("Stages", "Phases") };
 const elapsed = hiddenClocks || trace.startOffset !== trace.endOffset;
@@ -9918,6 +10005,7 @@ const high = series && Math.max(...measured);
 const format = (n) => String(n).replace(".", t(".", ","));
 const value = (n) => n == null ? t("Missing", "Absente") : format(n) + " " + unit;
 Object.assign(state, { key, series, rows, low, high, value });
+updateRange();
 updateDates();
 el("trace-skip").hidden = true;
 put("trace-skip", "");
@@ -10331,6 +10419,7 @@ if (state) state.drag = null;
 new ResizeObserver(draw).observe(canvas);
 
 function clear() {
+resetRange();
 resetTime();
 state = null;
 el("trace-awake").hidden = true;
@@ -23593,15 +23682,16 @@ box.append(node("p", t("Time asleep", "Temps de sommeil") + " · " + time(night.
 if (complete && !addsUp)
 box.append(node("p", t("These stages don’t add up to time asleep.", "Le total des phases diffère de la durée du sommeil.")));
 }
-function downloadTrace(rows, key) {
-const csv = NightTrace.csv(rows, key);
+function downloadTrace(rows, key, utc = false) {
+const csv = NightTrace.csv(rows, key, utc ? PulseTime.clock : null);
 if (!csv) return;
 const prefix = { pulse: "heart-rate", variability: "hrv", phases: "stages" }[key];
 const dates = rows.length === 1 ? rows[0].day : rows[0].day + "_" + rows.at(-1).day;
-download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "oura-" + prefix + "-" + dates + ".csv");
+download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "oura-" + prefix + (utc ? "-utc-" : "-") + dates + ".csv");
 }
 const traceView = NightTraceView({
 el, node, put, t, downloadTrace,
+readings: () => ({ days: model.days, traces }),
 neighbours: (day, key) => NightTrace.neighbours(traces, day, key),
 dateLabel: (day) => fmt.date(day, true),
 browse: (day, key) => inspectNight(day, null, key),
