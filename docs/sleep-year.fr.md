@@ -693,8 +693,10 @@ Deux particularités de l’export peuvent modifier le résultat.
   et jusqu’à l’ancienne fin. Il lui faut la source et une heure de début lisible.
   Il ignore les anomalies qu’il peut attribuer à une version antérieure.
   Il regroupe les phases par version de synchronisation ou, à défaut, par heure de création.
-  Il retient la dernière version uniquement si les séquences sont continues, comportent plusieurs
-  phases distinctes, commencent à des heures proches et se recouvrent en grande partie.
+  Pour ne conserver que la dernière version, il faut des séquences continues avec plusieurs
+  phases distinctes. Leurs débuts doivent se situer à 90 minutes au plus du dernier début
+  enregistré. La dernière version doit couvrir au moins la moitié de chaque séquence
+  antérieure et ne peut pas la raccourcir de plus de 90 minutes à la fin.
   Cette détection reste une estimation. En cas de doute, il garde les intervalles d’origine,
   compte les chevauchements une seule fois et donne la priorité aux périodes d’éveil.
   Dans le tableau des nuits, vérifiez les dates marquées **Révisée**, **Vérifier les versions**
@@ -885,6 +887,7 @@ arrondi, pour la mesure et la période choisies. Une date sans cette mesure des 
 Les dates marquées **Sans chevauchement** sont aussi exclues.
 
 Lisez les éventuels avertissements au-dessus de l’aperçu avant de partager la carte.
+Vérifiez en particulier les fuseaux horaires et les versions d’une même nuit dans Santé.
 Un écart nul peut signifier que les deux sources reprennent les mesures de la même bague.
 Le PNG omet les avertissements, les dates, les noms des sources et les nuits individuelles.
 La carte ne permet pas de dire quel appareil est le plus précis. Le code QR facultatif ouvre

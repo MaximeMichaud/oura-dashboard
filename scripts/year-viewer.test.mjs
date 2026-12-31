@@ -3553,6 +3553,61 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
     });
 
+    await t.test("a gap card preview keeps Health version and time zone warnings outside the PNG", async () => {
+      const tab = await context.newPage();
+      tab.setDefaultTimeout(7000);
+      try {
+        await tab.setViewportSize({ width: 320, height: 620 });
+        const sample = (day, name, start, end, stage, version) =>
+          '<Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="' + name +
+          '" value="HKCategoryValueSleepAnalysisAsleep' + stage + '" startDate="' + day + " " + start +
+          ':00 -0500" endDate="' + day + " " + end + ':00 -0500">' +
+          '<MetadataEntry key="HKSyncVersion" value="' + version + '"/></Record>';
+        const source = (revised) => {
+          const rows = Array.from({ length: 6 }, (_, i) => {
+            const day = "2026-12-0" + (i + 1);
+            return sample(day, "Oura", "00:00", "03:00", "Core", 1) +
+              sample(day, "Oura", "03:00", "09:00", "Deep", 1) +
+              (revised ? sample(day, "Oura", "00:00", "03:00", "Core", 2) +
+                sample(day, "Oura", "03:00", "07:00", "Deep", 2) : "") +
+              sample(day, "Private Watch", "07:30", "08:15", "Unspecified", 1);
+          });
+          return { name: "private.xml", mimeType: "application/xml",
+            buffer: Buffer.from("<HealthData>" + rows.join("") + "</HealthData>") };
+        };
+        let first;
+        for (const revised of [true, false]) {
+          await tab.goto(viewer.href + "?lang=" + (revised ? "en" : "fr"));
+          await tab.click("#apple-start");
+          await tab.setInputFiles("#apple-file", source(revised));
+          await tab.selectOption("#apple-second", "1");
+          await tab.click("#apple-show");
+          await tab.waitForSelector("#source-card");
+          const detail = await tab.innerText("#source-quality");
+          if (revised) assert.match(detail, /both versions/);
+          await tab.click("#source-card");
+          const warning = await tab.innerText("#poster-caution");
+          assert.match(warning, revised ? /both versions.*lack a time zone/ : /sans fuseau/);
+          assert.doesNotMatch(warning, /Private Watch|private\.xml|no sleep stages|aucune phase/i);
+          if (!revised) assert.doesNotMatch(warning, /versions/);
+          assert.ok(await tab.locator("#poster-dialog").evaluate(el => el.scrollWidth <= el.clientWidth));
+          const image = await getDownload(tab, "#save-poster", root);
+          assert.equal(image.name, "oura-sleep-gaps.png");
+          await tab.keyboard.press("Escape");
+          await tab.waitForFunction(() => !document.getElementById("poster-caution").textContent);
+          // Render both files again in the same language to compare only the effect of a warning.
+          if (!revised) {
+            await tab.click("#language");
+            await tab.click("#source-card");
+            const second = await getDownload(tab, "#save-poster", root);
+            assert.ok(first.equals(second.bytes));
+          } else first = image.bytes;
+        }
+      } finally {
+        await tab.close();
+      }
+    });
+
     await t.test("a watch nap cannot stand in for an overnight period from the ring on the same date", async () => {
       const tab = await context.newPage();
       tab.setDefaultTimeout(6000);

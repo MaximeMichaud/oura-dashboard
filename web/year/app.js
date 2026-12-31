@@ -2039,15 +2039,14 @@ function showPoster(kind, comparison) {
     ));
   } else if (kind === "source") {
     // Keep the checks in the dialog, outside the data sent to the PNG renderer.
-    const caution = [el("source-same-ring"), el("source-check")]
-      .filter(node => !node.hidden).map(node => node.textContent).join(" ");
+    const { caution, ...card } = comparison;
     put("poster-caution", caution);
     el("poster-caution").hidden = !caution;
     const code = el("gap-code");
     code.onchange = () => {
       put("poster-status", "");
       YearArt.gapPoster(el("print"), {
-        ...comparison,
+        ...card,
         link: posterAddress + (code.checked ? "" : "/#compare-devices"),
         invite: t("Compare your nights", "Comparez vos nuits"),
         // The card uses a 2× context, so every module is 11 whole pixels.

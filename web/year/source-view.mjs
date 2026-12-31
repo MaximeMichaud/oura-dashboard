@@ -169,6 +169,9 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
         .filter(Boolean).join(". ");
       return note ? (i ? "B · " : "A · ") + note : "";
     });
+    // Only checks on the readings belong beside the card. A source without
+    // stage data can still be used for a comparison of total sleep.
+    const quality = notes.filter(Boolean).join(" ");
     if (metric.hidden && healthB && !current.manual) {
       const hasStages = (n) => ["deep", "rem", "core", "light"].some((field) => n[field] != null);
       for (const [name, rows] of [["A", [...current.days.values()]], ["B", second.nights]]) {
@@ -276,8 +279,10 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
       put("source-within", t("Within 15 min on ", "Écart de 15 min ou moins sur ") +
         bands[1].count + t(" of ", " des ") + nights + ".");
       el("source-gaps").hidden = false;
-      // Pass only aggregate numbers and fixed labels, never a row or source name.
+      const ring = el("source-same-ring");
+      const caution = [ring.hidden ? "" : ring.textContent, check, quality].filter(Boolean).join(" ");
       el("source-card").onclick = () => showCard({
+        caution,
         heading: t("TWO SOURCES", "DEUX SOURCES"),
         measure: label(key), nights, total: paired, bands,
         value: unit(absolute, false),

@@ -644,9 +644,11 @@ Two details can change what you see.
   both versions for review if it can place the damaged record at the missing edge.
   It checks up to 90 minutes before the old start and through the old end. It needs
   a source and a readable start to do this. It ignores damage clearly tied to an older write.
-  It uses the latest version only when it finds continuous sequences with distinct
-  stages, similar start times and substantial overlap. It groups records by sync version or,
-  if absent, a shared creation time. This is an estimate. For ambiguous records, it keeps
+  It groups records by sync version or, if absent, a shared creation time. To use the
+  latest version alone, it needs continuous sequences with distinct stages. Their
+  starts must fall within 90 minutes of the latest start. The latest version must
+  overlap at least half of each earlier sequence and cannot end more than 90 minutes
+  before an earlier one. This is an estimate. For ambiguous records, the viewer keeps
   the original intervals, counts overlaps once and gives awake intervals priority.
   Check the dates marked **Revised**, **Check versions** or **Check stages** in the
   nightly table. A flag can also refer to a shorter sleep on that date. Multiple changes
@@ -822,8 +824,9 @@ The card shows the median absolute difference and how often the two durations ar
 and 1 second, it counts only in the last two. Each bar uses the unrounded readings for the selected
 measure and period. Only dates with that reading on both sides count. Dates marked **No overlap** are excluded.
 
-Check any warnings above the preview before sharing. A gap of zero could mean that both
-sources used readings from the same ring. The PNG omits warnings, dates, source names and individual nights.
+Check any warnings above the preview before sharing. In particular, check time zones and
+possible revisions in Health. A gap of zero could mean that both sources used readings from
+the same ring. The PNG omits warnings, dates, source names and individual nights.
 It cannot tell you which device is more accurate. The optional QR code opens the empty tool.
 Use **Copy link to the empty tool** to send just its public address.
 
