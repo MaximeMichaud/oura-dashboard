@@ -683,25 +683,26 @@ export const OuraRecords = (() => {
     return series[kind];
   }
 
-  // Read both measures in one pass only when the person requests active calories.
-  const activity = (blob) => readDaily(blob, "steps", null, true);
+  // Only read optional measures on request, in the same pass as their daily file.
+  const activity = (blob) => readDaily(blob, "steps", null, { includeBurn: true });
 
-  async function dayTable(blob, kind, includeBurn = false) {
+  async function dayTable(blob, kind, options) {
     const days = new Set();
-    const series = await readDaily(blob, kind, days, kind === "steps" && includeBurn);
+    const series = await readDaily(blob, kind, days, options);
     return { series, days };
   }
 
-  async function readDaily(blob, kind, days, burn = false) {
+  async function readDaily(blob, kind, days, { includeBurn, includeTemperature } = {}) {
     let names = DAILY.get(kind);
     if (!names) throw new Error("Choose sleepScore, readiness or steps.");
     checkCSV(blob);
     if (days && kind === "steps") names = { ...names, activityScore: "score" };
-    if (burn) names = { ...names, burn: "active_calories" };
+    if (kind === "steps" && includeBurn) names = { ...names, burn: "active_calories" };
+    if (kind === "readiness" && includeTemperature) names = { ...names, temp: "temperature_deviation" };
     const { columns, width, records, delimiter } = openDaily(decode(await bytes(blob)), names);
     const series = {};
     const fields = [];
-    for (const [key, index] of [[kind, columns.value], ["activityScore", columns.activityScore], ["burn", columns.burn]]) {
+    for (const [key, index] of [[kind, columns.value], ["activityScore", columns.activityScore], ["burn", columns.burn], ["temp", columns.temp]]) {
       if (index === undefined) continue;
       const data = { values: new Map(), skipped: 0, conflicts: 0 };
       series[key] = data;
@@ -784,7 +785,7 @@ export const OuraRecords = (() => {
         continue;
       }
       trimPadding(header);
-      if (!header.includes(names.day) || ![names.value, names.activityScore, names.burn].some(name => name && header.includes(name))) continue;
+      if (!header.includes(names.day) || ![names.value, names.activityScore, names.burn, names.temp].some(name => name && header.includes(name))) continue;
       const columns = {};
       for (const [key, name] of Object.entries(names)) {
         const index = header.indexOf(name);
@@ -802,6 +803,12 @@ export const OuraRecords = (() => {
   function dailyValue(cell, delimiter, kind, unworn) {
     const text = present(cell);
     if (text === null) return null;
+    // Deviation from baseline is a signed decimal in °C. Zero is a reading.
+    if (kind === "temp") {
+      if (!/^[+-]?\d+(?:[.,]\d+)?$/.test(text) || (delimiter === "," && text.includes(","))) return NaN;
+      if (text.replace(/\D/g, "").length > 15) return NaN;
+      return Number(text.replace(",", "."));
+    }
     const value = whole(text, delimiter);
     // Oura scores start at 1, so a zero is a missing measurement.
     if (kind !== "steps" && kind !== "burn") return value === 0 ? null : value <= 100 ? value : NaN;

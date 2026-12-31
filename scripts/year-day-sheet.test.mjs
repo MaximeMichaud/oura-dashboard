@@ -1241,3 +1241,92 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.deepEqual(errors, []);
   });
 }
+
+const deviations = {
+  "dailyreadiness.csv": [
+    "day;score;temperature_deviation;temperature_trend_deviation;temperature",
+    "2026-12-30;81;-0,17;4.1;37.5",
+    "2026-12-31;79;0;1;37.3",
+    "2027-01-01;0;0.23;0.67;38",
+    "2027-01-01;;0,23;0.14;37",
+    "2027-01-02;85;null;0.12;37",
+    "2027-01-03;77;-0.1;3;36",
+    "2027-01-03;77;0.14;0;35",
+    "2027-01-03;77;-0.1;4;36",
+    "2027-01-04;99;=2+4;3;37",
+  ].join("\n"),
+};
+
+test("temperature deviation uses readiness dates, including zero and days without scores, only on request", async () => {
+  const normal = await read(deviations);
+  assert.equal(normal.series.temp, undefined);
+  assert.equal(normal.keys.includes("temp"), false);
+  const source = await OuraRecords.daily(files(deviations)[0], "readiness");
+  for (const selection of [files(deviations), asZip(deviations)]) {
+    const data = await DaySheet.read(selection, OuraArchive, OuraRecords, undefined, { includeTemperature: true });
+    assert.deepEqual(data.series.readiness, source);
+    assert.equal(data.series.temp.skipped, 1);
+    assert.equal(data.series.temp.conflicts, 1);
+    const plan = DaySheet.select(data, ...data.bounds, ["readiness", "temp"]);
+    assert.deepEqual(plan.counts, [5, 3]);
+    assert.equal(DaySheet.csv(plan, ";"), [
+      "day;readiness_score;temperature_deviation_c", "2026-12-30;81;-0,17", "2026-12-31;79;0",
+      "2027-01-01;;0,23", "2027-01-02;85;", "2027-01-03;77;", "2027-01-04;99;", "",
+    ].join("\n"));
+  }
+});
+
+test("temperature deviation reads just the requested column and leaves a bad cell empty", async () => {
+  const open = csv => DaySheet.read(files({ "dailyreadiness.csv": csv }), OuraArchive, OuraRecords,
+    undefined, { includeTemperature: true });
+  const missing = await open("day,score,temperature_trend_deviation\n2026-01-01,91,-0.42");
+  assert.equal(missing.series.temp, undefined);
+  const noScore = await open("day,temperature_deviation\n2026-12-31,-0.133\n2027-01-01,+0.1");
+  assert.equal(noScore.series.readiness, undefined);
+  assert.equal(DaySheet.csv(DaySheet.select(noScore, ...noScore.bounds, ["temp"]), ","),
+    "day,temperature_deviation_c\n2026-12-31,-0.133\n2027-01-01,0.1\n");
+  await assert.rejects(open("day,score,temperature_deviation,Temperature_Deviation\n2026-01-01,91,-0.13,0.2"),
+    { code: "readiness" });
+  const bad = ["-0.4°C", "- 0.2", "NaN", "0.1.2", "1e300", "--2", "-2+3", '"-0,1"', "0x44"];
+  const data = await open(["day,score,temperature_deviation",
+    ...bad.map((cell, i) => "2026-09-0" + (i + 1) + ",85," + cell)].join("\n"));
+  assert.equal(data.series.temp.skipped, bad.length);
+  assert.equal(data.series.temp.values.size, 0);
+  assert.equal(data.series.readiness.values.size, bad.length);
+});
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " previews a signed temperature deviation, exports just that column and forgets it", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 } });
+    page.setDefaultTimeout(6500);
+    await page.goto(viewer + "?lang=fr#daily-csv");
+    assert.equal(await page.isChecked("#days-temp"), false);
+    await page.check("#days-temp");
+    await page.setInputFiles("#days-picker", ouraZip(deviations));
+    await page.waitForSelector("#days-data");
+    assert.match(await page.innerText("#days-issues"), /Écart de température \(°C\) · dates en conflit · 1/);
+    await page.click("#days-none");
+    await page.check('#days-totals input[value="temp"]');
+    const sample = await page.innerText("#days-table");
+    assert.match(sample, /-0,17 °C/);
+    assert.match(sample, /0 °C/);
+    assert.equal(await page.isVisible("#days-poster"), false);
+    const book = workbookValues(await download(page, "2026-12-30-2027-01-04.xlsx"));
+    assert.deepEqual(book[0], { A: "Date", B: "Écart de température (°C)" });
+    assert.deepEqual(book.slice(1).map(r => r.B), ["-0.17", "0", "0.23", undefined, undefined, undefined]);
+    await page.selectOption("#days-format", "csv");
+    const csv = await download(page, "2026-12-30-2027-01-04.csv");
+    assert.equal(csv.toString(), [
+      "day,temperature_deviation_c", "2026-12-30,-0.17", "2026-12-31,0", "2027-01-01,0.23",
+      "2027-01-02,", "2027-01-03,", "2027-01-04,", "",
+    ].join("\n"));
+    await page.click("#days-clear");
+    assert.equal(await page.isChecked("#days-temp"), false);
+    await page.setInputFiles("#days-picker", ouraZip(deviations));
+    await page.waitForSelector("#days-data");
+    assert.equal(await page.locator('#days-totals input[value="temp"]').count(), 0);
+    assert.doesNotMatch(await page.innerText("#days-data"), /température|°C/);
+  });
+}

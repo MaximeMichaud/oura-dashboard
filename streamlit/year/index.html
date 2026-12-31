@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/qL8xBdxT3HPKXyG90VTZ2qsmDpGBFKugMU6X/XHHsA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TAkEHJHLbwuIOuGpkWrK2tvf9tWO8AtgmUyQskkD2rs='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -7947,6 +7947,7 @@ SOFTWARE.
 <p id="days-intro" data-fr="Choisissez un seul export Oura pour obtenir une ligne par date dans Excel ou en CSV. Pour inclure le sommeil et la VFC, cochez « Ajouter les nuits ». Vous pouvez aussi créer une carte de vos totaux.">Get one row per date in Excel or CSV from a single Oura export. For sleep and HRV, select Add nights. You can also make a card of your totals.</p>
 <label class="daily-option"><input id="days-sleep" type="checkbox" autocomplete="off" aria-describedby="days-sleep-note"><span data-fr="Ajouter les nuits de sleepmodel.csv">Add nights from sleepmodel.csv</span></label>
 <label class="daily-option"><input id="days-burn" type="checkbox" autocomplete="off" aria-describedby="days-burn-note"><span data-fr="Ajouter les calories actives">Add active calories</span></label>
+<label class="daily-option"><input id="days-temp" type="checkbox" autocomplete="off" aria-describedby="days-temp-note"><span data-fr="Ajouter l’écart de température (°C)">Add temperature deviation (°C)</span></label>
 <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
 <button id="days-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
 <button class="primary" id="days-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV">Open ZIP or CSVs</span></button>
@@ -7960,6 +7961,7 @@ SOFTWARE.
 </ul>
 <p id="days-sleep-note" class="hint" data-fr="Avec sleepmodel.csv, ajoutez le sommeil, le temps au lit, les phases, la VFC, le pouls et les horaires du sommeil principal. Cochez cette case pour le CSV Wellness d’Intervals.icu.">Add sleepmodel.csv for time asleep, time in bed, stages, HRV, heart rate and times for the main sleep. Check this box for the Intervals.icu Wellness CSV.</p>
 <p id="days-burn-note" class="hint" data-fr="Les kcal de dailyactivity.csv restent au jour de l’activité, même sans nuit le lendemain.">Keep kcal from dailyactivity.csv on the activity date, even without a sleep record the next day.</p>
+<p id="days-temp-note" class="hint" data-fr="Le champ temperature_deviation de dailyreadiness.csv indique l’écart par rapport à votre référence Oura. Un zéro compte. La tendance sur trois jours est distincte.">The temperature_deviation field in dailyreadiness.csv shows the difference from your Oura baseline. Zero counts. The three-day trend is a separate measure.</p>
 </details>
 <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank" data-fr="Demander un export dans Oura Membership Hub">Request an export in Oura Membership Hub</a>
 </div>
@@ -9334,24 +9336,25 @@ return series[kind];
 }
 
 
-const activity=(blob)=>readDaily(blob,"steps",null,true);
+const activity=(blob)=>readDaily(blob,"steps",null,{includeBurn:true});
 
-async function dayTable(blob,kind,includeBurn=false){
+async function dayTable(blob,kind,options){
 const days=new Set();
-const series=await readDaily(blob,kind,days,kind=== "steps" &&includeBurn);
+const series=await readDaily(blob,kind,days,options);
 return{series,days};
 }
 
-async function readDaily(blob,kind,days,burn=false){
+async function readDaily(blob,kind,days,{includeBurn,includeTemperature}={}){
 let names=DAILY.get(kind);
 if(!names)throw new Error("Choose sleepScore, readiness or steps.");
 checkCSV(blob);
 if(days&&kind=== "steps")names={...names,activityScore:"score"};
-if(burn)names={...names,burn:"active_calories"};
+if(kind=== "steps" &&includeBurn)names={...names,burn:"active_calories"};
+if(kind=== "readiness" &&includeTemperature)names={...names,temp:"temperature_deviation"};
 const{columns,width,records,delimiter}=openDaily(decode(await bytes(blob)),names);
 const series={};
 const fields=[];
-for(const[key,index]of[[kind,columns.value],["activityScore",columns.activityScore],["burn",columns.burn]]){
+for(const[key,index]of[[kind,columns.value],["activityScore",columns.activityScore],["burn",columns.burn],["temp",columns.temp]]){
 if(index===undefined)continue;
 const data={values:new Map(),skipped:0,conflicts:0};
 series[key]=data;
@@ -9434,7 +9437,7 @@ header=(records.next().value??[]).map((cell)=>cell.trim().toLowerCase());
 continue;
 }
 trimPadding(header);
-if(!header.includes(names.day)|| ![names.value,names.activityScore,names.burn].some(name=>name&&header.includes(name)))continue;
+if(!header.includes(names.day)|| ![names.value,names.activityScore,names.burn,names.temp].some(name=>name&&header.includes(name)))continue;
 const columns={};
 for(const[key,name]of Object.entries(names)){
 const index=header.indexOf(name);
@@ -9452,6 +9455,12 @@ throw new Error("This is not the expected daily CSV. Choose the original file fr
 function dailyValue(cell,delimiter,kind,unworn){
 const text=present(cell);
 if(text===null)return null;
+
+if(kind=== "temp"){
+if (!/^[+-]?\d+(?:[.,]\d+)?$/.test(text) || (delimiter === "," && text.includes(","))) return NaN;
+if (text.replace(/\D/g, "").length > 15) return NaN;
+return Number(text.replace(",","."));
+}
 const value=whole(text,delimiter);
 
 if(kind!== "steps" &&kind!== "burn")return value===0?null:value<=100?value:NaN;
@@ -10984,11 +10993,12 @@ readiness:"dailyreadiness.csv",
 steps:"dailyactivity.csv",
 };
 const keys=["sleepScore","readiness","activityScore","steps"];
-const dailyKeys=[...keys,"burn"];
+const dailyKeys=[...keys,"burn","temp"];
 const sleepFile= "sleepmodel.csv";
 const nightly=["sleep","deep","light","rem","hrv","low","bed","wake"];
 const columns={
 sleepScore:"sleep_score",readiness:"readiness_score",activityScore:"activity_score",steps:"steps",burn:"active_calories",
+temp:"temperature_deviation_c",
 sleep:"sleep_seconds",inBed:"time_in_bed_seconds",deep:"deep_seconds",light:"light_seconds",rem:"rem_seconds",
 hrv:"hrv_ms",low:"lowest_hr_bpm",avgHr:"average_hr_bpm",bed:"bedtime_hh_mm",wake:"wake_time_hh_mm",
 };
@@ -11019,7 +11029,7 @@ return{members:found,zip:false};
 }
 
 async function read(selection,archive,records,signal,{
-excluded=[],includeNights=false,includeBurn=false,allowPartial=false,
+excluded=[],includeNights=false,includeBurn=false,includeTemperature=false,allowPartial=false,
 }={}){
 const{members:sources,zip}=await open(selection,archive,includeNights);
 if(signal?.aborted)return null;
@@ -11074,7 +11084,7 @@ continue;
 }
 if(signal?.aborted)return null;
 try{
-data=await records.dayTable(blob,kind,includeBurn);
+data=await records.dayTable(blob,kind,{includeBurn,includeTemperature});
 }catch{
 if(!canExclude)throw error(kind);
 unreadable.push(kind);
@@ -11092,7 +11102,7 @@ if(!first)throw error("DATES");
 return{
 separate:!zip&&sources.size>1,
 series,bounds:[first,last],excluded:[...excluded,...unreadable.map(kind=>files[kind])],
-nights,keys:[...(includeBurn?dailyKeys:keys),...nightKeys],
+nights,keys:[...keys,...(includeBurn?["burn"]:[]),...(includeTemperature?["temp"]:[]),...nightKeys],
 };
 }
 
@@ -11270,6 +11280,7 @@ readiness:t("Readiness","Préparation"),
 activityScore:t("Activity","Activité"),
 steps:t("Steps","Pas"),
 burn:t("Active calories","Calories actives"),
+temp:t("Temperature deviation (°C)","Écart de température (°C)"),
 });
 
 function focus(control){
@@ -11297,7 +11308,7 @@ get("progress").hidden=get("data").hidden=get("error").hidden=true;
 get("save").disabled=true;
 review(null);
 get("picker").value= "";
-get("sleep").checked=get("burn").checked=false;
+get("sleep").checked=get("burn").checked=get("temp").checked=false;
 get("step-totals").hidden=get("crowns").hidden=true;
 showTotals(null);
 get("sleep-sum").hidden=true;
@@ -11356,7 +11367,7 @@ const kept=data.series.activityScore?.unworn?.size;
 if(kept)notes.push(nonWearScores(kept,t));
 for(const key of DaySheet.dailyKeys){
 if(!data.keys.includes(key))continue;
-const file=DaySheet.files[key]??DaySheet.files.steps;
+const file=DaySheet.files[key=== "temp" ? "readiness":key]??DaySheet.files.steps;
 if(data.excluded.includes(file))continue;
 const item=data.series[key];
 if(!item)notes.push(names[key]+t(" · column or file absent"," · colonne ou fichier absent"));
@@ -11396,6 +11407,7 @@ return Math.floor(n / 3600) + ":" + part(n / 60) + ":" + part(n);
 }
 const text=DaySheet.value(key,n,t(",",";"));
 if(key=== "burn")return text+ " kcal";
+if(key=== "temp")return text+ " °C";
 return text+(key=== "hrv" ? " ms":key=== "low" ||key=== "avgHr" ? " bpm":"");
 }
 
@@ -11645,9 +11657,10 @@ task=next;
 get("start").hidden=get("error").hidden=true;
 get("progress").hidden=false;
 const includeNights=get("sleep").checked,includeBurn=get("burn").checked;
+const includeTemperature=get("temp").checked;
 try{
 const result=await DaySheet.read(files,OuraArchive,OuraRecords,next.signal,{
-excluded,includeNights,includeBurn,allowPartial:!excluded.length,
+excluded,includeNights,includeBurn,includeTemperature,allowPartial:!excluded.length,
 });
 if(!dialog.open||next.signal.aborted)return;
 
@@ -11658,6 +11671,7 @@ if(!accept){
 reset(cardYear);
 get("sleep").checked=includeNights;
 get("burn").checked=includeBurn;
+get("temp").checked=includeTemperature;
 focus(get("choose"));
 return;
 }
@@ -11693,6 +11707,7 @@ reset(cardYear);
 
 get("sleep").checked=includeNights&& !sleepError;
 get("burn").checked=includeBurn;
+get("temp").checked=includeTemperature;
 get("error").textContent=sleepError??dailyFileProblem(error,t,format);
 get("error").hidden=false;
 focus(get("error"));
@@ -23568,6 +23583,9 @@ const activity = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) 
 const week = /\b(weeks?|weekly|semaines?|hebdo(?:madaire)?s?)\b/.test(text);
 const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query.replace(/\b20\d\d\b/g, "")) && weeklySteps(text, tokens);
 const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
+const temperature = /^temperature_deviation(?:_c)?$/i.test(query.trim()) ||
+table&&tokens.includes("temperature")&&tokens.every(w=>
+/^(temperature|deviation|body|skin|daily|day|export|download|csv|excel|xlsx|spreadsheet|ecart|corporelle|cutanee|quotidienne|jour|exporter|telecharger|tableur)$/.test(w));
 const stepChecks = /^non_wear_time$/i.test(query.trim()) || table && checkSteps(text, tokens);
 const regularity=table&&scheduleTrend(text,tokens);
 const daytime=table&&daytimePulse(text,tokens);
@@ -23626,8 +23644,9 @@ const picks = !combined && !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.te
 const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
 const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
 const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-if(review||highs||month||weekly||stepChecks||regularity||timed||omit||range||mean||watchEntry||years||monthPair||tagCsv||tagDays||activity||trained||workouts||peak||minimum||picks||combined||dated||weekday)hint=true;
-let ranked=review?rank("partial","annual"):highs?rank("partial","crowns"):month?rank("partial",month):weekly||stepChecks?rank("partial","steps"):omit||trained?rank("partial","marks"):watchEntry?rank("partial","source"):timed?rank("all",...timed):range?rank("partial","sheet")
+if(temperature||review||highs||month||weekly||stepChecks||regularity||timed||omit||range||mean||watchEntry||years||monthPair||tagCsv||tagDays||activity||trained||workouts||peak||minimum||picks||combined||dated||weekday)hint=true;
+let ranked=temperature?rank("partial","days")
+:review?rank("partial","annual"):highs?rank("partial","crowns"):month?rank("partial",month):weekly||stepChecks?rank("partial","steps"):omit||trained?rank("partial","marks"):watchEntry?rank("partial","source"):timed?rank("all",...timed):range?rank("partial","sheet")
 :combined?rank("partial","naps")
 :mean||picks?rank("partial","totals"):years?rank("partial","years")
 :minimum||peak||regularity?rank("partial","trends")
@@ -23675,7 +23694,7 @@ list.append(section);
 const byMeasure=available&&(trained||years||weekday||matches[0]?.dataset.tool=== "trends");
 const missingHrv=byMeasure&& !available.includes("hrv")&&tokens.some(token=>token=== "hrv" ||token=== "vfc");
 const missingBed=byMeasure&& !available.includes("inBed")&&tokens.includes("timeinbed");
-return{matches,weekly,stepChecks,regularity,daytime,highs,month,picks,combined,peak,minimum,trained,omit,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years,
+return{matches,temperature,weekly,stepChecks,regularity,daytime,highs,month,picks,combined,peak,minimum,trained,omit,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years,
 suggested:(missingHrv||missingBed||hint||suggested)&&matches.length>0};
 }
 
@@ -26033,7 +26052,7 @@ const query=toolFilter.value.trim();
 const list=el("tools-list");
 el("current-zip").hidden= !toolZip|| !!query;
 const metrics=model&&[...el("trend-primary").options].map(option=>option.value);
-const{matches,weekly,stepChecks,regularity,daytime,highs,month,picks,combined,peak,minimum,trained,omit,suggested,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years}=ToolSearch.search(list,toolGroups,query,OuraArchive.csvName,metrics,
+const{matches,temperature,weekly,stepChecks,regularity,daytime,highs,month,picks,combined,peak,minimum,trained,omit,suggested,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years}=ToolSearch.search(list,toolGroups,query,OuraArchive.csvName,metrics,
 !lastStageDate&& !el("open-trace").hidden&&traces?.get(el("date").value)?.phases);
 const totals=list.querySelector("[data-tool=totals]");
 if(totals&&totals.hasAttribute("data-picks")!==picks){
@@ -26071,6 +26090,9 @@ put("tool-count",!query? "":omit
 "Suggestion · Ouvrez Marquer des nuits, puis Utiliser mes séances Oura. Choisissez la première nuit de chaque séance.")
 :activity&&(!model||homeTool)
 ?activityHint(activity,!!model)
+:temperature
+?t("Suggestion · Check Add temperature deviation before opening the Oura ZIP or dailyreadiness.csv.",
+"Suggestion · Cochez Ajouter l’écart de température avant d’ouvrir le ZIP Oura ou dailyreadiness.csv.")
 :daytime
 ?t("Suggestion · Choose Daily mean · awake for readings labeled awake. Group by day, week or month.",
 "Suggestion · Choisissez Moyenne par jour · awake pour les relevés classés awake. Regroupez-les par jour, semaine ou mois.")

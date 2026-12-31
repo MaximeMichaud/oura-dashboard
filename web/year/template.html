@@ -1899,7 +1899,8 @@
   <p id="days-card-year" hidden></p>
   <p id="days-intro" data-fr="Choisissez un seul export Oura pour obtenir une ligne par date dans Excel ou en CSV. Pour inclure le sommeil et la VFC, cochez « Ajouter les nuits ». Vous pouvez aussi créer une carte de vos totaux.">Get one row per date in Excel or CSV from a single Oura export. For sleep and HRV, select Add nights. You can also make a card of your totals.</p>
   <label class="daily-option"><input id="days-sleep" type="checkbox" autocomplete="off" aria-describedby="days-sleep-note"><span data-fr="Ajouter les nuits de sleepmodel.csv">Add nights from sleepmodel.csv</span></label>
-    <label class="daily-option"><input id="days-burn" type="checkbox" autocomplete="off" aria-describedby="days-burn-note"><span data-fr="Ajouter les calories actives">Add active calories</span></label>
+  <label class="daily-option"><input id="days-burn" type="checkbox" autocomplete="off" aria-describedby="days-burn-note"><span data-fr="Ajouter les calories actives">Add active calories</span></label>
+  <label class="daily-option"><input id="days-temp" type="checkbox" autocomplete="off" aria-describedby="days-temp-note"><span data-fr="Ajouter l’écart de température (°C)">Add temperature deviation (°C)</span></label>
   <input type="file" id="days-picker" accept=".zip,.csv" multiple hidden>
   <button id="days-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="days-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir le ZIP ou les CSV">Open ZIP or CSVs</span></button>
@@ -1913,6 +1914,7 @@
    </ul>
    <p id="days-sleep-note" class="hint" data-fr="Avec sleepmodel.csv, ajoutez le sommeil, le temps au lit, les phases, la VFC, le pouls et les horaires du sommeil principal. Cochez cette case pour le CSV Wellness d’Intervals.icu.">Add sleepmodel.csv for time asleep, time in bed, stages, HRV, heart rate and times for the main sleep. Check this box for the Intervals.icu Wellness CSV.</p>
    <p id="days-burn-note" class="hint" data-fr="Les kcal de dailyactivity.csv restent au jour de l’activité, même sans nuit le lendemain.">Keep kcal from dailyactivity.csv on the activity date, even without a sleep record the next day.</p>
+   <p id="days-temp-note" class="hint" data-fr="Le champ temperature_deviation de dailyreadiness.csv indique l’écart par rapport à votre référence Oura. Un zéro compte. La tendance sur trois jours est distincte.">The temperature_deviation field in dailyreadiness.csv shows the difference from your Oura baseline. Zero counts. The three-day trend is a separate measure.</p>
   </details>
   <a href="https://membership.ouraring.com/" rel="noreferrer" target="_blank" data-fr="Demander un export dans Oura Membership Hub">Request an export in Oura Membership Hub</a>
  </div>

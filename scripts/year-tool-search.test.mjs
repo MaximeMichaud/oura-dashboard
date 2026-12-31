@@ -896,6 +896,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["moyennes mensuelles plusieurs années", "totals"],
         ["compare January with March", "dates"], ["comparer janvier et mai", "dates"],
         ["cet été contre l’été dernier", "dates"],
+        ["Temperature deviation", "days"], ["export my body temperature", "days"],
+        ["température en CSV", "days"], ["écart de température", "days"],
+        ["temperature_deviation", "days"], ["temperature_deviation_c", "days"],
         ["Moyenne de sommeil sur une période", "sheet"],
         ["My total sleep between two dates", "sheet"],
         ["How many hours did I sleep in the last 7 days?", "sheet"],
@@ -914,6 +917,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.match(await page.innerText("#tool-count"), /suggestion/i);
         await input.press("Enter");
         assert.ok(await input.evaluate(el => el === document.activeElement));
+      }
+      for (const query of ["raw temperature", "current temperature outside", "why is my temperature high?",
+        "temperature_trend_deviation", "température absolue", "température de ma chambre", "température minute par minute"]) {
+        await input.fill(query);
+        assert.ok(!(await results(page)).includes("days"), query);
       }
       for (const file of ["sleepmodel.csv", "sleep.csv"]) {
         await input.fill(file);

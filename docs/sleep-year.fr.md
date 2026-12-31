@@ -539,8 +539,9 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
 
 1. Pour réunir sommeil et activité dans un même tableau, cochez **Ajouter les nuits de
    sleepmodel.csv** avant d’ouvrir le fichier. Pour voir les kcal par date d’activité,
-   cochez **Ajouter les calories actives**. Les deux cases sont décochées au départ.
-   Laissez-les ainsi pour lire uniquement les scores quotidiens et les pas.
+   cochez **Ajouter les calories actives**. Pour connaître l’écart par rapport à votre
+   référence Oura, cochez **Ajouter l’écart de température (°C)**. Laissez les trois
+   cases décochées pour lire uniquement les scores quotidiens et les pas.
 2. Choisissez **Ouvrir le ZIP ou les CSV**. Ouvrez votre [ZIP Oura](#obtenir-le-fichier)
    ou sélectionnez ensemble les CSV d’origine d’une même personne dans un seul dossier
    `App Data`. Incluez `sleepmodel.csv` si vous avez coché les nuits. Avec des CSV séparés,
@@ -610,8 +611,17 @@ aucun fichier ni aucune mesure. L’image porte le nom `oura-totals.png`.
 | Fichier d’origine | Colonnes requises | Colonnes après `day` |
 | --- | --- | --- |
 | `dailysleep.csv` | `day`, `score` | `sleep_score` |
-| `dailyreadiness.csv` | `day`, `score` | `readiness_score` |
+| `dailyreadiness.csv` | `day` et soit `score`, soit, sur demande, `temperature_deviation` | `readiness_score` et, sur demande, `temperature_deviation_c` |
 | `dailyactivity.csv` | `day` et au moins une colonne parmi `score`, `steps` et, sur demande, `active_calories` | `activity_score`, `steps` et, sur demande, `active_calories` |
+
+Avec **Ajouter l’écart de température (°C)**, le [tableau quotidien](https://maximemichaud.github.io/oura-dashboard/?lang=fr#daily-csv)
+lit `temperature_deviation` à la date de la préparation. Par exemple, `-0.17`
+signifie 0,17 °C sous votre [référence Oura](https://support.ouraring.com/hc/fr/articles/360025587493).
+Zéro indique une mesure égale à la référence. Une valeur manquante laisse une case vide.
+L’écart peut exister sans score et inversement. Le lecteur laisse de côté la tendance
+sur trois jours et ne peut pas retrouver une température absolue. L’écart figure
+seulement dans le tableau et son export Excel ou CSV. Vous pouvez choisir cette
+seule colonne à côté de la date. La carte des totaux l’omet.
 
 Avec **Ajouter les calories actives**, le 31 décembre reste le 31 décembre,
 même sans nuit le 1er janvier. Seule la colonne `active_calories` fournit cette estimation en kcal.

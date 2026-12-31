@@ -502,7 +502,8 @@ puts those same steps beside the sleep dated January 1.
 
 1. To get sleep and activity in one spreadsheet, check **Add nights from sleepmodel.csv**
    before opening your file. To see kcal on each activity date, check **Add active calories**.
-   Both boxes start unchecked. To get daily scores and steps alone, leave them that way.
+   For the difference from your Oura temperature baseline, check **Add temperature
+   deviation (°C)**. Leave all three unchecked for daily scores and steps alone.
 2. Choose **Open ZIP or CSVs**. Open your [Oura ZIP](#get-your-own-data) or select the
    original CSVs together from one person's `App Data` folder. Include `sleepmodel.csv`
    if you checked **Add nights**. When you select separate CSVs, the browser cannot tell
@@ -567,8 +568,17 @@ the link. The PNG is named `oura-totals.png`.
 | Original file | Required columns | Output after `day` |
 | --- | --- | --- |
 | `dailysleep.csv` | `day`, `score` | `sleep_score` |
-| `dailyreadiness.csv` | `day`, `score` | `readiness_score` |
+| `dailyreadiness.csv` | `day` and either `score` or, if selected, `temperature_deviation` | `readiness_score` and optionally `temperature_deviation_c` |
 | `dailyactivity.csv` | `day` and at least one of `score`, `steps` or, if selected, `active_calories` | `activity_score`, `steps` and optionally `active_calories` |
+
+With **Add temperature deviation (°C)**, the [daily table](https://maximemichaud.github.io/oura-dashboard/#daily-csv)
+reads `temperature_deviation` on the readiness date. For example, `-0.17` means
+0.17 °C below your [Oura baseline](https://support.ouraring.com/hc/en-us/articles/360025587493-Body-Temperature).
+Zero means the reading was at baseline. A missing value stays blank. A score can be
+missing on a day with a deviation, and vice versa. The viewer leaves out the separate
+three-day trend and cannot recover an absolute temperature. The deviation appears only
+in the table and its Excel or CSV download. You can select it as the only column beside
+the date. The totals card omits it.
 
 With **Add active calories**, December 31 stays December 31, even when January 1
 has no sleep record. Only the `active_calories` column supplies this estimate in kcal.
