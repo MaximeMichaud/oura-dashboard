@@ -249,9 +249,24 @@ export const ToolSearch = (() => {
     return /\b(wake up|woke up)\b.*\b(during the night|middle of the night|last night)\b/.test(text);
   }
 
+  // The night chart locates each tied low or high. A daytime summary and
+  // a trend of nightly minima do not give the time within a night.
+  const pulseTimeWords = new Set(words(
+    "time lowest highest minimum maximum resting heart rate hr pulse rhr last night overnight during sleep sleeping " +
+    "its hit reach point heure moment quand pouls fréquence rythme cardiaque repos plus bas basse haut haute élevé élevée " +
+    "minimale maximale minimal maximal était il elle été atteint nuit pendant sommeil nocturne"
+  ));
+  function pulseTime(text) {
+    return /\b(time|when|heure|quand|moment)\b/.test(text) &&
+      /\b(heart rate|pulse|hr|rhr|pouls|(?:frequence|rythme) cardiaque)\b/.test(text) &&
+      /\b(lowest|highest|minim(?:um|ale?)|maxim(?:um|ale?)|plus (?:bas|basse|haute?|elevee?))\b/.test(text) &&
+      words(text).every(word => filler.has(word) || pulseTimeWords.has(word));
+  }
+
   // Match the names of the charts even when the open report lacks samples.
   // Falling back to individual words can turn “several nights” into Mark nights.
   function overnightChart(text, hasStages) {
+    if (pulseTime(text)) return "night";
     if (/^(?:inside (?:a|one) night|explore (?:this|one|a) night|(?:night|nightly) details?|details? (?:for|of) (?:one|a|this) night|(?:details? (?:d une|de (?:la|cette))|explorer (?:cette|une|la)) nuit)$/.test(text)) return "night";
     if (/^(?:(?:compare )?(?:sleep )?stages (?:across|for|over) (?:(?:several|multiple) )?nights|(?:comparer (?:les )?)?phases (?:de |du )?(?:sommeil )?(?:(?:de|sur) )?plusieurs nuits)$/.test(text)) return "stages";
     if (/^(?:(?:my )?(?:sleep )?stages|(?:(?:mes|les) )?phases(?: (?:de|du) sommeil)?|hypnogram(?:me)?)$/.test(text)) return hasStages ? "night" : "stages";

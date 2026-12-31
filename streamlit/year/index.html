@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4MK55Yx6PRtawxyWz9ZVOqXBEUDQ1nWxc0uAZAuMyxM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nGDVQeNK9GWsCxr5MWnUwFIydZ2DNAK6dvejrob39bE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -23429,7 +23429,22 @@ return /\b(wake up|woke up)\b.*\b(during the night|middle of the night|last nigh
 
 
 
+const pulseTimeWords=new Set(words(
+"time lowest highest minimum maximum resting heart rate hr pulse rhr last night overnight during sleep sleeping " +
+"its hit reach point heure moment quand pouls fréquence rythme cardiaque repos plus bas basse haut haute élevé élevée " +
+"minimale maximale minimal maximal était il elle été atteint nuit pendant sommeil nocturne"
+));
+function pulseTime(text){
+return /\b(time|when|heure|quand|moment)\b/.test(text) &&
+/\b(heart rate|pulse|hr|rhr|pouls|(?:frequence|rythme) cardiaque)\b/.test(text) &&
+/\b(lowest|highest|minim(?:um|ale?)|maxim(?:um|ale?)|plus (?:bas|basse|haute?|elevee?))\b/.test(text) &&
+words(text).every(word=>filler.has(word)||pulseTimeWords.has(word));
+}
+
+
+
 function overnightChart(text,hasStages){
+if(pulseTime(text))return "night";
 if (/^(?:inside (?:a|one) night|explore (?:this|one|a) night|(?:night|nightly) details?|details? (?:for|of) (?:one|a|this) night|(?:details? (?:d une|de (?:la|cette))|explorer (?:cette|une|la)) nuit)$/.test(text)) return "night";
 if (/^(?:(?:compare )?(?:sleep )?stages (?:across|for|over) (?:(?:several|multiple) )?nights|(?:comparer (?:les )?)?phases (?:de |du )?(?:sommeil )?(?:(?:de|sur) )?plusieurs nuits)$/.test(text)) return "stages";
 if (/^(?:(?:my )?(?:sleep )?stages|(?:(?:mes|les) )?phases(?: (?:de|du) sommeil)?|hypnogram(?:me)?)$/.test(text)) return hasStages ? "night" : "stages";
