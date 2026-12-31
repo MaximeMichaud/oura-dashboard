@@ -281,6 +281,7 @@ SOFTWARE.
   </details>
   <details>
    <summary>Why is a date missing?</summary>
+   <p>The viewer trims spaces at both ends of a custom name. It groups equivalent spellings of the same accented letter, but keeps <b>Café</b>, <b>café</b> and <b>Cafe</b> separate. It skips names over 160 UTF-16 units. Some emoji count as two or more.</p>
    <p>Only the start of an event counts. A trip that lasted a week may have just one start date. A date can appear in the tag history and still be outside the comparison window or have no recorded night.</p>
    <p>If your ZIP offers both <b>tag.csv</b> and <b>enhancedtag.csv</b>, try each separately. For extracted files, choose <b>customtagtype.csv</b> with <b>tag.csv</b> to include custom names. Check the warnings for skipped records.</p>
   </details>
