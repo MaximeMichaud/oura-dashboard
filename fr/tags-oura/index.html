@@ -8,7 +8,7 @@
 <meta name="robots" content="max-image-preview:large">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CfJY27L5AVWcmDj1Mnl9TiiMZzxhg7VKtwpMfzm6N70='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Retrouver ses tags Oura par date et comparer ses nuits | Oura Dashboard</title>
-<meta name="description" content="Retrouvez un tag Oura personnalisé et exportez ses dates en CSV. Comptez les jours par mois ou comparez les nuits. Le ZIP reste sur votre appareil.">
+<meta name="description" content="Exportez vos tags Oura vers Excel ou les dates d’un tag en CSV. Comptez les jours par mois ou comparez les nuits. Le ZIP reste sur votre appareil.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/">
 <link rel="alternate" hreflang="en" href="https://maximemichaud.github.io/oura-dashboard/oura-tags/">
 <link rel="alternate" hreflang="fr" href="https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/">
@@ -17,7 +17,7 @@
 <meta property="og:locale" content="fr_CA">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="Retrouver ses tags Oura par date et comparer ses nuits">
-<meta property="og:description" content="Retrouvez un tag Oura personnalisé et exportez ses dates en CSV. Comptez les jours par mois ou comparez les nuits. Le ZIP reste sur votre appareil.">
+<meta property="og:description" content="Exportez vos tags Oura vers Excel ou les dates d’un tag en CSV. Comptez les jours par mois ou comparez les nuits. Le ZIP reste sur votre appareil.">
 <meta property="og:url" content="https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/">
 <meta property="og:image" content="https://maximemichaud.github.io/oura-dashboard/fr/tags-oura/preview.png">
 <meta property="og:image:width" content="1200">
@@ -224,7 +224,7 @@ SOFTWARE.
  <div>
   <p class="eyebrow">Oura Ring · Historique des tags</p>
   <h1>Quand ai-je utilisé <em>ce tag ?</em></h1>
-  <p class="lead">Choisissez un tag pour voir ses dates par mois ou télécharger un CSV. Vous pouvez aussi choisir un jour pour retrouver les tags qui ont commencé ce jour-là. Votre ZIP Oura ou vos fichiers de tags suffisent.</p>
+  <p class="lead">Retrouvez vos tags par date dans le ZIP Oura ou les fichiers de tags. Consultez les dates d’un tag par mois, téléchargez-les en CSV ou enregistrez tous vos tags dans Excel.</p>
   <a id="convert" href="../../index.html?lang=fr#tag-dates">Retrouver mes dates <span aria-hidden="true">→</span></a>
   <p class="note">Bêta · Le navigateur lit le fichier sur votre appareil.</p>
  </div>
@@ -268,6 +268,11 @@ SOFTWARE.
    <summary>Que signifie l’écart ?</summary>
    <p>Le lecteur compare la durée médiane des nuits marquées à celle des autres nuits enregistrées. Il faut cinq nuits par groupe. La période initiale couvre jusqu’à 28 jours. Vous pouvez l’étendre à tout votre historique dans l’aperçu.</p>
    <p>Vous pouvez avoir oublié de marquer une marche. Un écart entre les groupes ne permet pas d’en attribuer la cause à la marche.</p>
+  </details>
+  <details>
+   <summary>Comment enregistrer tous mes tags Oura dans Excel ?
+   <p>Ouvrez <b>Retrouver mes dates</b> et choisissez votre ZIP. Si vous voyez deux historiques, choisissez-en un. Les dates peuvent différer. Utilisez <b>Changer de fichier</b> pour vérifier l’autre. Ouvrez <b>Excel · Tous les tags de cet historique</b>, puis <b>Enregistrer les noms et les dates (XLSX)</b>.</p>
+   <p>Gardez <code>oura-tags.xlsx</code> privé. Il contient toutes les années et tous les noms, même si vous filtrez la liste. Filtrez <b>Date</b> pour retrouver les tags qui ont commencé ce jour-là. Un même tag ne figure qu’une fois par date. Le classeur exclut les commentaires, les identifiants et les relevés de sommeil.</p>
   </details>
   <details>
    <summary>Comment exporter un tag vers un tableur ?</summary>

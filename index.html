@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ud5RK4PzzhGdFeCP+4HmTG45bP2b9hFeNwbOjdLwajY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HHCNLIyPJSYDib7Kj9iISKow4aIH1+IvcI7N4GzcC9c='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -7300,7 +7300,7 @@ SOFTWARE.
 <h2 id="tag-title" tabindex="-1" autofocus data-fr="Marquer des nuits par tag">Mark nights by tag</h2>
 <p class=hint id="tag-span"></p>
 <section id="tag-start">
-<p id="tag-standalone" data-fr="Bêta · Choisissez votre ZIP Oura ou vos CSV de tags. Partez d’un tag ou d’une date, même sans relevé de sommeil. Seuls les fichiers de tags sont lus, ici sur votre appareil.">Beta · Choose your Oura ZIP or tag CSV files. Start with a tag or a date, even without sleep records. Only the tag files are read, here on your device.</p>
+<p id="tag-standalone" data-fr="Bêta · Choisissez votre ZIP Oura ou vos CSV de tags. Retrouvez un jour, un tag ou tous vos tags dans Excel. Seuls les fichiers de tags sont lus sur cet appareil.">Beta · Choose your Oura ZIP or tag CSV files. Look up a date or a tag, or get all tags in Excel. Only tag files are read on this device.</p>
 <p id="tag-intro" data-workout="Choose the same person’s Oura ZIP or workout.csv. Only workout.csv is read on this device. Check the dates. Separate files can come from different people." data-workout-fr="Choisissez le ZIP Oura ou le fichier workout.csv de la personne du bilan. Seul workout.csv est lu sur cet appareil. Vérifiez les dates. Des fichiers séparés peuvent provenir de personnes différentes." data-fr="Choisissez le ZIP Oura de la personne du bilan. L’outil lit uniquement les fichiers de tags sur cet appareil.">Choose the Oura ZIP for the person in this report. This tool reads only the tag files on this device.</p>
 <button id="tag-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
 <button class=primary id="tag-choose" data-workout="Choose ZIP or workout.csv" data-workout-fr="Choisir le ZIP ou workout.csv" data-fr="Choisir le ZIP ou les CSV">Choose ZIP or CSV files</button>
@@ -7333,6 +7333,12 @@ SOFTWARE.
 </div>
 <p class=hint id="tag-found" role="status"></p>
 <div id="tag-hits" class="tag-actions"></div>
+</details>
+<details id="tag-book">
+<summary data-fr="Excel · Tous les tags de cet historique">Excel · All tags in this history</summary>
+<p class=hint id="tag-private" data-fr="Classeur privé. Tous les noms et toutes les années, même si vous avez filtré la liste. Une ligne par tag et par date de début, sans notes.">Private workbook. All names and years, even if you filtered the list. One row per tag and start date, without notes.</p>
+<button class=secondary id="tag-xlsx" aria-describedby="tag-private" data-fr="Enregistrer les noms et les dates (XLSX)">Save names and dates (XLSX)</button>
+<p role="alert" id="tag-error"></p>
 </details>
 <details id="tag-history" hidden>
 <summary data-fr="Dates de début par mois">Start dates by month</summary>
@@ -7403,7 +7409,7 @@ SOFTWARE.
 <p id="tag-keep" class="hint"></p>
 <button class=primary id="tag-apply"></button>
 </section>
-<p class=hint data-fr="Les noms s’affichent ici uniquement. Fermer efface cette liste.">Names appear here only. Closing clears this list.</p>
+<p class=hint data-fr="Fermer efface cette liste à l’écran.">Closing clears this list from the screen.</p>
 <div class=tag-actions>
 <button class=secondary id="tag-cancel" data-fr="Annuler">Cancel</button>
 <button class=simple id="tag-retry" hidden data-fr="Changer de fichier">Change file</button>
@@ -17653,6 +17659,12 @@ targets.map(([kind,path],i)=>
   function cell(row, key, ref) {
     let value = row[key];
     if (value == null) return "";
+    if (key === "tag" || key === "custom") {
+      // Write literal text, including names that look like formulas or OOXML escapes.
+      if (/[\ufffe\uffff]/.test(value)) throw new Error("Invalid label.");
+      const name = text(value).replace(/_(?=x[0-9a-f]{4}_)/gi, "_x005F_");
+      return `<c r="${ref}" t="inlineStr"><is><t>${name}</t></is></c>`;
+    }
     // The 1900 date system counts calendar days from 1899-12-30 for all
     // supported dates (2000 onwards). Native time cells store fractions of a day.
     let style = 0;
@@ -19141,6 +19153,8 @@ listMonths();
 function reset(){
 cancel?.abort();
 cancel=sources=tags=preview=comparison=null;
+get("book").open=false;
+set("error","");
 refresh();
 historyFor(null);
 get("reuse").hidden= !canReuse("tag");
@@ -19345,10 +19359,16 @@ set("message",t("Reading tags…","Lecture des tags…"));
 try{
 const result=await reader.read(sources,file,signal);
 if(signal.aborted|| !box.open)return;
+const other=file==="tag.csv"?"enhancedtag.csv":"tag.csv";
+const both=sources.has(other);
 sources=null;
 tags=result.tags;
 const{skipped,conflicts,unnamed,multiple}=result.warnings;
 const notices=[file];
+if(both)notices.push(other+t(
+" was not read. It may have other dates. Use Change file to check.",
+" n’a pas été lu. Il peut contenir d’autres dates. Utilisez Changer de fichier pour vérifier.",
+));
 if(skipped)notices.push(t("Skipped rows or codes","Lignes ou codes écartés")+" · "+skipped);
 if(conflicts)notices.push(t("Conflicting events skipped","Événements contradictoires écartés")+" · "+conflicts);
 if(unnamed)notices.push(t("Custom tags without a unique name skipped","Tags personnalisés sans nom unique écartés")+" · "+unnamed);
@@ -19399,7 +19419,7 @@ get("reuse").hidden= !canReuse(workout?"workouts":"tag");
 for(const[label,english]of activityLabels){
 label.textContent=workout?t(label.dataset.workout,label.dataset.workoutFr):t(english,label.dataset.fr);
 }
-lookup.hidden= !!report;
+get("book").hidden=lookup.hidden= !!report;
 get("align").hidden= !report;
 get("standalone").hidden= !!report;
 get("intro").hidden= !report;
@@ -19454,6 +19474,19 @@ show();
 listen("year","change",listMonths);
 listen("csv","click",()=>exportDates(false));
 listen("all","click",()=>exportDates(true));
+listen("xlsx","click",()=>{
+if(!box.open||comparison|| !get("book").open|| !tags?.length)return;
+const rows=tags.flatMap(tag=>tag.dates.map(day=>({
+day,[tag.custom?"custom":"tag"]:tag.name,
+}))).sort((a,b)=>a.day.localeCompare(b.day));
+const metricLabels={tag:t("Oura tag","Tag Oura"),custom:t("Custom tag","Tag personnalisé")};
+try{
+download(NightWorkbook.file({source:"oura",rows,keys:["tag","custom"]},{metricLabels,t},OuraArchive),"oura-tags.xlsx");
+}catch{
+set("error",t("Could not make this workbook. Try the date CSV for one tag.",
+"Classeur indisponible. Essayez le CSV des dates d’un tag."));
+}
+});
 listen("compare","toggle",compareTag);
 listen("another","click",()=>name.focus());
 listen("when","change",show);
@@ -24313,9 +24346,9 @@ tokens.every(token=>token==="mois"||yearWords.has(token))&&
 text.split(" ").filter(word=>months.has(word)).length===2&&
 /\b(vs|versus|compare|comparer|compared|contre|comparaison|comparison)\b/.test(text);
 const tag = w => /^(tags?|etiquettes?)$/.test(w);
-const file = w => /^(csv|excel|spreadsheet|tableur|export|exporter|download|telecharger)$/.test(w);
+const file = w => /^(csv|excel|xlsx|spreadsheet|tableur|export|exporter|download|telecharger|history|historique)$/.test(w);
 const tagCsv = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && tokens.some(tag) && tokens.some(file) &&
-tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers)$/.test(w));
+tokens.every(w => tag(w) || file(w) || /^(custom|personnalisees?|personnalises?|dates?|days?|jours?|start|debut|save|enregistrer|vers|all|names?|tout(es)?|tous|noms?|pour|fichier|cet)$/.test(w));
 const tagDays = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) &&
 /\b(?:(?:which|what) (?:dates?|days?|evenings?)|quels? (?:jours?|soirs?)|quelles? dates?)\b/.test(text) &&
 /\b(?:tag|tagged|etiquette)\b/.test(text);
