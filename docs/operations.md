@@ -600,7 +600,7 @@ Without a backfill, dates outside the sync overlap retain the last value written
 | Database unavailable | Check `docker compose ps` and database settings. Choose **Try again** when PostgreSQL is healthy. Streamlit keeps the same data source. |
 | No OAuth token yet | Run `make oauth-setup`, then recreate ingestion with `docker compose --profile ingestion up -d` (a plain `restart` does not reload `.env`) |
 | Legacy token expired | Run `make oauth-setup`, remove the invalid legacy value from `.env`, then run `docker compose --profile ingestion up -d`. |
-| "No data" on panels | Check `make status` - if sync_log is empty, the initial import is still running |
+| "No data" on panels | Run `make status`. Check that `ingestion` is running. An empty `sync_log` can also mean the importer never started. [Check the first import](setup.md#check-your-first-import). |
 | PostgreSQL connection refused | Wait for the healthcheck - Postgres can take a few seconds to start |
 | Postgres container stays unhealthy after a major version bump | Follow the [PostgreSQL upgrade and rollback instructions](#upgrade-an-existing-installation) |
 | Ingestion stuck | Check `docker compose logs ingestion` for error details |

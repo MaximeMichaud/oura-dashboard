@@ -377,9 +377,16 @@ def display(args, result, today: date):
             print("A successful import is dated in the future. Check the database server's clock.")
         if result["sleep_view_pending"]:
             print("Main nights differ from the import. Retry after sync, then check importer logs for sleep_primary.")
+        first_run = "no_successful_sync" in result["problems"]
+        if result["failed_last_attempt"]:
+            print("Check 'docker compose logs ingestion' for the failed collections.")
+            print("If Oura denied access, check the app's permissions and your Oura membership.")
+        elif first_run:
+            print("No successful import recorded yet. Run 'make status' and check that ingestion is running.")
+            print("A first import can take several minutes.")
         if result["ring"] == "silent":
             print("Open the Oura app and let the ring sync. The importer can only read what reaches Oura.")
-        if result["ring"] == "unknown":
+        if result["ring"] == "unknown" and not first_run and not result["failed_last_attempt"]:
             print("Check the heart rate and battery imports before drawing conclusions about the ring.")
         return
     rows = result["rows"]

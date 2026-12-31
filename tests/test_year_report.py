@@ -1070,6 +1070,7 @@ def test_no_history_leaves_the_home_page_usable(home):
     provider.available_nights = Mock(return_value=[])
     app, downloads = home(provider, "postgresql")
     assert "No main night recorded yet" in _section(app).info[0].value and not downloads
+    assert "./oura status" in _section(app).info[0].value
     assert "Explore your data" in [item.value for item in app.subheader]
 
 

@@ -340,8 +340,17 @@ The ingestion service will start syncing your data immediately (full history fro
 
 ## Check your first import
 
-Open [Streamlit](http://localhost:8501) or [Grafana](http://localhost:3000). Run `make status` to
-check the last successful sync for each collection, then look for your latest night in **Sleep**.
+Open [Streamlit](http://localhost:8501) or [Grafana](http://localhost:3000).
+On the Docker host, run [`./oura status`](cli.md). Look for `latest_sleep_day` and check
+the date in **Sleep**. Run `./oura today` for today's readings. The latest night can appear
+while other collections are still loading. A missing score can arrive later.
+
+* If nothing has finished yet, run `make status`. Check that `ingestion` is running. An
+  empty sync log alone cannot tell you whether the first import has started.
+* If `failed_last_attempt` lists a collection, check `docker compose logs ingestion`
+  for that collection. If Oura refused access, check the [permissions](#authorize-oura)
+  and your membership. Keep the logs private.
+
 The scheduler runs every 30 minutes by default and revisits the last eight days to pick up late changes.
 Heart rate and battery history start with the latest 90 days by default.
 

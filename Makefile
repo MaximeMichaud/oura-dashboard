@@ -29,7 +29,7 @@ logs:
 	docker compose --profile ingestion logs -f
 
 status:
-	@docker compose ps
+	@docker compose --profile ingestion ps --all
 	@echo ""
 	@echo "--- Sync Log ---"
 	@docker compose exec -T postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "SELECT endpoint, last_sync_date, record_count, last_success_at, consecutive_failures FROM sync_log ORDER BY endpoint;"'

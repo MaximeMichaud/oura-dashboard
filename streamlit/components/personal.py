@@ -290,6 +290,11 @@ def show_night_history(provider, start: date, end: date) -> None:
                 "No main sleep readings in this period. Choose a different date range or open a newer export. "
                 "A day can have a sleep score without a detailed night."
             )
+        elif st.session_state.get("provider_mode") == "postgresql":
+            st.info(
+                "No main sleep readings in this period. Check `./oura status` on the Docker host. "
+                "If sleep has finished importing, try a longer date range or sync the ring in the Oura app."
+            )
         else:
             st.info(
                 "No main sleep readings in this period. Sync your ring in the Oura app or choose a longer time range. "

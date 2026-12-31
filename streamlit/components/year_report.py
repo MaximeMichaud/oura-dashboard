@@ -37,6 +37,11 @@ def show_sleep_year(provider, timezone: str) -> None:
             if not years:
                 if st.session_state.get("provider_mode") == "export":
                     st.info(f"These files have no main night with a measured duration on or before {today}.")
+                elif st.session_state.get("provider_mode") == "postgresql":
+                    st.info(
+                        "No main night recorded yet with a duration. On the Docker host, run `./oura status` "
+                        "to see which collections have finished."
+                    )
                 else:
                     st.info("No main night recorded yet with a duration. Sync your ring in the Oura app.")
                 return

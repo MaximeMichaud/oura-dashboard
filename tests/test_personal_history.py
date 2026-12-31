@@ -224,6 +224,7 @@ def test_short_window_keeps_reference_history_but_never_exports_it(connected):
     app.run()
     assert not app.get("plotly_chart")
     assert any("No main sleep readings" in msg.value for msg in app.info)
+    assert any("./oura status" in msg.value for msg in app.info)
 
 
 @pytest.mark.parametrize(

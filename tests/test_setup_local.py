@@ -63,7 +63,13 @@ def test_setup_connects_before_starting_and_shows_exact_dashboard_links(setup, c
     assert setup.ready.call_args_list[-2:] == [call("18511", "/_stcore/health"), call("13366", "/api/health")]
     output = capsys.readouterr()
     assert not output.err
-    for value in ("http://localhost:8765/callback", "personal daily", "./oura status", *CONFIG.values()):
+    for value in (
+        "http://localhost:8765/callback",
+        "personal daily",
+        "./oura status",
+        "./oura today",
+        *CONFIG.values(),
+    ):
         assert value in output.out
 
 
@@ -73,6 +79,14 @@ def test_make_setup_runs_the_launcher_and_does_not_start_the_stack_separately(tm
     result = subprocess.run(["make", "-n", "setup"], cwd=tmp_path, capture_output=True, text=True, check=True)
     assert result.stdout.rstrip().endswith("python3 scripts/setup_local.py")
     assert "docker compose" not in result.stdout
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="Make is optional for the manual installation")
+def test_status_lists_stopped_importers_before_querying_the_database(tmp_path):
+    shutil.copyfile(ROOT / "Makefile", tmp_path / "Makefile")
+    result = subprocess.run(["make", "-n", "status"], cwd=tmp_path, capture_output=True, text=True, check=True)
+    assert result.stdout.startswith("docker compose --profile ingestion ps --all\n")
+    assert "FROM sync_log" in result.stdout
 
 
 @pytest.mark.skipif(shutil.which("make") is None, reason="Make is optional for the manual installation")

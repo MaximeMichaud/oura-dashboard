@@ -248,6 +248,9 @@ Already have a configuration? [Continue setup](docs/setup.md#guided-setup) or
 
 Open the addresses printed by the helper. The defaults are [Streamlit](http://127.0.0.1:8501)
 for comparisons and [Grafana](http://127.0.0.1:3000) for 105 panels.
+Run `./oura status` to check the [first import](docs/setup.md#check-your-first-import).
+Use `./oura today` to see today’s readings. Your night can appear before the scores arrive.
+
 The Python importer syncs [19 Oura collections](docs/operations.md#api-endpoints)
 every 30 minutes by default and revisits the last eight days for late updates.
 Use `make down` to stop the stack and keep your history. Run `make up-full` in the same folder to resume.

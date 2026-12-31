@@ -412,6 +412,27 @@ def test_status_distinguishes_no_samples_from_a_failed_import(db, capsys, hours,
     assert cli.main(["status", "--strict"]) == (0 if result["status"] == "ok" else 4)
     if ring == "silent":
         assert "Oura app" in capsys.readouterr().out
+    if failures:
+        assert "docker compose logs ingestion" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_first_status_only_suggests_waiting_when_no_failure_is_known(db, capsys, failed):
+    db.fetchone.return_value = (NOW, None, None, None, False)
+    db.__iter__.return_value = [("sleep", None, 1)] if failed else []
+    assert cli.main(["status"]) == 4
+    text = capsys.readouterr().out
+    assert "Check the heart rate" not in text
+    if failed:
+        assert "docker compose logs ingestion" in text and "permissions" in text
+        assert "first import can take" not in text
+    else:
+        assert "make status" in text and "first import can take" in text
+        assert "permissions" not in text
+    assert cli.main(["status", "--json"]) == 4
+    data = json.loads(capsys.readouterr().out)
+    assert data["problems"] == ["no_successful_sync"]
+    assert data["failed_last_attempt"] == (["sleep"] if failed else [])
 
 
 def test_partial_imports_explicitly_name_unsynced_or_missing_collections(db, capsys):

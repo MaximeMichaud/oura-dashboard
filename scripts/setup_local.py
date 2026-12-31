@@ -81,7 +81,8 @@ def main() -> int:
         return 1
     print(f"\nStreamlit   http://127.0.0.1:{config['STREAMLIT_PORT']}")
     print(f"Grafana     http://127.0.0.1:{config['GRAFANA_PORT']}")
-    print("Your first import can take several minutes. Run './oura status' to check progress.")
+    print("Run './oura status' to check the first import and './oura today' to see today's readings.")
+    print("If no collection finishes, check 'make status' and 'docker compose logs ingestion'.")
     return 0
 
 
