@@ -32,6 +32,7 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
   const daily = [link("daily-csv", t("View daily scores", "Voir les scores par jour")),
     link("crowns", t("Count crowns", "Compter les couronnes"))];
 
+  const dailySheet = link("daily-csv", t("Choose daily columns", "Choisir les colonnes par jour"));
   const napTotals = link("naps", t("Count naps", "Compter mes siestes"));
   const overnight = link("overnight", t("Explore one night", "Explorer une nuit"));
   const stepTotals = link("step-totals", t("Add up my steps", "Additionner mes pas"));
@@ -106,7 +107,14 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
       name: "dailyreadiness", label: t("Readiness score", "Score de préparation"), alias: "readiness récupération",
       about: t("Use the date in this file to match the score with a night.",
         "Rapprochez ce score de la nuit qui porte la même date dans le fichier."),
-      fields: dateScore, tools: daily,
+      fields: [
+        ...dateScore,
+        field("temperature_deviation", t("Temperature deviation", "Écart de température"), t(
+          "Difference from your Oura baseline in °C. Check <b>Add temperature deviation</b> before opening your file.",
+          "Écart en °C par rapport à votre référence Oura. Cochez <b>Ajouter l’écart de température</b> avant d’ouvrir le fichier.",
+        ), "celsius", dailySheet),
+      ],
+      tools: daily,
     },
     {
       name: "dailyactivity", label: t("Activity, steps and calories", "Activité, pas et calories"),
@@ -130,6 +138,40 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
           "non port wear time"),
       ],
       tools: [daily[0], stepTotals, compareActivity],
+    },
+    {
+      name: "dailystress", label: t("Daytime stress and recovery", "Stress et récupération en journée"),
+      about: t(
+        "Check <b>Stress and recovery time</b> before opening your file. Keep zeroes when adding up seconds. Leave missing readings blank.",
+        "Cochez <b>Stress et récupération (s)</b> avant d’ouvrir le fichier. Gardez les zéros dans vos calculs et laissez les mesures absentes vides.",
+      ),
+      fields: [
+        day,
+        field("stress_high", t("High stress", "Stress élevé"), t(
+          "Seconds in the high stress zone. Divide by 60 for minutes.",
+          "Secondes dans la zone de stress élevé. Divisez par 60 pour obtenir des minutes.",
+        ), "stress_high_seconds duration durée"),
+        field("recovery_high", t("High recovery", "Récupération élevée"), t(
+          "Seconds in the high recovery zone on the same Oura date.",
+          "Secondes dans la zone de récupération élevée à la même date Oura.",
+        ), "recovery_high_seconds duration durée"),
+      ],
+      tools: [dailySheet],
+    },
+    {
+      name: "dailyspo2", label: t("Overnight oxygen", "Oxygène pendant la nuit"), alias: "SpO₂",
+      about: t(
+        "Check <b>Average overnight SpO₂</b> before opening your file. The average cannot tell you when a reading changed.",
+        "Cochez <b>SpO₂ moyenne de la nuit</b> avant d’ouvrir le fichier. La moyenne ne permet pas de dater une variation.",
+      ),
+      fields: [
+        day,
+        field("spo2_percentage", t("Average SpO₂", "SpO₂ moyenne"), t(
+          "The viewer reads the percentage in <code>average</code> or a plain percentage. If the file says 97.5, the spreadsheet stores 97.5.",
+          "Le lecteur reprend le pourcentage dans <code>average</code> ou la valeur numérique seule. Si le fichier indique 97,5, la cellule contient 97,5.",
+        ), "spo2 oxygen oxygène spo2_average_percent"),
+      ],
+      tools: [dailySheet],
     },
     {
       name: "workout", label: t("Workouts by activity", "Entraînements par activité"),

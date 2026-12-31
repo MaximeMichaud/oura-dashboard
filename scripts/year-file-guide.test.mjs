@@ -16,6 +16,8 @@ const files = {
   "dailyactivity.csv": "day;steps;score\n2026-12-31;12567;85\n2027-01-01;4987;76",
   "dailysleep.csv": "day,score\n2027-01-01,92",
   "dailyreadiness.csv": "day,score\n2027-01-01,81",
+  "dailystress.csv": "day;stress_high;recovery_high\n2026-12-31;1800;0",
+  "dailyspo2.csv": 'day;spo2_percentage\n2027-01-01;"{""average"":98.2}"',
   "workout.csv": "day,activity,start_datetime,end_datetime\n2026-12-31,yoga,2026-12-31T23:30:00-05:00,2027-01-01T00:30:00-05:00",
   "heartrate.csv": "timestamp,bpm,source\n2026-12-31T23:45:00Z,66,awake",
   "tag.csv": 'day,tags\n2026-12-30,"[""00000000-0000-4000-8000-000000000001""]"',
@@ -47,7 +49,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await plain.goto(url.href);
       assert.ok(await plain.isHidden("#field-search"));
       assert.deepEqual((await plain.locator(".export-file h2").allTextContents()).sort(), Object.keys(files).sort());
-      assert.equal(await plain.locator("#file-index a").count(), 9);
+      assert.equal(await plain.locator("#file-index a").count(), Object.keys(files).length);
       await page.goto(url.href);
       const input = page.locator("#field-name");
       const results = page.locator("#field-matches a");
@@ -63,6 +65,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await lookup("workout.csv end_datetime", ["workout-start_datetime"]);
       await lookup("workout_2026-02-29_2026-12-31.csv", []);
       await lookup("App Data\\dailyreadiness.csv", ["dailyreadiness"]);
+      await lookup("dailystress_2026-12-31_2027-01-01.csv", ["dailystress"]);
+      await lookup("dailyspo2_2026-12-31_2027-01-01.csv", ["dailyspo2"]);
+      await lookup("recovery_high", ["dailystress-recovery_high"]);
+      await lookup("dailystress.csv stress_high", ["dailystress-stress_high"]);
+      await lookup("SpO₂", ["dailyspo2-spo2_percentage"]);
       await lookup("heartrate_010.csv", []);
       await lookup("tag_2026-01-01_2026-12-31.csv", []);
       await lookup("dailyactivity_2026-02-29_2026-12-31.csv", []);
@@ -93,6 +100,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["rem_sleep_duration", "sleepmodel", "sleep-stages"],
         ["pas", "dailyactivity", "step-totals"],
         ["source", "heartrate", "heart-rate-csv"],
+        ["stress_high", "dailystress", "daily-csv"],
+        ["spo2_percentage", "dailyspo2", "daily-csv"],
+        ["temperature_deviation", "dailyreadiness", "daily-csv"],
         ["start_datetime", "workout", "workouts"],
         ["tag_type_code", "enhancedtag", "tag-dates"],
       ]) {

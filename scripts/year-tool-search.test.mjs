@@ -552,7 +552,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.fill(question);
         assert.doesNotMatch(await notice.innerText(), /activity date|date de l’activité/);
       }
-      for (const q of ["export GPS for March", "export de mon stress en mars", "importation CSV de glucose en mars"]) {
+      for (const q of ["export GPS for March", "export de ma glycémie en mars", "importation CSV de glucose en mars"]) {
         await input.fill(q);
         assert.deepEqual(await results(page), [], q);
       }
@@ -1023,6 +1023,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Temperature deviation", "days"], ["export my body temperature", "days"],
         ["température en CSV", "days"], ["écart de température", "days"],
         ["temperature_deviation", "days"], ["temperature_deviation_c", "days"],
+        ["export de mon stress en mars", "days"], ["temps de stress et de récupération", "days"],
+        ["Daily stress CSV", "days"], ["Daytime stress", "days"], ["recovery_high", "days"],
+        ["Average overnight SpO₂", "days"], ["SpO2 en Excel", "days"], ["spo2_percentage", "days"],
+        ["dailyspo2.csv", "days"], ["dailystress_2026-01-01_2026-12-31.csv", "days"],
         ["Moyenne de sommeil sur une période", "sheet"],
         ["My total sleep between two dates", "sheet"],
         ["How many hours did I sleep in the last 7 days?", "sheet"],
@@ -1042,7 +1046,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.press("Enter");
         assert.ok(await input.evaluate(el => el === document.activeElement));
       }
-      for (const query of ["raw temperature", "current temperature outside", "why is my temperature high?",
+      for (const query of ["why is my oxygen low", "SpO₂ 91 pourcent", "stress du chat", "is my stress too high",
+        "dailyspo2.csv.old", "oxygen drops at night", "stress test", "raw temperature", "current temperature outside", "why is my temperature high?",
         "temperature_trend_deviation", "température absolue", "température de ma chambre", "température minute par minute"]) {
         await input.fill(query);
         assert.ok(!(await results(page)).includes("days"), query);

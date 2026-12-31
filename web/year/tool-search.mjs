@@ -27,7 +27,7 @@ export const ToolSearch = (() => {
     source: "apple watch garmin connect compare comparer montre ring bague connectée smartwatch di_connect folder sleepdata json",
     sheet: "nights nuits spreadsheet libreoffice calc xlsx tableur hrv vfc sleepmodel.csv sleep.csv",
     healthsheet: "spreadsheet xlsx tableur",
-    days: "intervals.icu wellness restingHR avgSleepingHR sleepSecs excel xlsx csv readiness activity préparation activité dailysleep.csv dailyreadiness.csv dailyactivity.csv export exporter active calories actives kcal",
+    days: "intervals.icu wellness restingHR avgSleepingHR sleepSecs excel xlsx csv readiness activity préparation activité dailysleep.csv dailyreadiness.csv dailyactivity.csv dailystress.csv dailyspo2.csv export exporter active calories actives kcal",
     pulse: "heartrate.csv bpm pulse pouls rythme export exporter",
     workouts: "workout.csv entraînement",
     steps: "dailyactivity.csv total count month year annual yearly année pedometer podomètre",
@@ -692,6 +692,10 @@ export const ToolSearch = (() => {
     const week = /\b(weeks?|weekly|semaines?|hebdo(?:madaire)?s?)\b/.test(text);
     const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query.replace(/\b20\d\d\b/g, "")) && weeklySteps(text, tokens);
     const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
+    const dailyExtra = files ? tokens.includes("dailystress") || tokens.includes("dailyspo2")
+      : /^(?:stress_high|recovery_high)(?:_seconds)?$|^spo2_(?:percentage|average_percent)$/i.test(query.trim()) ||
+      table && tokens.some(w => /^(stress|spo2|spo₂|oxygen|oxygene)$/.test(w)) &&
+      tokens.every(w => /^(stress|daytime|time|high|recovery|restored|daily|day|duration|temps|durees?|eleve|recuperation|quotidien|jour|journee|spo2|spo₂|oxygen|blood|average|overnight|night|oxygene|sanguin|moyenne|nuit|export|exporter|download|telecharger|csv|excel|xlsx|spreadsheet|tableur|month|mois)$/.test(w));
     const temperature = /^temperature_deviation(?:_c)?$/i.test(query.trim()) ||
       table && tokens.includes("temperature") && tokens.every(w =>
         /^(temperature|deviation|body|skin|daily|day|export|download|csv|excel|xlsx|spreadsheet|ecart|corporelle|cutanee|quotidienne|jour|exporter|telecharger|tableur)$/.test(w));
@@ -762,9 +766,9 @@ export const ToolSearch = (() => {
     const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (stage || temperature || review || highs || month || weekly || stepChecks || regularity || hrvSpan || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || oneNight || combined || dated || weekday) hint = true;
+    if (stage || dailyExtra || temperature || review || highs || month || weekly || stepChecks || regularity || hrvSpan || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || oneNight || combined || dated || weekday) hint = true;
     let ranked = stage ? rank("partial", "trends")
-      : temperature ? rank("partial", "days")
+      : dailyExtra || temperature ? rank("partial", "days")
       : review ? rank("partial", "annual") : highs ? rank("partial", "crowns") : month ? rank("partial", month) : weekly || stepChecks ? rank("partial", "steps") : omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : combined ? rank("partial", "naps")
       : oneNight ? rank("partial", oneNight)
@@ -814,7 +818,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, movement, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, dailyExtra, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, movement, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

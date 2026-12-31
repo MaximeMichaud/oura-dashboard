@@ -513,7 +513,9 @@ puts those same steps beside the sleep dated January 1.
 1. To get sleep and activity in one spreadsheet, check **Add nights from sleepmodel.csv**
    before opening your file. To see kcal on each activity date, check **Add active calories**.
    For the difference from your Oura temperature baseline, check **Add temperature
-   deviation (°C)**. Leave all three unchecked for daily scores and steps alone.
+   deviation (°C)**. Choose **Stress and recovery time** or **Average overnight SpO₂**
+   for [those daily readings](#daily-spreadsheet-columns). Leave all options unchecked
+   for daily scores and steps alone.
 2. Choose **Open ZIP or CSVs**. Open your [Oura ZIP](#get-your-own-data) or select the
    original CSVs together from one person's `App Data` folder. Include `sleepmodel.csv`
    if you checked **Add nights**. When you select separate CSVs, the browser cannot tell
@@ -522,8 +524,8 @@ puts those same steps beside the sleep dated January 1.
    choose **Open readable files** to continue without those readings, or **Cancel** to start over.
    A daily file that fails decompression or its ZIP integrity check is left out
    in full. No readings are recovered from it. If the ZIP becomes unreadable,
-   the viewer stops. Duplicate files always block the import. Inside a ZIP, files in
-   different folders also block it.
+   the viewer stops. The viewer checks the requested files for duplicate names
+   and, in a ZIP, for files in different folders. Either problem stops the import.
 3. Choose a **Year or month** or enter dates, then pick columns. The menu lists years and
    months with at least one reading before you filter by column. If the files begin or end
    during that period, **Date range limited by files** shows the available dates.
@@ -580,6 +582,21 @@ the link. The PNG is named `oura-totals.png`.
 | `dailysleep.csv` | `day`, `score` | `sleep_score` |
 | `dailyreadiness.csv` | `day` and either `score` or, if selected, `temperature_deviation` | `readiness_score` and optionally `temperature_deviation_c` |
 | `dailyactivity.csv` | `day` and at least one of `score`, `steps` or, if selected, `active_calories` | `activity_score`, `steps` and optionally `active_calories` |
+| `dailystress.csv` (optional) | `day` and either or both of `stress_high` and `recovery_high` | `stress_high_seconds`, `recovery_high_seconds` |
+| `dailyspo2.csv` (optional) | `day`, `spo2_percentage` | `spo2_average_percent` |
+
+**Stress and recovery time** keeps the number of seconds in each high zone on
+the date in the file. For example, `5400` means 1 h 30 min. A recorded zero counts.
+**Average overnight SpO₂** gives one percentage per Oura date. A cell containing
+`97.5`, `{"average":97.5}` or `{'average':97.5}` gives 97.5 in Excel.
+Use the number as is. Percentage formatting would show 9,750%.
+
+Check each option before opening the ZIP. When choosing CSVs separately, include
+only the files you want. Check that durations are whole seconds from 0 to 86,400
+and percentages are above 1 and at most 100. The viewer cannot detect minutes
+labelled as seconds. Missing values and conflicting readings for the same date
+leave that cell blank. These columns stay off the totals card. The daily files
+do not give the time of an oxygen change or a stressful event.
 
 With **Add temperature deviation (°C)**, the [daily table](https://maximemichaud.github.io/oura-dashboard/#daily-csv)
 reads `temperature_deviation` on the readiness date. For example, `-0.17` means

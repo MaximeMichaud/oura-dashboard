@@ -550,8 +550,10 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
 1. Pour réunir sommeil et activité dans un même tableau, cochez **Ajouter les nuits de
    sleepmodel.csv** avant d’ouvrir le fichier. Pour voir les kcal par date d’activité,
    cochez **Ajouter les calories actives**. Pour connaître l’écart par rapport à votre
-   référence Oura, cochez **Ajouter l’écart de température (°C)**. Laissez les trois
-   cases décochées pour lire uniquement les scores quotidiens et les pas.
+   référence Oura, cochez **Ajouter l’écart de température (°C)**. Pour les
+   [autres mesures quotidiennes](#colonnes-du-tableau-quotidien), choisissez
+   **Stress et récupération (s)** ou **SpO₂ moyenne de la nuit**.
+   Laissez tout décoché pour lire uniquement les scores quotidiens et les pas.
 2. Choisissez **Ouvrir le ZIP ou les CSV**. Ouvrez votre [ZIP Oura](#obtenir-le-fichier)
    ou sélectionnez ensemble les CSV d’origine d’une même personne dans un seul dossier
    `App Data`. Incluez `sleepmodel.csv` si vous avez coché les nuits. Avec des CSV séparés,
@@ -560,9 +562,8 @@ Les pas restent au 31 décembre, comme dans le fichier d’activité d’Oura.
    **Ouvrir les fichiers lisibles** pour
    continuer sans ces mesures ou **Annuler** pour recommencer. Si la décompression
    ou le contrôle d’intégrité d’un CSV quotidien échoue, le lecteur exclut tout
-   ce fichier. La lecture s’arrête si le ZIP devient inaccessible. Les fichiers en double
-   bloquent toujours l’ouverture. Dans un ZIP, c’est aussi le cas si les fichiers viennent
-   de dossiers différents.
+   ce fichier. La lecture s’arrête si le ZIP devient inaccessible. Le lecteur refuse les fichiers
+   demandés s’ils sont en double ou si, dans un ZIP, ils viennent de dossiers différents.
 3. Choisissez une année ou un mois, ou saisissez deux dates, puis cochez les colonnes.
    Le menu propose les années et les mois avec au moins une mesure avant le choix des colonnes.
    Si les fichiers commencent ou s’arrêtent en cours de période, **Période limitée par les fichiers**
@@ -623,6 +624,23 @@ aucun fichier ni aucune mesure. L’image porte le nom `oura-totals.png`.
 | `dailysleep.csv` | `day`, `score` | `sleep_score` |
 | `dailyreadiness.csv` | `day` et soit `score`, soit, sur demande, `temperature_deviation` | `readiness_score` et, sur demande, `temperature_deviation_c` |
 | `dailyactivity.csv` | `day` et au moins une colonne parmi `score`, `steps` et, sur demande, `active_calories` | `activity_score`, `steps` et, sur demande, `active_calories` |
+| `dailystress.csv` (sur demande) | `day` et au moins une des colonnes `stress_high`, `recovery_high` | `stress_high_seconds`, `recovery_high_seconds` |
+| `dailyspo2.csv` (sur demande) | `day`, `spo2_percentage` | `spo2_average_percent` |
+
+**Stress et récupération (s)** garde le nombre de secondes de stress élevé
+et de récupération élevée à la date du fichier. Par exemple, `5400` correspond à 1 h 30.
+Un zéro enregistré compte. **SpO₂ moyenne de la nuit** donne un pourcentage par date
+Oura. Si le champ contient `97.5`, `{"average":97.5}` ou `{'average':97.5}`,
+Excel en français indique 97,5. Gardez le format numérique. Le format pourcentage
+afficherait 9 750 %.
+
+Cochez chaque option voulue avant d’ouvrir le ZIP. Avec des CSV séparés, choisissez
+uniquement les fichiers utiles. Vérifiez que les durées sont en secondes entières de 0
+à 86 400 et que les pourcentages dépassent 1 sans excéder 100. Le lecteur ne détecte
+pas des minutes indiquées comme des secondes. Une mesure absente ou deux valeurs
+contradictoires pour une même date laissent la cellule vide. Ces colonnes restent
+absentes de la carte des totaux. Ces fichiers quotidiens ne donnent pas l’heure
+d’une variation de la SpO₂ ou d’un moment de stress.
 
 Avec **Ajouter l’écart de température (°C)**, le [tableau quotidien](https://maximemichaud.github.io/oura-dashboard/?lang=fr#daily-csv)
 lit `temperature_deviation` à la date de la préparation. Par exemple, `-0.17`

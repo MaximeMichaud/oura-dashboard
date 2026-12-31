@@ -699,6 +699,8 @@ export const OuraRecords = (() => {
 
   async function readDaily(blob, kind, days, { includeBurn, includeTemperature } = {}) {
     let names = DAILY.get(kind);
+    if (days && kind === "stress") names = { day: "day", value: "stress_high", recovery: "recovery_high" };
+    if (days && kind === "spo2") names = { day: "day", value: "spo2_percentage" };
     if (!names) throw new Error("Choose sleepScore, readiness or steps.");
     checkCSV(blob);
     if (days && kind === "steps") names = { ...names, activityScore: "score" };
@@ -707,8 +709,9 @@ export const OuraRecords = (() => {
     const { columns, width, records, delimiter } = openDaily(decode(await bytes(blob)), names);
     const series = {};
     const fields = [];
-    for (const [key, index] of [[kind, columns.value], ["activityScore", columns.activityScore], ["burn", columns.burn], ["temp", columns.temp]]) {
-      if (index === undefined) continue;
+    for (const [field, index] of Object.entries(columns)) {
+      if (field === "day" || field === "unworn") continue;
+      const key = field === "value" ? kind : field;
       const data = { values: new Map(), skipped: 0, conflicts: 0 };
       series[key] = data;
       fields.push({ key, index, data, disputed: new Set() });
@@ -790,7 +793,8 @@ export const OuraRecords = (() => {
         continue;
       }
       trimPadding(header);
-      if (!header.includes(names.day) || ![names.value, names.activityScore, names.burn, names.temp].some(name => name && header.includes(name))) continue;
+      if (!header.includes(names.day) || !Object.entries(names).some(([key, name]) =>
+        key !== "day" && key !== "unworn" && header.includes(name))) continue;
       const columns = {};
       for (const [key, name] of Object.entries(names)) {
         const index = header.indexOf(name);
@@ -808,6 +812,18 @@ export const OuraRecords = (() => {
   function dailyValue(cell, delimiter, kind, unworn) {
     const text = present(cell);
     if (text === null) return null;
+    if (kind === "stress" || kind === "recovery") {
+      const seconds = whole(text, delimiter);
+      return seconds <= DAY_SECONDS ? seconds : NaN;
+    }
+    if (kind === "spo2") {
+      // Accept only the average, never a neighbouring field or a fraction.
+      const match = /^\{\s*(?:"average"|'average')\s*:\s*(\d+(?:\.\d+)?|null|None)\s*\}$/.exec(text);
+      const raw = match ? present(match[1]) : text;
+      if (raw === null) return null;
+      const percent = number(raw, delimiter !== ",");
+      return percent > 1 && percent <= 100 ? percent : NaN;
+    }
     // Deviation from baseline is a signed decimal in °C. Zero is a reading.
     if (kind === "temp") {
       if (!/^[+-]?\d+(?:[.,]\d+)?$/.test(text) || (delimiter === "," && text.includes(","))) return NaN;

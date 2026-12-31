@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="max-image-preview:large">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ya35tIH2UWBFnV9CgXCtWx9u8rWtxByJPB0DIgKoXtE='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CuUsSDjX2eqRNML0KoTZH/SK2EiMbQFeSHilDpGT/+Y='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Oura Ring ZIP files and CSV columns explained | Oura Dashboard</title>
 <meta name="description" content="Find the CSV, column and unit for sleep, HRV, heart rate, workouts, steps, scores or tags in an Oura Ring export. See which date to use and open the right tool offline.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-export-files/">
@@ -296,7 +296,7 @@ SOFTWARE.
    <p id="field-count" role="status"></p>
    <ul id="field-matches"></ul>
   </div>
-  <nav id="file-index" aria-label="Files by topic"><a href="#sleepmodel">Sleep and naps</a><a href="#dailysleep">Sleep score</a><a href="#dailyreadiness">Readiness score</a><a href="#dailyactivity">Activity, steps and calories</a><a href="#workout">Workouts by activity</a><a href="#heartrate">Heart rate by time</a><a href="#tag">Tag dates</a><a href="#customtagtype">Custom tag names</a><a href="#enhancedtag">Tag start dates</a></nav>
+  <nav id="file-index" aria-label="Files by topic"><a href="#sleepmodel">Sleep and naps</a><a href="#dailysleep">Sleep score</a><a href="#dailyreadiness">Readiness score</a><a href="#dailyactivity">Activity, steps and calories</a><a href="#dailystress">Daytime stress and recovery</a><a href="#dailyspo2">Overnight oxygen</a><a href="#workout">Workouts by activity</a><a href="#heartrate">Heart rate by time</a><a href="#tag">Tag dates</a><a href="#customtagtype">Custom tag names</a><a href="#enhancedtag">Tag start dates</a></nav>
   <p class="note">This list covers the columns used by the offline viewer. Your export may contain other files or omit some columns.</p>
  </div>
 </section>
@@ -402,6 +402,10 @@ SOFTWARE.
     <dt><code>score</code><b>Daily score</b></dt>
     <dd>From 1 to 100. The viewer treats zero as missing. A score of 85 or more counts as a crown.<span class="field-action"><code>dailyreadiness.csv</code><a href="../index.html?lang=en#daily-csv">View daily scores <span aria-hidden="true">→</span></a></span></dd>
    </div>
+   <div id="dailyreadiness-temperature_deviation" data-words="celsius" tabindex="-1">
+    <dt><code>temperature_deviation</code><b>Temperature deviation</b></dt>
+    <dd>Difference from your Oura baseline in °C. Check <b>Add temperature deviation</b> before opening your file.<span class="field-action"><code>dailyreadiness.csv</code><a href="../index.html?lang=en#daily-csv">Choose daily columns <span aria-hidden="true">→</span></a></span></dd>
+   </div>
   </dl>
  </section>
  <section class="export-file" aria-labelledby="dailyactivity" data-alias="">
@@ -431,6 +435,46 @@ SOFTWARE.
    <div id="dailyactivity-non_wear_time" data-words="non port wear time" tabindex="-1">
     <dt><code>non_wear_time</code><b>Time without the ring</b></dt>
     <dd>Seconds. The viewer skips steps and active calories at 86,400 or more. It keeps a zero count only with a valid shorter non-wear time.<span class="field-action"><code>dailyactivity.csv</code><a href="../index.html?lang=en#daily-csv">View daily scores <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+  </dl>
+ </section>
+ <section class="export-file" aria-labelledby="dailystress" data-alias="">
+  <div>
+   <h2 id="dailystress" tabindex="-1"><code>dailystress.csv</code></h2>
+   <h3>Daytime stress and recovery</h3>
+   <p>Check <b>Stress and recovery time</b> before opening your file. Keep zeroes when adding up seconds. Leave missing readings blank.</p>
+   <div class="file-actions"><a href="../index.html?lang=en#daily-csv">Choose daily columns <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="dailystress-day" data-words="" tabindex="-1">
+    <dt><code>day</code><b>Oura date</b></dt>
+    <dd>Keep the date as written, even when another time zone would give a different date.<span class="field-action"><code>dailystress.csv</code><a href="../index.html?lang=en#daily-csv">Choose daily columns <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+   <div id="dailystress-stress_high" data-words="stress_high_seconds duration durée" tabindex="-1">
+    <dt><code>stress_high</code><b>High stress</b></dt>
+    <dd>Seconds in the high stress zone. Divide by 60 for minutes.<span class="field-action"><code>dailystress.csv</code><a href="../index.html?lang=en#daily-csv">Choose daily columns <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+   <div id="dailystress-recovery_high" data-words="recovery_high_seconds duration durée" tabindex="-1">
+    <dt><code>recovery_high</code><b>High recovery</b></dt>
+    <dd>Seconds in the high recovery zone on the same Oura date.<span class="field-action"><code>dailystress.csv</code><a href="../index.html?lang=en#daily-csv">Choose daily columns <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+  </dl>
+ </section>
+ <section class="export-file" aria-labelledby="dailyspo2" data-alias="SpO₂">
+  <div>
+   <h2 id="dailyspo2" tabindex="-1"><code>dailyspo2.csv</code></h2>
+   <h3>Overnight oxygen</h3>
+   <p>Check <b>Average overnight SpO₂</b> before opening your file. The average cannot tell you when a reading changed.</p>
+   <div class="file-actions"><a href="../index.html?lang=en#daily-csv">Choose daily columns <span aria-hidden="true">→</span></a></div>
+  </div>
+  <dl>
+   <div id="dailyspo2-day" data-words="" tabindex="-1">
+    <dt><code>day</code><b>Oura date</b></dt>
+    <dd>Keep the date as written, even when another time zone would give a different date.<span class="field-action"><code>dailyspo2.csv</code><a href="../index.html?lang=en#daily-csv">Choose daily columns <span aria-hidden="true">→</span></a></span></dd>
+   </div>
+   <div id="dailyspo2-spo2_percentage" data-words="spo2 oxygen oxygène spo2_average_percent" tabindex="-1">
+    <dt><code>spo2_percentage</code><b>Average SpO₂</b></dt>
+    <dd>The viewer reads the percentage in <code>average</code> or a plain percentage. If the file says 97.5, the spreadsheet stores 97.5.<span class="field-action"><code>dailyspo2.csv</code><a href="../index.html?lang=en#daily-csv">Choose daily columns <span aria-hidden="true">→</span></a></span></dd>
    </div>
   </dl>
  </section>
@@ -574,7 +618,7 @@ SOFTWARE.
   const choices = byId("field-matches");
   const count = byId("field-count");
   const fr = document.documentElement.lang === "fr";
-  const fold = value => value.toLowerCase().normalize("NFD")
+  const fold = value => value.toLowerCase().replaceAll("₂", "2").normalize("NFD")
     .replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim();
 
   // Index only the public vocabulary printed in this guide. Every link leads to
@@ -607,7 +651,12 @@ SOFTWARE.
       if (file.keys.includes(query)) return [file];
       const rows = file.fields.filter(row => terms.some(term => includes(row.words, term)) &&
         terms.every(term => includes(row.words, term) || includes(file.words, term)));
-      if (rows.length) hits.push(...rows);
+      // A named column takes precedence over a word shared with the file
+      // title, as in stress_high and recovery_high.
+      const exact = rows.find(row => row.keys.some(key =>
+        query === key || file.keys.some(name => query === name + " " + key)));
+      if (exact) hits.push(exact);
+      else if (rows.length) hits.push(...rows);
       else if (terms.every(term => includes(file.words, term))) hits.push(file);
     }
     return hits.sort((a, b) => Number(b.keys.includes(query)) - Number(a.keys.includes(query)));
@@ -620,7 +669,7 @@ SOFTWARE.
       return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
     }
     const text = value.trim().replace(/^App Data[\\/]/i, "")
-      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|workout)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
+      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|dailystress|dailyspo2|workout)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
         (full, name, start, end) => start <= end && validDay(start) && validDay(end) ? name + ".csv" : full)
       .replace(/\bheartrate_(?:0|[1-9]\d{0,2})\.csv\b/gi, "heartrate.csv");
     const key = fold(text)

@@ -2336,7 +2336,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, movement, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics,
+  const { matches, dailyExtra, temperature, weekly, stepChecks, regularity, hrvSpan, daytime, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, movement, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics,
     !lastStageDate && !el("open-trace").hidden && traces?.get(el("date").value)?.phases);
   const totals = list.querySelector("[data-tool=totals]");
   if (totals && totals.hasAttribute("data-picks") !== picks) {
@@ -2377,6 +2377,9 @@ function filterTools() {
           "Suggestion · Ouvrez Marquer des nuits, puis Utiliser mes séances Oura. Choisissez la première nuit de chaque séance.")
     : activity && (!model || homeTool)
     ? activityHint(activity, !!model)
+    : dailyExtra
+    ? t("Suggestion · Choose stress and recovery time or average SpO₂ before opening the ZIP or daily CSV.",
+        "Suggestion · Cochez les durées de stress et de récupération ou la SpO₂ moyenne avant d’ouvrir le ZIP ou le CSV quotidien.")
     : temperature
     ? t("Suggestion · Check Add temperature deviation before opening the Oura ZIP or dailyreadiness.csv.",
         "Suggestion · Cochez Ajouter l’écart de température avant d’ouvrir le ZIP Oura ou dailyreadiness.csv.")

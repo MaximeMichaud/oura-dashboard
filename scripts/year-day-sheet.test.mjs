@@ -1359,3 +1359,140 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.doesNotMatch(await page.innerText("#days-data"), /température|°C/);
   });
 }
+
+const optionalDays = {
+  "dailystress.csv": [
+    "day;stress_high;recovery_high;day_summary",
+    "2026-12-30;600;0;stressful", "2026-12-31;0;3601;restored",
+    "2027-01-01;;300;", "2027-01-01;600;300;", "2027-01-01;601;300;",
+    "2027-01-02;172800;90;", "2027-01-03;90;-3;", "2027-01-04;0.25;1:20;",
+    "2027-01-05;;;stressful",
+  ].join("\n"),
+  "dailyspo2.csv": [
+    "day;spo2_percentage;breathing_disturbance_index",
+    '2026-12-31;"{""average"":97.625}";3', "2027-01-01;97,2;1",
+    "2027-01-01;{'average': 97.2};2", "2027-01-02;96;7", "2027-01-02;97;3",
+    "2027-01-03;100;4", '2027-01-04;"{""average"":null}";6', "2027-01-05;;9",
+  ].join("\n"),
+};
+const extras = { includeStress: true, includeOxygen: true };
+const dailyInput = (input, flags) => DaySheet.read(input, OuraArchive, OuraRecords, undefined, flags);
+
+test("daily stress and oxygen use the recorded day, numeric units and independent conflicts", async () => {
+  for (const source of [files(optionalDays), asZip(optionalDays)]) {
+    const data = await dailyInput(source, extras);
+    const plan = DaySheet.select(data, ...data.bounds, ["stress", "recovery", "spo2"]);
+    assert.equal(DaySheet.csv(plan, ","), [
+      "day,stress_high_seconds,recovery_high_seconds,spo2_average_percent",
+      "2026-12-30,600,0,", "2026-12-31,0,3601,97.625", "2027-01-01,,300,97.2",
+      "2027-01-02,,90,", "2027-01-03,90,,100", "2027-01-04,,,", "2027-01-05,,,", "",
+    ].join("\n"));
+    assert.match(DaySheet.csv(plan, ";"), /2026-12-31;0;3601;97,625\n/);
+    assert.deepEqual(plan.counts, [3, 4, 3]);
+    for (const [key, skipped, conflicts] of [["stress", 2, 1], ["recovery", 2, 0], ["spo2", 0, 1]]) {
+      assert.equal(data.series[key].skipped, skipped);
+      assert.equal(data.series[key].conflicts, conflicts);
+    }
+  }
+});
+
+test("daily stress and oxygen require separate requests before even opening ZIP members", async () => {
+  const inputs = asZip({ ...sample, ...optionalDays });
+  const baseline = await dailyInput(asZip(sample));
+  const normal = await dailyInput(inputs);
+  assert.deepEqual(normal, baseline);
+  const stress = await dailyInput(inputs, { includeStress: true });
+  assert.deepEqual(stress.keys, [...normal.keys, "stress", "recovery"]);
+  assert.equal(stress.series.spo2, undefined);
+  const oxygen = await dailyInput(inputs, { includeOxygen: true });
+  assert.deepEqual(oxygen.keys, [...normal.keys, "spo2"]);
+  assert.equal(oxygen.series.stress, undefined);
+  assert.equal(oxygen.series.recovery, undefined);
+  assert.deepEqual(oxygen.bounds, baseline.bounds);
+  assert.deepEqual([...(await OuraArchive.dayFiles(inputs[0])).keys()].sort(), Object.keys(sample).sort());
+  const duplicate = asZip({ ...sample, ...optionalDays, "DAILYSTRESS.CSV": "invalid" });
+  assert.deepEqual(await dailyInput(duplicate), baseline);
+  await assert.rejects(dailyInput(duplicate, { includeStress: true }), { code: "AMBIGUOUS" });
+  await assert.rejects(dailyInput(files(optionalDays), { includeOxygen: true }), { code: "OPTION" });
+});
+
+test("requested daily files can contain one measure, with no fallback to other fields", async () => {
+  const selected = files({
+    "dailystress_2026-12-30_2027-01-05.csv": "day,recovery_high\n2027-01-01,75",
+    "dailyspo2_2026-12-30_2027-01-05.csv": 'day,spo2_percentage\n2027-01-02,"{""average"": 99.91}"',
+  });
+  const data = await dailyInput(selected, extras);
+  assert.equal(data.series.stress, undefined);
+  assert.equal(data.series.recovery.values.get("2027-01-01"), 75);
+  assert.equal(data.series.spo2.values.get("2027-01-02"), 99.91);
+  for (const header of ["day_summary", "recovery_high,recovery_high", "stress_high,stress_high"])
+    await assert.rejects(dailyInput(files({ "dailystress.csv": "day," + header }), extras), { code: "stress" });
+  for (const header of ["breathing_disturbance_index", "spo2_percentage,SPO2_PERCENTAGE"])
+    await assert.rejects(dailyInput(files({ "dailyspo2.csv": "day," + header }), extras), { code: "spo2" });
+  const bad = ["0", "101", "-1", "96%", "0.96", "1.0", "99:00", "1e2", "average", "NaN",
+    "{'min': 98}", "{'average':'95'}", "{'average':97,'average':98}", "true", "0x60"];
+  const invalid = await dailyInput(files({ "dailyspo2.csv": ["day;spo2_percentage",
+    ...bad.map((v, i) => "2027-01-" + String(i + 1).padStart(2, "0") + ";" + v)].join("\n") }), extras);
+  assert.equal(invalid.series.spo2.skipped, bad.length);
+  assert.equal(invalid.series.spo2.values.size, 0);
+});
+
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " only includes daily stress and SpO2 on request and clears both choices", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 } });
+    page.setDefaultTimeout(8000);
+    await page.goto(viewer + "?lang=fr#daily-csv");
+    const bad = ouraZip({ ...sample, ...optionalDays, "dailystress.csv": "private" });
+    const submit = input => page.setInputFiles("#days-picker", input);
+    const flags = async () => Promise.all(["stress", "spo2"].map(key => page.isChecked("#days-" + key)));
+    assert.deepEqual(await flags(), [false, false]);
+    await submit(upload("dailystress.csv", optionalDays["dailystress.csv"]));
+    await page.waitForSelector("#days-error");
+    assert.match(await page.innerText("#days-error"), /dailystress.csv.*cochez/);
+    await page.check("#days-stress");
+    await page.check("#days-spo2");
+    await submit(bad);
+    await page.waitForSelector("#days-partial");
+    assert.match(await page.innerText("#days-partial"), /dailystress\.csv/);
+    assert.doesNotMatch(await page.innerText("#days-partial"), /private/i);
+    await page.click("#days-partial .secondary");
+    await page.waitForSelector("#days-choose");
+    assert.deepEqual(await flags(), [true, true]);
+    await submit(ouraZip(optionalDays));
+    await page.waitForSelector("#days-data");
+    const table = page.locator("#days-table");
+    assert.match(await table.innerText(), /97,625 %/);
+    assert.match(await table.innerText(), /3601 s/);
+    assert.match(await page.innerText("#days-issues"), /Stress élevé \(s\) · dates en conflit · 1/);
+    assert.equal(await page.isVisible("#days-poster"), false);
+    assert.equal(await page.isVisible("#days-copy-csv"), false);
+    await page.click("#days-none");
+    for (const key of ["stress", "recovery", "spo2"]) await page.check('#days-totals input[value="' + key + '"]');
+    const sheet = workbookValues(await download(page, "2026-12-30-2027-01-05.xlsx"));
+    assert.deepEqual(sheet[0], { A: "Date", B: "Stress élevé (s)", C: "Récupération élevée (s)", D: "SpO₂ moyenne de la nuit (%)" });
+    assert.deepEqual(sheet.slice(1).map(row => [row.B, row.C, row.D]), [
+      ["600", "0", undefined], ["0", "3601", "97.625"], [undefined, "300", "97.2"],
+      [undefined, "90", undefined], ["90", undefined, "100"], [undefined, undefined, undefined], [undefined, undefined, undefined],
+    ]);
+    await page.uncheck('#days-totals input[value="recovery"]');
+    await page.selectOption("#days-format", "semicolon");
+    const csv = await download(page, "2026-12-30-2027-01-05.csv");
+    assert.equal(csv.toString(), [
+      "day;stress_high_seconds;spo2_average_percent", "2026-12-30;600;", "2026-12-31;0;97,625",
+      "2027-01-01;;97,2", "2027-01-02;;", "2027-01-03;90;100", "2027-01-04;;", "2027-01-05;;", "",
+    ].join("\n"));
+    await page.click("#days-clear");
+    assert.deepEqual(await flags(), [false, false]);
+    await page.check("#days-spo2");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#days-dialog", { state: "hidden" });
+    await page.click("#days-start-link");
+    assert.deepEqual(await flags(), [false, false]);
+    await submit(bad);
+    await page.waitForSelector("#days-data");
+    assert.doesNotMatch(await page.innerText("#days-data"), /stress|spo₂|récupération|97,625/i);
+    assert.equal(await page.inputValue("#days-first"), "2026-12-31");
+  });
+}

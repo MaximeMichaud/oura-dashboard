@@ -94,7 +94,7 @@ export const OuraArchive = (() => {
   // a filename. The CSV header determines the format and its rows give the dates.
   function csvName(name) {
     const lower = name.toLowerCase();
-    const match = /^(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|workout)_(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.csv$/.exec(lower);
+    const match = /^(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|dailystress|dailyspo2|workout)_(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.csv$/.exec(lower);
     if (match) {
       const [, kind, first, last] = match;
       if (first > last || ![first, last].every(validDate)) return lower;
@@ -332,10 +332,12 @@ export const OuraArchive = (() => {
     return readCsv(file, entry).catch(explain);
   }
 
-  // A calendar export has no sleepmodel.csv anchor. The optional coverage check
-  // reads up to four files from one folder. Leave all other members compressed.
-  async function dayFiles(file, includeNights = false) {
+  // Read daily files from just one folder. An unrequested member must not
+  // change the date range, cause an ambiguity or be decompressed.
+  async function dayFiles(file, includeNights = false, { includeStress, includeOxygen } = {}) {
     const names = new Set(DAILY.values());
+    if (includeStress) names.add("dailystress.csv");
+    if (includeOxygen) names.add("dailyspo2.csv");
     if (includeNights) names.add(TARGET);
     const files = new Map();
     let folder;

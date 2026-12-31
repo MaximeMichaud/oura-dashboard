@@ -4,7 +4,7 @@
   const choices = byId("field-matches");
   const count = byId("field-count");
   const fr = document.documentElement.lang === "fr";
-  const fold = value => value.toLowerCase().normalize("NFD")
+  const fold = value => value.toLowerCase().replaceAll("₂", "2").normalize("NFD")
     .replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim();
 
   // Index only the public vocabulary printed in this guide. Every link leads to
@@ -37,7 +37,12 @@
       if (file.keys.includes(query)) return [file];
       const rows = file.fields.filter(row => terms.some(term => includes(row.words, term)) &&
         terms.every(term => includes(row.words, term) || includes(file.words, term)));
-      if (rows.length) hits.push(...rows);
+      // A named column takes precedence over a word shared with the file
+      // title, as in stress_high and recovery_high.
+      const exact = rows.find(row => row.keys.some(key =>
+        query === key || file.keys.some(name => query === name + " " + key)));
+      if (exact) hits.push(exact);
+      else if (rows.length) hits.push(...rows);
       else if (terms.every(term => includes(file.words, term))) hits.push(file);
     }
     return hits.sort((a, b) => Number(b.keys.includes(query)) - Number(a.keys.includes(query)));
@@ -50,7 +55,7 @@
       return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
     }
     const text = value.trim().replace(/^App Data[\\/]/i, "")
-      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|workout)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
+      .replace(/\b(sleepmodel|sleep|dailysleep|dailyreadiness|dailyactivity|dailystress|dailyspo2|workout)_(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)\.csv\b/gi,
         (full, name, start, end) => start <= end && validDay(start) && validDay(end) ? name + ".csv" : full)
       .replace(/\bheartrate_(?:0|[1-9]\d{0,2})\.csv\b/gi, "heartrate.csv");
     const key = fold(text)

@@ -5,23 +5,26 @@ export const DaySheet = (() => {
     sleepScore: "dailysleep.csv",
     readiness: "dailyreadiness.csv",
     steps: "dailyactivity.csv",
+    stress: "dailystress.csv",
+    spo2: "dailyspo2.csv",
   };
   const keys = ["sleepScore", "readiness", "activityScore", "steps"];
-  const dailyKeys = [...keys, "burn", "temp"];
+  const dailyKeys = [...keys, "burn", "temp", "stress", "recovery", "spo2"];
   const sleepFile = "sleepmodel.csv";
   const nightly = ["sleep", "deep", "light", "rem", "hrv", "low", "bed", "wake"];
   const columns = {
     sleepScore: "sleep_score", readiness: "readiness_score", activityScore: "activity_score", steps: "steps", burn: "active_calories",
     temp: "temperature_deviation_c",
+    stress: "stress_high_seconds", recovery: "recovery_high_seconds", spo2: "spo2_average_percent",
     sleep: "sleep_seconds", inBed: "time_in_bed_seconds", deep: "deep_seconds", light: "light_seconds", rem: "rem_seconds",
     hrv: "hrv_ms", low: "lowest_hr_bpm", avgHr: "average_hr_bpm", bed: "bedtime_hh_mm", wake: "wake_time_hh_mm",
   };
   const error = (code) => Object.assign(new Error("Could not read the daily export."), { code });
 
-  async function open(selection, archive, includeNights) {
+  async function open(selection, archive, includeNights, { includeStress, includeOxygen } = {}) {
     if (selection.length === 1 && await archive?.looksLikeZip(selection[0])) {
       try {
-        const files = await archive.dayFiles(selection[0], includeNights);
+        const files = await archive.dayFiles(selection[0], includeNights, { includeStress, includeOxygen });
         if (!files.size) throw error("EMPTY");
         return { members: files, zip: true };
       } catch (e) {
@@ -36,6 +39,7 @@ export const DaySheet = (() => {
     for (const file of selection) {
       const name = archive ? archive.csvName(file.name) : file.name.toLowerCase();
       if (!allowed.includes(name)) throw error("SELECTION");
+      if ((!includeStress && name === files.stress) || (!includeOxygen && name === files.spo2)) throw error("OPTION");
       if (found.has(name)) throw Object.assign(error("AMBIGUOUS"), { duplicate: name });
       found.set(name, () => file);
     }
@@ -43,9 +47,10 @@ export const DaySheet = (() => {
   }
 
   async function read(selection, archive, records, signal, {
-    excluded = [], includeNights = false, includeBurn = false, includeTemperature = false, allowPartial = false,
+    excluded = [], includeNights = false, includeBurn = false, includeTemperature = false,
+    includeStress = false, includeOxygen = false, allowPartial = false,
   } = {}) {
-    const { members: sources, zip } = await open(selection, archive, includeNights);
+    const { members: sources, zip } = await open(selection, archive, includeNights, { includeStress, includeOxygen });
     if (signal?.aborted) return null;
     const series = {}, unreadable = [];
     const canExclude = allowPartial && sources.size > 1;
@@ -121,7 +126,8 @@ export const DaySheet = (() => {
     return {
       separate: !zip && sources.size > 1,
       series, bounds: [first, last], excluded: [...excluded, ...unreadable.map(kind => files[kind])],
-      nights, keys: [...keys, ...(includeBurn ? ["burn"] : []), ...(includeTemperature ? ["temp"] : []), ...nightKeys],
+      nights, keys: [...keys, ...(includeBurn ? ["burn"] : []), ...(includeTemperature ? ["temp"] : []),
+        ...(includeStress ? ["stress", "recovery"] : []), ...(includeOxygen ? ["spo2"] : []), ...nightKeys],
     };
   }
 
@@ -228,9 +234,13 @@ export const dailyFileProblem = ({ code, duplicate, message }, t, format) => {
     "A file inside this ZIP is damaged. Download the ZIP again from Oura Membership Hub.",
     "Un fichier du ZIP est endommagé. Téléchargez de nouveau le ZIP depuis l’espace membres Oura.",
   );
+  if (code === "OPTION") return t(
+    "Before opening dailystress.csv or dailyspo2.csv, check its option above or leave that file out.",
+    "Avant d’ouvrir dailystress.csv ou dailyspo2.csv, cochez la case correspondante ou retirez ce fichier.",
+  );
   if (code === "EMPTY") return t(
-    "No daily files found in this ZIP. Check App Data for dailysleep.csv, dailyreadiness.csv or dailyactivity.csv.",
-    "Aucun fichier quotidien reconnu dans ce ZIP. Cherchez dailysleep.csv, dailyreadiness.csv ou dailyactivity.csv dans App Data.",
+    "No daily files found in this ZIP for these options. Look for dailysleep.csv, dailyreadiness.csv or dailyactivity.csv in App Data, or select stress or SpO₂ before opening the ZIP.",
+    "Aucun fichier quotidien reconnu dans ce ZIP avec ces options. Cherchez dailysleep.csv, dailyreadiness.csv ou dailyactivity.csv dans App Data, ou cochez le stress ou la SpO₂ avant l’ouverture.",
   );
   const file = DaySheet.files[code];
   if (file) return t(
@@ -300,11 +310,21 @@ export const daySheetPicker = ({ el, node, t, address, download, format, openSte
     steps: t("Steps", "Pas"),
     burn: t("Active calories", "Calories actives"),
     temp: t("Temperature deviation (°C)", "Écart de température (°C)"),
+    stress: t("High stress (s)", "Stress élevé (s)"),
+    recovery: t("High recovery (s)", "Récupération élevée (s)"),
+    spo2: t("Average overnight SpO₂ (%)", "SpO₂ moyenne de la nuit (%)"),
   });
 
   function focus(control) {
     control.focus({ preventScroll: true });
     control.scrollIntoView({ block: "nearest" });
+  }
+
+  const optionsById = {
+    sleep: "includeNights", burn: "includeBurn", temp: "includeTemperature", stress: "includeStress", spo2: "includeOxygen",
+  };
+  function setOptions(selected = {}) {
+    for (const [id, name] of Object.entries(optionsById)) get(id).checked = !!selected[name];
   }
 
   function reset(year = null) {
@@ -327,7 +347,7 @@ export const daySheetPicker = ({ el, node, t, address, download, format, openSte
     get("save").disabled = true;
     review(null);
     get("picker").value = "";
-    get("sleep").checked = get("burn").checked = get("temp").checked = false;
+    setOptions();
     get("step-totals").hidden = get("crowns").hidden = true;
     showTotals(null);
     get("sleep-sum").hidden = true;
@@ -385,9 +405,10 @@ export const daySheetPicker = ({ el, node, t, address, download, format, openSte
     if (offDays) notes.push(t("Dates with at least 24 hours of non-wear · ", "Dates avec au moins 24 h de non-port · ") + offDays);
     const kept = data.series.activityScore?.unworn?.size;
     if (kept) notes.push(nonWearScores(kept, t));
+    const source = { temp: "readiness", recovery: "stress", burn: "steps", activityScore: "steps" };
     for (const key of DaySheet.dailyKeys) {
       if (!data.keys.includes(key)) continue;
-      const file = DaySheet.files[key === "temp" ? "readiness" : key] ?? DaySheet.files.steps;
+      const file = DaySheet.files[source[key] ?? key];
       if (data.excluded.includes(file)) continue;
       const item = data.series[key];
       if (!item) notes.push(names[key] + t(" · column or file absent", " · colonne ou fichier absent"));
@@ -428,6 +449,8 @@ export const daySheetPicker = ({ el, node, t, address, download, format, openSte
     const text = DaySheet.value(key, n, t(",", ";"));
     if (key === "burn") return text + " kcal";
     if (key === "temp") return text + " °C";
+    if (key === "spo2") return text + " %";
+    if (key === "stress" || key === "recovery") return text + " s";
     return text + (key === "hrv" ? " ms" : key === "low" || key === "avgHr" ? " bpm" : "");
   }
 
@@ -676,11 +699,11 @@ export const daySheetPicker = ({ el, node, t, address, download, format, openSte
     task = next;
     get("start").hidden = get("error").hidden = true;
     get("progress").hidden = false;
-    const includeNights = get("sleep").checked, includeBurn = get("burn").checked;
-    const includeTemperature = get("temp").checked;
+    const selected = {};
+    for (const [id, name] of Object.entries(optionsById)) selected[name] = get(id).checked;
     try {
       const result = await DaySheet.read(files, OuraArchive, OuraRecords, next.signal, {
-        excluded, includeNights, includeBurn, includeTemperature, allowPartial: !excluded.length,
+        excluded, ...selected, allowPartial: !excluded.length,
       });
       if (!dialog.open || next.signal.aborted) return;
       // The export check already asked about any exclusions it passed to us.
@@ -689,9 +712,7 @@ export const daySheetPicker = ({ el, node, t, address, download, format, openSte
         if (!dialog.open || next.signal.aborted) return;
         if (!accept) {
           reset(cardYear);
-          get("sleep").checked = includeNights;
-          get("burn").checked = includeBurn;
-          get("temp").checked = includeTemperature;
+          setOptions(selected);
           focus(get("choose"));
           return;
         }
@@ -725,9 +746,8 @@ export const daySheetPicker = ({ el, node, t, address, download, format, openSte
       const sleepError = nightProblem(error.code);
       reset(cardYear);
       // Only switch to daily files alone when the message tells the reader why.
-      get("sleep").checked = includeNights && !sleepError;
-      get("burn").checked = includeBurn;
-      get("temp").checked = includeTemperature;
+      if (sleepError) selected.includeNights = false;
+      setOptions(selected);
       get("error").textContent = sleepError ?? dailyFileProblem(error, t, format);
       get("error").hidden = false;
       focus(get("error"));
