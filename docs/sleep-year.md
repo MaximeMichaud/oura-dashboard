@@ -1588,12 +1588,13 @@ It also works without a sleep file. To line up heart rate with sleep stages, use
    undetectable. An extracted CSV, even a numbered one, opens on its own.
 2. Check **Display time zone**. It starts with your device’s zone when available. Choose
    where you were for the period you want. This setting applies to the whole view.
-3. Start with the last date in the file, or choose **7 days** or **30 days** ending on that date.
+3. Start on the last date in the file. **7 days**, **30 days** and **90 days** end on that date.
    Changing the time zone moves these ranges to the last local date. If you enter your own
    dates or times under **Dates and times**, they stay as entered in the new zone.
    The last minute is included. When clocks go back, choose the UTC offset for a repeated
    start or end time. A minute skipped in spring can’t be selected.
-4. Tap a point or move through the readings with the arrow keys on the slider. The plot
+4. Keep **All readings** for individual points, or [compare daily means](#daytime-heart-rate-by-day-week-or-month).
+   Tap a point or move through the readings with the arrow keys on the slider. The plot
    spaces points by elapsed time between the first and last reading. Missing samples stay
    missing. The slider advances one reading at a time, including points at the same instant.
 5. Choose **Save CSV** for commas or **Semicolon CSV**. Keep the download private.
@@ -1620,6 +1621,29 @@ The reader accepts up to 128 MiB
 of uncompressed heart rate files, four million readings and 150,000 input readings per
 selection before copies are removed. For a large file, choose a shorter period.
 Oura’s export contents can vary. This tool has been tested with generated files.
+
+### Daytime heart rate by day, week or month
+
+Open the [heart rate tool](https://maximemichaud.github.io/oura-dashboard/#heart-rate-csv).
+Choose **Daily mean · awake** and **30 days**. Check the time zone, then use the slider
+to read a day's mean, median, lowest and highest heart rate and sample count. This
+includes only readings Oura labels `awake`. There can be long gaps during waking hours.
+For a workout or a night, switch back to **All readings**.
+
+**Weekly mean · awake** and **Monthly mean · awake** give each measured day equal weight.
+For example, a day with one reading at 60 bpm and a day with nine at 80 bpm average
+70 bpm together. The median is also taken over the daily means. The low and high are
+the individual readings at the two extremes. Weeks start on Monday. The first and last
+periods follow your selection, even if you start or stop partway through a day.
+
+* Exact copies count once. When two `awake` readings disagree at one instant, the trend
+  skips that instant and counts the conflict. Other sources have no effect. The limit
+  of 150,000 rows applies to the selected `awake` readings before removing copies.
+* Empty periods stay blank. If the whole range is empty, change the dates or view.
+* The grouped CSV includes the time zone and UTC bounds. The end is the first instant
+  **outside** the selection. Weekly and monthly files also give the mean and median
+  of daily lows and of daily highs. Choose **CSV · decimal comma** for semicolons.
+  Keep this file private.
 
 ## Follow heart rate and sleep stages through one night
 

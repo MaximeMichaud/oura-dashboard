@@ -32,7 +32,7 @@
   padding: .4rem;
 }
 #pulse-dialog .pulse-zone { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .75rem; margin-top: .8rem; }
-#pulse-zone { flex: 1 1 13rem; }
+.pulse-zone select { flex: 1 1 13rem; }
 #pulse-clock { margin-top: .55rem; }
 #pulse-clock summary { color: var(--mint); padding: .55rem 0; }
 #pulse-active { display: block; color: var(--sub); font-size: .9rem; font-weight: 400; margin-top: .1rem; }
@@ -62,12 +62,16 @@
 @media (max-width: 20rem) {
   #pulse-scale { flex-wrap: wrap; gap: .1rem .5rem; }
 }
-#pulse-dialog #pulse-position { display: block; width: 100%; margin: 0; accent-color: var(--mint); min-height: 38px; }
+#pulse-dialog #pulse-position { display: block; width: 100%; margin: .4rem 0; accent-color: var(--mint); min-height: 38px; }
 #pulse-position-label { display: block; margin-top: .4rem; font-size: .8rem; text-align: center; }
 .pulse-detail { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: .4rem; }
 .pulse-detail button { width: 40px; height: 44px; font: 1.7rem var(--serif); }
 #pulse-reading { text-align: center; font-size: .92rem; color: var(--sub); }
-#pulse-reading span { display: inline-block; }
+#pulse-reading span, #pulse-stats span { display: inline-block; max-width: 100%; }
+#pulse-stats { margin: .45rem 0 0; text-align: center; color: var(--sub); }
+#pulse-stats:empty { display: none; }
+#pulse-result.awake .pulse-detail { align-items: start; }
+#pulse-result.awake .pulse-detail button { margin-top: .12rem; }
 #pulse-reading strong { display: block; color: var(--ink); font-weight: 550; font-size: 1.12rem; }
 #pulse-result { margin-bottom: 1rem; }
 #pulse-result .pulse-line:not(.pulse-detail) { justify-content: flex-start; margin-top: 1rem; }

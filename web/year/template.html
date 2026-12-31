@@ -1801,7 +1801,7 @@
  <p class="overline" data-fr="Oura Ring · Bêta">Oura Ring · Beta</p>
  <h2 id="pulse-title" tabindex="-1" autofocus data-fr="Ma fréquence cardiaque en CSV">Export heart rate readings</h2>
  <div id="pulse-start">
-  <p data-fr="Retrouvez quelques heures ou plusieurs jours de relevés, même hors des nuits. Choisissez un fuseau pour lire les heures locales et garder aussi l’heure UTC.">See the readings Oura recorded over a few hours or several days, including outside sleep. Choose a time zone and keep both local and UTC times.</p>
+  <p data-fr="Retrouvez votre pouls pendant une séance ou suivez sa moyenne en journée. Choisissez un fuseau pour lire les heures locales et garder aussi l’heure UTC.">Find individual readings during a workout or track your average daytime heart rate. Choose a time zone and keep both local and UTC times.</p>
   <input type="file" accept=".zip,.csv" id="pulse-picker" hidden>
   <button id="pulse-reuse" class="secondary use-zip" hidden data-fr="Utiliser le ZIP du bilan">Use report ZIP</button>
   <button class="primary" id="pulse-choose"><svg aria-hidden="true"><use href="#file"/></svg><span data-fr="Ouvrir un ZIP Oura ou heartrate.csv">Open an Oura ZIP or heartrate.csv</span></button>
@@ -1826,6 +1826,7 @@
    <button id="pulse-latest" data-fr="Dernier jour">Latest day</button>
    <button id="pulse-week" data-fr="7 jours">7 days</button>
    <button id="pulse-month" data-fr="30 jours">30 days</button>
+   <button id="pulse-quarter" data-fr="90 jours">90 days</button>
   </div>
   <details id="pulse-clock">
    <summary><span data-fr="Dates et heures">Dates and times</span><span id="pulse-active"></span></summary>
@@ -1841,6 +1842,15 @@
    </div>
    <button type="button" class="learn" id="pulse-whole" data-fr="Reprendre les jours entiers">Use whole days</button>
   </details>
+  <label class="pulse-zone"><span data-fr="Afficher">Show</span>
+   <select id="pulse-view" autocomplete="off">
+    <option value="raw" data-fr="Tous les relevés">All readings</option>
+    <option value="day" data-fr="Moyenne par jour · awake">Daily mean · awake</option>
+    <option value="week" data-fr="Par semaine · awake">Weekly mean · awake</option>
+    <option value="month" data-fr="Par mois · awake">Monthly mean · awake</option>
+   </select>
+  </label>
+  <p class="hint" id="pulse-method" hidden></p>
   <p id="pulse-issue" role="alert" hidden></p>
   <p id="pulse-count" role="status"></p>
   <div id="pulse-result" hidden>
@@ -1850,21 +1860,23 @@
     <span id="pulse-point" aria-hidden="true"></span>
    </div>
    <div id="pulse-scale"><span id="pulse-left"></span><span id="pulse-right"></span></div>
-   <label id="pulse-position-label" for="pulse-position"><span data-fr="Relevé">Reading</span> <span id="pulse-index"></span></label>
+   <label id="pulse-position-label" for="pulse-position"><span id="pulse-kind" data-fr="Relevé">Reading</span> <span id="pulse-index"></span></label>
    <input type="range" id="pulse-position" autocomplete="off" min="0" max="0" value="0">
    <div class="pulse-line pulse-detail">
     <button class="round" id="pulse-prev" aria-label="Previous reading">‹</button>
     <output id="pulse-reading" for="pulse-position"></output>
     <button class="round" id="pulse-next" aria-label="Next reading">›</button>
    </div>
+   <p class="hint" id="pulse-stats"></p>
    <p class="hint" id="pulse-notes"></p>
    <div class="pulse-line">
     <button id="pulse-csv" class="primary" data-fr="Enregistrer le CSV">Save CSV</button>
     <button id="pulse-semi" class="secondary" data-fr="CSV avec point-virgule">Semicolon CSV</button>
    </div>
-   <p class="hint" data-fr="Le CSV contient les relevés de la période, leurs heures UTC et locales et les catégories d’Oura. Gardez-le privé.">The CSV includes the selected readings, UTC and local times and Oura’s source labels. Keep it private.</p>
+   <p id="pulse-raw-info" class="hint" data-fr="Le CSV contient les relevés de la période, leurs heures UTC et locales et les catégories d’Oura. Gardez-le privé.">The CSV includes the selected readings, UTC and local times and Oura’s source labels. Keep it private.</p>
+   <p id="pulse-trend-info" class="hint" hidden data-fr="Le CSV contient les dates, le fuseau, les bornes UTC de la sélection et les statistiques des relevés « awake ». Gardez-le privé.">The CSV includes dates, the time zone, UTC selection limits and statistics for “awake” readings. Keep it private.</p>
   </div>
-  <details>
+  <details id="pulse-raw-help">
    <summary data-fr="Comment lire les points ?">What do the dots mean?</summary>
    <p data-fr="Un point représente un relevé. Les dates et heures suivent le fuseau choisi, qui peut être différent de celui du voyage. Les intervalles sans mesure restent vides.">Each dot is one reading. Dates and times use the selected zone, which may differ from where you were. Gaps stay empty.</p>
    <p data-fr="La catégorie provient du fichier. Un relevé « awake » ne permet pas de délimiter les heures de sommeil. Une catégorie inconnue devient « other » dans le CSV.">The source comes from the file. An “awake” label does not identify the boundaries of sleep. Unknown labels become “other” in the CSV.</p>

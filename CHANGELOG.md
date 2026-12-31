@@ -7,6 +7,7 @@
 * If Oura returns [invalid_scope](docs/setup.md#if-oura-shows-invalid_scope), the setup helper and Streamlit now explain which permissions to check.
 
 * [Check missing heart rate and HRV readings](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night) from bedtime to wake-up. The CSV now includes time in bed. Samples exactly at wake-up are excluded even when the timestamps include fractions of a second.
+* [Track daytime heart rate](docs/sleep-year.md#daytime-heart-rate-by-day-week-or-month) from Oura readings labeled `awake`. Inspect daily means, medians and ranges or export weekly and monthly summaries with the number of days measured.
 * [Compare average and highest HRV](docs/sleep-year.md#highest-hrv-by-night) from your original Oura file. Check the sample count and jump from a weekly, monthly or yearly median to the night with the highest reading.
 * [Follow average heart rate](docs/sleep-year.md#track-sleep-and-hrv-over-time) from the Oura sleep file across nights. The app can show a different average.
 

@@ -21,6 +21,78 @@ const upload = ouraZip({
   "sleepmodel.csv": "unrelated and unreadable",
 });
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " keeps the selected awake trend, its coverage and the raw CSV separate", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, timezoneId: "America/Toronto", viewport: { width: 320, height: 640 } });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", err => errors.push(err.message));
+    const control = key => page.locator("#pulse-" + key);
+    const text = key => control(key).textContent();
+    const download = async (button, suffix) => {
+      const [file] = await Promise.all([page.waitForEvent("download"), control(button).click()]);
+      assert.equal(file.suggestedFilename(), "oura-heart-rate" + suffix + ".csv");
+      return readFile(await file.path(), "utf8");
+    };
+    await page.goto(viewer.href + "?lang=en#heart-rate-csv");
+    assert.equal(await control("help").isVisible(), true);
+    const first = header + [
+      "2026-12-27T14:00Z;44;awake", "2026-12-28T14:00Z;80;awake",
+      "2026-12-31T23:00Z;66;sleep", "2027-01-01T02:00Z;50;awake",
+    ].join("\n");
+    const next = header + [
+      "2027-01-01T02:00Z;50;awake", "2027-01-01T03:00Z;70;awake",
+      "2027-01-02T12:00Z;55;awake", "2027-01-02T12:00Z;99;awake",
+      "2027-01-04T12:00Z;170;workout",
+    ].join("\n");
+    await control("picker").setInputFiles(ouraZip({ "heartrate_1.csv": next, "heartrate_0.csv": first }));
+    await control("result").waitFor();
+    await control("view").selectOption("day");
+    assert.match(await text("count"), /No usable.*awake/);
+    assert.equal(await control("csv").isVisible(), false);
+    await control("month").click();
+    assert.match(await text("count"), /44 – 80 bpm.*3\/9 days.*4 readings/);
+    assert.match(await text("notes"), /removed · 1.*disagree · 1/);
+    assert.match(await text("reading"), /60 bpm.*2026-12-31/);
+    assert.match(await text("stats"), /2 readings.*Median 60/);
+    assert.equal(await control("raw-help").isVisible(), false);
+    const slider = control("position");
+    await slider.press("ArrowRight");
+    assert.match(await text("reading"), /No usable reading.*2027-01-01/);
+    assert.equal(await control("point").isVisible(), false);
+    await slider.press("ArrowRight");
+    assert.match(await slider.getAttribute("aria-valuetext"), /2027-01-02.*Conflicts · 1/);
+    const days = await download("semi", "-awake-day");
+    assert.match(days, /2027-01-02;0;1;;;;;awake;America\/Toronto;/);
+    assert.doesNotMatch(days, /workout|sleep|;170;/);
+    await control("view").selectOption("week");
+    assert.match(await text("reading"), /70 bpm.*2026-12-28.*2027-01-03/);
+    assert.match(await text("stats"), /2\/7 days/);
+    assert.equal(await control("point").isVisible(), true);
+    const weekly = await download("csv", "-awake-week");
+    assert.match(weekly, /2026-12-28,2027-01-03,2,7,3,1,70,70,50,80,65,65,75,75,/);
+    await control("view").selectOption("month");
+    assert.match(await text("reading"), /61.3 bpm.*2026-12-27.*2026-12-31/);
+    await control("zone").selectOption("UTC");
+    assert.match(await text("reading"), /60 bpm.*2027-01-01.*2027-01-04/);
+    await slider.press("Home");
+    assert.match(await text("reading"), /62 bpm.*2026-12-27.*2026-12-31/);
+    assert.equal(await control("dialog").evaluate(d => d.scrollWidth <= d.clientWidth), true);
+    await control("view").selectOption("raw");
+    assert.equal(await control("raw-help").isVisible(), true);
+    const raw = await download("csv", "");
+    assert.match(raw, /UTC\+00:00,170,workout,0/);
+    assert.equal(raw.trimEnd().split("\r\n").length, 9);
+    await control("view").selectOption("week");
+    await control("clear").click();
+    await control("choose").waitFor();
+    assert.equal(await control("view").inputValue(), "raw");
+    assert.equal(await control("help").isVisible(), true);
+    assert.doesNotMatch(await control("dialog").evaluate(d => d.outerHTML), /2026-|2027-|70 bpm/);
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + " keeps recent heart rate ranges on the last local day and respects manual dates", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

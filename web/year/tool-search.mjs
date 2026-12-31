@@ -497,6 +497,22 @@ export const ToolSearch = (() => {
       /\b((?:ir)?regular(?:ity|ly)?|consisten(?:t|cy)|variability|vary|same time|(?:ir)?reguli(?:ers?|eres?|erement)|regularite|varie(?:nt)?|variabilite|change(?:nt)?|memes? heures?)\b/.test(text);
   }
 
+  // An explicit daytime pulse belongs to heartrate.csv. “Awake” on its
+  // own may mean the sleep stage, and a morning pulse may mean waking up.
+  const pulseWords = new Set(words(
+    "awake daytime heart rate hr pulse bpm avghr readings samples while during over time " +
+    "average avg mean median minimum maximum low high lowest highest graph history trend trends change changed " +
+    "day days daily week weeks weekly month months monthly year years several across " +
+    "diurne journée jour jours semaine semaines mois année années plusieurs " +
+    "pouls fréquence rythme cardiaque relevés éveil éveillé éveillée quand suis pendant moyenne moyennes " +
+    "médiane médianes quotidien quotidienne quotidiennes graphique courbe tendance tendances évolution historique"
+  ));
+  function daytimePulse(text, tokens) {
+    return /\b(awake|daytime|diurne|journee|de jour|eveil|eveillee?)\b/.test(text) &&
+      /\b(heart rate|hr|bpm|pulse|pouls|(?:frequence|rythme) cardiaque|releves awake)\b/.test(text) &&
+      tokens.every(w => pulseWords.has(w));
+  }
+
   const peakWords = new Set(words(
     "hrv vfc avghr average avg mean moyenne moyennes compare comparer versus vs max maximum maxima maximal maximale maximales " +
     "highest peak peaks point points pic pics plus elevee haute hauts valeur valeurs readings samples releves " +
@@ -595,6 +611,7 @@ export const ToolSearch = (() => {
     const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
     const stepChecks = /^non_wear_time$/i.test(query.trim()) || table && checkSteps(text, tokens);
     const regularity = table && scheduleTrend(text, tokens);
+    const daytime = table && daytimePulse(text, tokens);
     const highs = table && highScores(text, tokens);
     const month = table && monthFile(query, text, tokens);
     const dated = table && datedSheet(text, tokens);
@@ -621,7 +638,7 @@ export const ToolSearch = (() => {
         /\b(vs|versus|compare|comparer|contre|sleep|asleep|sommeil|nuits?|nights?)\b/.test(text));
     const stageTime = !files && !watchEntry && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && stageTimes(text);
     const samples = !files && !definition && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && sampleExport(tokens);
-    const timed = stageTime || samples ? ["night"] : !files && !watchEntry && timedReading(query);
+    const timed = daytime ? ["pulse"] : stageTime || samples ? ["night"] : !files && !watchEntry && timedReading(query);
     const omit = !timed && !watchEntry && !files && !definition && !/[\d_:]/.test(query) && unmarked(text);
     const range = !timed && !watchEntry && !files && !definition && !omit && sleepRange(query, text);
     const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
@@ -694,7 +711,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, weekly, stepChecks, regularity, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, weekly, stepChecks, regularity, daytime, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

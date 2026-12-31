@@ -16,8 +16,8 @@ export function pulseGuide({ t, fr, viewer, arrow, sharing }) {
   <p class="eyebrow">${t("Oura Ring · CSV export", "Oura Ring · Export CSV")}</p>
   <h1>${t("Oura heart rate", "Fréquence cardiaque Oura")} <em>${t("in local time", "à l’heure locale")}</em></h1>
   <p class="lead">${t(
-    "Find a workout in your Oura ZIP. See each reading and save a CSV with both local time and UTC.",
-    "Retrouvez un entraînement dans votre ZIP Oura. Consultez chaque relevé et enregistrez un CSV avec l’heure locale et le temps universel.",
+    "Look up a workout or follow your daytime heart rate over 30 days. Save each reading in local time and UTC, or get a CSV of daily means.",
+    "Retrouvez un entraînement ou suivez votre pouls en journée sur 30 jours. Exportez les relevés en heure locale et en UTC ou les moyennes quotidiennes en CSV.",
   )}</p>
   <a id="convert" href="${viewer}#heart-rate-csv">${t("Open the heart rate tool", "Ouvrir les relevés")} ${arrow}</a>
   <p class="note">${t("Beta · Your files stay on this device. No API key.", "Bêta · Vos fichiers restent sur cet appareil. Aucune clé API.")}</p>
@@ -82,6 +82,16 @@ ${sharing}
    <p>${t(
     'The tool shows the readings available in your file. Their spacing can vary. <a href="' + help + '4410656562579">Oura explains some common gaps</a>. If your CSV has a number in its name, open the ZIP to check for other parts. The file and its columns can vary by export.',
     'L’outil montre les relevés du fichier. Leur espacement peut varier. <a href="' + help + '4410656562579">Oura explique certaines interruptions</a>. Si le nom du CSV comporte un numéro, ouvrez le ZIP pour retrouver les autres parties. Les fichiers et les colonnes peuvent varier selon l’export.',
+   )}</p>
+  </details>
+  <details id="daytime"><summary>${t("How can I see my Oura daytime heart rate trend?", "Comment suivre mon pouls en journée avec Oura ?")}</summary>
+   <p>${t(
+    'Open the <a href="' + viewer + '#heart-rate-csv">heart rate tool</a> with your ZIP. Check the time zone, then choose <b>30 days</b> and <b>Daily mean · awake</b>. Move through the dots for the median, low, high and number of readings each day.',
+    'Ouvrez votre ZIP dans <a href="' + viewer + '#heart-rate-csv">l’outil de fréquence cardiaque</a>. Vérifiez le fuseau, puis choisissez <b>30 jours</b> et <b>Moyenne par jour · awake</b>. Parcourez les points pour lire la médiane, le minimum, le maximum et le nombre de relevés du jour.',
+   )}</p>
+   <p>${t(
+    'Only readings Oura labels <code>awake</code> count. Gaps can remain even when you wore the ring. For a longer view, choose weekly or monthly means. Each measured day counts equally. The CSV includes the number of days measured.',
+    'Seuls les relevés qu’Oura classe dans <code>awake</code> comptent. Il peut rester des trous même si vous portiez la bague. Par semaine ou par mois, chaque jour mesuré a le même poids. Le CSV indique le nombre de jours mesurés.',
    )}</p>
   </details>
   <details id="monthly"><summary>${t("How can I compare my average heart rate and HRV by month?", "Comment comparer mon pouls moyen et ma VFC par mois ?")}</summary>

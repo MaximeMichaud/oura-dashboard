@@ -1712,13 +1712,14 @@ des nuits est facultatif. Pour situer les relevés par rapport aux phases de som
 2. Vérifiez le **Fuseau d’affichage**. L’outil propose celui de votre appareil s’il est disponible.
    Choisissez le lieu où vous vous trouviez pendant la période qui vous intéresse.
    Le fuseau choisi s’applique à toute la vue.
-3. La vue s’ouvre au dernier jour du fichier. **7 jours** et **30 jours** se terminent à cette date.
+3. La vue s’ouvre au dernier jour du fichier. **7 jours**, **30 jours** et **90 jours** finissent à cette date.
    Si vous changez de fuseau, ces périodes suivent la dernière date locale. Si vous saisissez
    vos propres limites dans **Dates et heures**, l’outil conserve les dates et les heures indiquées
    et les interprète dans le nouveau fuseau.
    La dernière minute est incluse. Lors du retour à l’heure d’hiver, choisissez le décalage UTC
    si l’heure de début ou de fin se répète. Une minute sautée au printemps ne peut pas être choisie.
-4. Touchez un point ou parcourez les relevés avec les flèches du clavier sur le curseur.
+4. Gardez **Tous les relevés** pour les points individuels ou [comparez les moyennes quotidiennes](#pouls-en-journée-par-jour-par-semaine-ou-par-mois).
+   Touchez un point ou parcourez les relevés avec les flèches du clavier sur le curseur.
    L’espacement des points suit le temps écoulé entre le premier et le dernier relevé.
    Les intervalles sans mesure restent vides. Le curseur avance d’un relevé à la fois,
    même quand plusieurs points correspondent au même instant.
@@ -1747,6 +1748,32 @@ L’heure doit porter un `Z` ou un décalage numérique autre que `-00:00`. Elle
 La limite est de 128 Mio de CSV de fréquence cardiaque décompressés, quatre millions de relevés
 et 150 000 relevés par sélection avant retrait des copies. Au besoin, réduisez la période.
 Le contenu des exports Oura peut varier. Les essais de cet outil utilisent des fichiers fictifs.
+
+### Pouls en journée par jour, par semaine ou par mois
+
+Ouvrez [l’outil de fréquence cardiaque](https://maximemichaud.github.io/oura-dashboard/?lang=fr#heart-rate-csv).
+Choisissez **Moyenne par jour · awake** et **30 jours**. Vérifiez le fuseau, puis déplacez
+le curseur pour lire la moyenne, la médiane, le minimum, le maximum et le nombre de
+relevés du jour. Seuls les relevés qu’Oura classe dans `awake` comptent. De longues
+périodes d’éveil peuvent rester sans mesure. Pour une séance ou une nuit, revenez à
+**Tous les relevés**.
+
+**Par semaine · awake** et **Par mois · awake** donnent le même poids à chaque jour
+mesuré. Une journée avec un relevé à 60 bpm et une autre avec neuf relevés à 80 bpm
+donnent ensemble une moyenne de 70 bpm. La médiane porte aussi sur les moyennes
+quotidiennes. Le minimum et le maximum sont les deux relevés extrêmes. La semaine
+commence le lundi. La première et la dernière période respectent vos limites, même
+si la sélection commence ou se termine en cours de journée.
+
+* Les copies identiques comptent une fois. Si deux relevés `awake` se contredisent au
+  même instant, la courbe écarte cet instant et compte le conflit. Les autres sources
+  sont sans effet. La limite de 150 000 lignes s’applique aux relevés `awake` de la
+  sélection avant retrait des copies.
+* Les périodes sans mesure restent vides. Si toute la sélection est vide, changez de dates ou de vue.
+* Le CSV des moyennes indique le fuseau et les bornes UTC. La fin est le premier instant
+  **hors** de la sélection. Par semaine et par mois, le fichier donne aussi la moyenne
+  et la médiane des minimums quotidiens et celles des maximums quotidiens. Choisissez
+  **CSV · virgule décimale** pour le point-virgule. Gardez ce fichier privé.
 
 ## Suivre le pouls et les phases de sommeil sur une nuit
 

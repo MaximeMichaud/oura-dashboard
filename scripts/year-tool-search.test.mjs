@@ -262,6 +262,20 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await input.fill(control);
         assert.notEqual((await results(page))[0], "night", control);
       }
+      for (const q of ["daytime heart rate trend", "mean heart rate while awake", "awake HR by week",
+        "awake pulse", "daytime heart rate by day week month year", "year of awake pulse readings",
+        "moyenne de mon pouls en journée", "pouls moyen de jour", "moyenne des relevés awake",
+        "pouls en journée sur plusieurs années", "pouls de jour par semaine mois et année",
+        "tendance de ma fréquence cardiaque diurne", "évolution du pouls quand je suis éveillé"]) {
+        await query(q, "pulse");
+        assert.match(await notice.innerText(), /Daily mean · awake|Moyenne par jour · awake/, q);
+      }
+      for (const q of ["awake", "daytime stress", "time awake", "éveillé pendant la nuit", "heart rate in bed",
+        "daily heart rate", "pouls moyen", "pouls au repos", "resting heart rate trend", "pouls au réveil",
+        "daytime HRV", "VFC en journée", "compare yearly resting pulse", "pouls au repos par année", "awake hr 120 bpm", "is my awake heart rate dangerous?"]) {
+        await input.fill(q);
+        assert.doesNotMatch(await notice.innerText(), /Daily mean · awake|Moyenne par jour · awake/, q);
+      }
       for (const q of ["sleep regularity", "irregular schedule", "how consistent is my wake-up time",
         "do I go to bed at the same time?", "régularité", "horaires irréguliers", "je me couche plus régulièrement",
         "est-ce que je me lève à la même heure ?", "mes heures de coucher sont-elles régulières ?"]) {

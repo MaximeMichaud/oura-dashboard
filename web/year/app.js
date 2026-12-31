@@ -2284,7 +2284,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, weekly, stepChecks, regularity, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, weekly, stepChecks, regularity, daytime, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   const totals = list.querySelector("[data-tool=totals]");
   if (totals && totals.hasAttribute("data-picks") !== picks) {
     totals.toggleAttribute("data-picks", picks);
@@ -2321,6 +2321,9 @@ function filterTools() {
           "Suggestion · Ouvrez Marquer des nuits, puis Utiliser mes séances Oura. Choisissez la première nuit de chaque séance.")
     : activity && (!model || homeTool)
     ? activityHint(activity, !!model)
+    : daytime
+    ? t("Suggestion · Choose Daily mean · awake for readings labeled awake. Group by day, week or month.",
+        "Suggestion · Choisissez Moyenne par jour · awake pour les relevés classés awake. Regroupez-les par jour, semaine ou mois.")
     : regularity
     ? scheduleHint(metrics)
     : stepChecks

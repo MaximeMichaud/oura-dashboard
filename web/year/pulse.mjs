@@ -111,7 +111,7 @@ export const makePulseReader = ({ instant, zone, clock }) => {
     return { stats, first, last, blocks };
   }
 
-  function select(data, start, end) {
+  function select(data, start, end, awakeOnly = false) {
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end <= start) fail("PULSE_RANGE");
     const rows = [];
     let left = data.stats.rows;
@@ -121,8 +121,9 @@ export const makePulseReader = ({ instant, zone, clock }) => {
       for (let i = 0; i < n; i++) {
         const at = block.times[i];
         if (at < start || at >= end) continue;
-        if (rows.length >= 150000) fail("PULSE_SHORTEN");
         const id = block.labels[i];
+        if (awakeOnly && sources[id] !== "awake") continue;
+        if (rows.length >= 150000) fail("PULSE_SHORTEN");
         rows.push({ at, bpm: block.rates[i], id, source: sources[id] || "other" });
       }
     }
@@ -151,5 +152,105 @@ export const makePulseReader = ({ instant, zone, clock }) => {
     }
     return lines.join("\r\n") + "\r\n";
   }
-  return { read, zone, select, csv, clock };
+
+  // Only rows explicitly tagged awake. Collapse exact copies first. If Oura
+  // gives different awake rates for one instant, none of them gets a vote.
+  function trend(data, timeline, from, to, start, end, unit) {
+    const { rows: samples, copies, repeated } = select(data, start, end, true);
+    const daily = new Map();
+    let readings = 0;
+    for (const row of samples) {
+      const date = timeline.local(row.at).time.slice(0, 10);
+      if (!daily.has(date)) daily.set(date, { rates: [], conflicts: 0 });
+      const item = daily.get(date);
+      if (row.same) {
+        if (row.at !== item.lastConflict) item.conflicts++;
+        item.lastConflict = row.at;
+      } else {
+        item.rates.push(row.bpm);
+        readings++;
+      }
+    }
+
+    // Use civil dates even on a 23- or 25-hour day. Clip the first and last
+    // groups to the selection, including empty dates between measurements.
+    const groups = [];
+    let days = 0, totalDays = 0, group;
+    const finish = Date.parse(to);
+    for (let ms = Date.parse(from); ms <= finish; ms += 86400000) {
+      const day = new Date(ms);
+      const date = day.toISOString().slice(0, 10);
+      totalDays++;
+      if (!group || unit === "day" || (unit === "week" ? day.getUTCDay() === 1 : day.getUTCDate() === 1)) {
+        group = { from: date, size: 0, days: 0, readings: 0, conflicts: 0, means: [], lows: [], highs: [] };
+        groups.push(group);
+      }
+      group.to = date;
+      group.size++;
+      const item = daily.get(date);
+      if (!item) continue;
+      group.conflicts += item.conflicts;
+      const { rates } = item;
+      if (!rates.length) continue;
+      days++;
+      group.days++;
+      group.readings += rates.length;
+      const median = sortAndMedian(rates);
+      group.means.push(average(rates));
+      group.lows.push(rates[0]);
+      group.highs.push(rates.at(-1));
+      if (unit === "day") group.median = median;
+    }
+    // A dense day has the same weight as any other measured day.
+    const rows = groups.map(({ means, lows, highs, ...row }) => {
+      row.bpm = average(means);
+      row.median = unit === "day" ? row.median ?? null : sortAndMedian(means);
+      row.low = row.days ? Math.min(...lows) : null;
+      row.high = row.days ? Math.max(...highs) : null;
+      if (unit !== "day") {
+        row.meanLow = average(lows);
+        row.medianLow = sortAndMedian(lows);
+        row.meanHigh = average(highs);
+        row.medianHigh = sortAndMedian(highs);
+      }
+      return row;
+    });
+    return { unit, rows, copies, repeated, readings, days, totalDays, start, end, zone: timeline.name };
+  }
+
+  function average(values) {
+    return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+  }
+
+  function sortAndMedian(values) {
+    if (!values.length) return null;
+    values.sort((a, b) => a - b);
+    const k = Math.floor(values.length / 2);
+    return values.length % 2 ? values[k] : (values[k - 1] + values[k]) / 2;
+  }
+
+  function trendCsv(summary, separator = ",") {
+    const daily = summary.unit === "day";
+    const bounds = ["awake", summary.zone, clock(summary.start) + "Z", clock(summary.end) + "Z"];
+    const labels = daily
+      ? ["date", "readings", "conflicting_instants", "mean_bpm", "median_bpm", "lowest_bpm", "highest_bpm"]
+      : ["from", "through", "days_measured", "days_in_range", "readings", "conflicting_instants",
+        "mean_of_daily_means_bpm", "median_of_daily_means_bpm", "lowest_bpm", "highest_bpm",
+        "mean_daily_low_bpm", "median_daily_low_bpm", "mean_daily_high_bpm", "median_daily_high_bpm"];
+    const number = n => {
+      if (n == null) return "";
+      const value = String(Number(n.toFixed(6)));
+      return separator === ";" ? value.replace(".", ",") : value;
+    };
+    const lines = [[...labels, "source", "time_zone", "selection_start_utc", "selection_end_utc_exclusive"].join(separator)];
+    for (const row of summary.rows) {
+      const values = [row.bpm, row.median, row.low, row.high];
+      if (!daily) values.push(row.meanLow, row.medianLow, row.meanHigh, row.medianHigh);
+      const dates = daily ? [row.from] : [row.from, row.to, row.days, row.size];
+      lines.push([...dates, row.readings, row.conflicts,
+        ...values.map(number), ...bounds].join(separator));
+    }
+    return lines.join("\r\n") + "\r\n";
+  }
+  return { read, zone, select, csv, clock, trend, trendCsv };
 };

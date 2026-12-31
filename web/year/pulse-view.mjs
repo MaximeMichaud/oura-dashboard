@@ -4,7 +4,7 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
   const get = id => el("pulse-" + id);
   const set = (id, text) => { get(id).textContent = text; };
   const canvas = get("dots"), slider = get("position"), zone = get("zone");
-  const from = get("from"), to = get("to");
+  const from = get("from"), to = get("to"), view = get("view");
   const startTime = get("start-at"), endTime = get("end-at");
   const bounds = [from, to, startTime, endTime];
   const complete = () => bounds.every(input => input.validity.valid);
@@ -130,8 +130,85 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
       zone.value = "UTC";
       setZone();
     }
+    changeView();
     set("warnings", notices(data.stats));
     recent(1);
+  }
+
+  function changeView() {
+    const raw = view.value === "raw", daily = view.value === "day";
+    get("raw-info").hidden = get("raw-help").hidden = !raw;
+    get("trend-info").hidden = get("method").hidden = raw;
+    get("result").classList.toggle("awake", !raw);
+    const kind = {
+      raw: t("Reading", "Relevé"), day: t("Day", "Jour"),
+      week: t("Week", "Semaine"), month: t("Month", "Mois"),
+    }[view.value];
+    set("kind", kind);
+    set("csv", raw ? t("Save CSV", "Enregistrer le CSV") : t("CSV · decimal point", "CSV · point décimal"));
+    set("semi", raw ? t("Semicolon CSV", "CSV avec point-virgule") : t("CSV · decimal comma", "CSV · virgule décimale"));
+    set("method", raw ? "" : t(
+      "Only readings labeled “awake”. They don’t cover every waking hour. ",
+      "Seuls les relevés « awake » comptent. Ils ne couvrent pas toutes les heures d’éveil. ",
+    ) + (daily ? t(
+      "Each dot is one day’s mean. A gap means no usable reading.",
+      "Chaque point donne la moyenne d’un jour. Les jours sans relevé utilisable restent vides.",
+    ) : t(
+      "Each dot is the mean of daily averages. Days with readings count equally.",
+      "Chaque point donne la moyenne des moyennes quotidiennes. Chaque jour mesuré a le même poids.",
+    )) + (view.value === "week" ? t(" Weeks start Monday.", " Les semaines commencent le lundi.") : ""));
+    const labels = {
+      raw: [t("Previous reading", "Relevé précédent"), t("Next reading", "Relevé suivant")],
+      day: [t("Previous day", "Jour précédent"), t("Next day", "Jour suivant")],
+      week: [t("Previous week", "Semaine précédente"), t("Next week", "Semaine suivante")],
+      month: [t("Previous month", "Mois précédent"), t("Next month", "Mois suivant")],
+    };
+    get("prev").setAttribute("aria-label", labels[view.value][0]);
+    get("next").setAttribute("aria-label", labels[view.value][1]);
+  }
+
+  const rate = n => n.toLocaleString(t("en-US", "fr-CA"), { maximumFractionDigits: 1 });
+  const period = row => row.from + (row.to === row.from ? "" : " – " + row.to);
+
+  function displayTrend(start, end) {
+    const summary = OuraPulse.trend(report, timeline, from.value, to.value, start, end, view.value);
+    const { rows, copies, repeated, readings, days, totalDays } = summary;
+    const notes = [];
+    if (copies) notes.push(t("Copies removed", "Copies retirées") + " · " + count(copies) + ".");
+    if (repeated) notes.push(t(
+      "Times excluded because “awake” readings disagree",
+      "Instants écartés pour des relevés « awake » contradictoires",
+    ) + " · " + count(repeated) + ".");
+    if (!days) {
+      return set("count", t(
+        "No usable “awake” readings. Try another period or All readings.",
+        "Aucun relevé « awake » utilisable. Essayez une autre période ou Tous les relevés.",
+      ) + (notes.length ? " " + notes.join(" ") : ""));
+    }
+    selection = summary;
+    let low = Infinity, high = -Infinity, last = 0;
+    for (const [i, row] of rows.entries()) {
+      if (row.bpm == null) continue;
+      low = Math.min(low, row.bpm);
+      high = Math.max(high, row.bpm);
+      last = i;
+    }
+    limits = { low, high };
+    const range = rate(low) === rate(high) ? t("Mean ", "Moyenne ") + rate(low)
+      : t("Means ", "Moyennes ") + rate(low) + " – " + rate(high);
+    const daysLabel = totalDays === 1 ? t(" day", " jour") : t(" days", " jours");
+    set("count", range + " bpm · " + count(days) + "/" + count(totalDays) + daysLabel + " · " + plural(readings));
+    if (rows.length === 1) notes.push(t(
+      "Choose a longer range to see more points.", "Élargissez la période pour voir plus de points.",
+    ));
+    set("notes", notes.join(" "));
+    get("result").hidden = false;
+    slider.max = String(rows.length - 1);
+    slider.disabled = rows.length === 1;
+    set("left", rows[0].from);
+    set("right", totalDays === 1 ? "" : rows.at(-1).to);
+    position(last);
+    draw();
   }
 
   function resetTimes() {
@@ -177,7 +254,7 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
     selection = limits = null;
     selected = 0;
     get("result").hidden = get("issue").hidden = true;
-    for (const id of ["issue", "count", "index", "reading", "notes", "left", "right"]) set(id, "");
+    for (const id of ["issue", "count", "index", "reading", "stats", "notes", "left", "right"]) set(id, "");
     slider.value = slider.max = "0";
     slider.removeAttribute("aria-valuetext");
     get("point").removeAttribute("style");
@@ -220,6 +297,7 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
         };
         set("active", local(start) + " – " + local(end - 1));
       }
+      if (view.value !== "raw") return displayTrend(start, end);
       selection = OuraPulse.select(report, start, end);
       const { rows, copies, repeated } = selection;
       if (!rows.length) return set("count", t("No readings in this range.", "Aucun relevé dans cette période."));
@@ -254,8 +332,9 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
 
   // Position each dot by elapsed time, including both sides of a repeated hour.
   // The slider, on the other hand, visits every sample exactly once.
-  function x(row) {
+  function x(row, index) {
     const rows = selection.rows;
+    if (selection.unit) return rows.length > 1 ? .03 + .94 * index / (rows.length - 1) : .5;
     const span = rows.at(-1).at - rows[0].at;
     return span ? .03 + .94 * ((row.at - rows[0].at) / span) : .5;
   }
@@ -277,11 +356,11 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
     const size = rows.length > 2400 ? 2 : rows.length > 240 ? 3 : 5;
     // Draw shared instants last so even a dense patch of data retains the cue.
     for (const shared of [false, true]) {
-      if (shared && !selection.repeated) break;
+      if (shared && (selection.unit || !selection.repeated)) break;
       ctx.fillStyle = shared ? "#ffbd77" : "#70dfc6";
-      for (const row of rows) {
-        if (row.same !== shared) continue;
-        const left = x(row) * width, top = y(row) * height;
+      for (const [i, row] of rows.entries()) {
+        if (row.bpm == null || Boolean(row.same) !== shared) continue;
+        const left = x(row, i) * width, top = y(row) * height;
         if (size === 2) ctx.fillRect(left - 1, top - 1, 2, 2);
         else {
           ctx.beginPath();
@@ -298,26 +377,55 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
     const rows = selection.rows;
     selected = Math.max(0, Math.min(rows.length - 1, index));
     const row = rows[selected];
-    const local = timeline.local(row.at);
-    const when = local.time.replace("T", " ") + " UTC" + local.offset;
-    const source = row.source + (row.same ? t(" · shared time", " · heure commune") : "");
-    const label = row.bpm + " bpm · " + source;
+    const output = get("reading");
     set("index", count(selected + 1) + " / " + count(rows.length));
-    get("reading").replaceChildren(node("strong", label), local.time.replace("T", " ") + " ", node("span", "UTC" + local.offset));
     slider.value = String(selected);
-    slider.setAttribute("aria-valuetext", count(selected + 1) + " / " + count(rows.length) + " · " + when + " · " + label);
+    let description;
+    if (selection.unit) {
+      const daily = selection.unit === "day";
+      const when = period(row);
+      const marker = row.bpm == null ? t("No usable reading", "Aucun relevé utilisable")
+        : t("Mean ", "Moyenne ") + rate(row.bpm) + " bpm";
+      const info = [];
+      if (!daily) info.push(row.days + "/" + row.size + t(" days", " jours"));
+      if (row.readings) {
+        info.push(plural(row.readings));
+        if (row.readings > 1) {
+          info.push((daily ? t("Median ", "Médiane ") : t("Median of daily means ", "Médiane des moyennes quotidiennes ")) + rate(row.median) + " bpm");
+          info.push(t("Low ", "Min. ") + row.low + t(" · High ", " · Max. ") + row.high + " bpm");
+        }
+      }
+      if (row.conflicts) info.push(t("Conflicts", "Conflits") + " · " + count(row.conflicts));
+      description = [marker, when, ...info].join(" · ");
+      output.replaceChildren(node("strong", marker), node("span", row.from));
+      if (row.to !== row.from) output.append(" – ", node("span", row.to));
+      get("stats").replaceChildren(...info.flatMap((text, i) => [i ? " · " : "", node("span", text)]));
+    } else {
+      const local = timeline.local(row.at);
+      const when = local.time.replace("T", " ") + " UTC" + local.offset;
+      const source = row.source + (row.same ? t(" · shared time", " · heure commune") : "");
+      const label = row.bpm + " bpm · " + source;
+      output.replaceChildren(node("strong", label), local.time.replace("T", " ") + " ", node("span", "UTC" + local.offset));
+      description = when + " · " + label;
+    }
+    slider.setAttribute("aria-valuetext", count(selected + 1) + " / " + count(rows.length) + " · " + description);
     get("prev").disabled = selected === 0;
     get("next").disabled = selected === rows.length - 1;
-    get("marker").style.left = get("point").style.left = x(row) * 100 + "%";
-    get("point").style.top = y(row) * 100 + "%";
+    get("marker").style.left = get("point").style.left = x(row, selected) * 100 + "%";
+    get("point").hidden = row.bpm == null;
+    if (row.bpm != null) get("point").style.top = y(row) * 100 + "%";
   }
 
   canvas.onclick = event => {
     if (!selection?.rows.length) return;
     const box = canvas.getBoundingClientRect();
+    if (selection.unit) {
+      const fraction = ((event.clientX - box.left) / box.width - .03) / .94;
+      return position(Math.round(fraction * (selection.rows.length - 1)));
+    }
     let best = Infinity, nearest = 0;
     for (const [i, row] of selection.rows.entries()) {
-      const dx = event.clientX - box.left - x(row) * box.width;
+      const dx = event.clientX - box.left - x(row, i) * box.width;
       const dy = event.clientY - box.top - y(row) * box.height;
       const distance = dx * dx + dy * dy;
       if (distance < best) {
@@ -333,6 +441,8 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
   get("latest").onclick = () => recent(1);
   get("week").onclick = () => recent(7);
   get("month").onclick = () => recent(30);
+  get("quarter").onclick = () => recent(90);
+  view.onchange = () => { changeView(); update(); };
   get("whole").onclick = () => {
     resetTimes();
     update();
@@ -366,8 +476,9 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
   function save(separator) {
     checkBounds();
     if (!selection?.rows.length) return;
-    const content = OuraPulse.csv(selection.rows, timeline, separator);
-    download(new Blob([content], { type: "text/csv;charset=utf-8" }), "oura-heart-rate.csv");
+    const content = selection.unit ? OuraPulse.trendCsv(selection, separator) : OuraPulse.csv(selection.rows, timeline, separator);
+    const suffix = selection.unit ? "-awake-" + selection.unit : "";
+    download(new Blob([content], { type: "text/csv;charset=utf-8" }), "oura-heart-rate" + suffix + ".csv");
   }
   get("csv").onclick = () => save(",");
   get("semi").onclick = () => save(";");
@@ -389,8 +500,8 @@ export const pulsePicker = ({ el, node, t, download, address }) => {
       }
       set("active", "");
       set("percent", "");
-      get("prev").setAttribute("aria-label", t("Previous reading", "Relevé précédent"));
-      get("next").setAttribute("aria-label", t("Next reading", "Relevé suivant"));
+      view.value = "raw";
+      changeView();
     },
   });
 };

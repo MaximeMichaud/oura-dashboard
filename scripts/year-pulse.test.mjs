@@ -117,3 +117,80 @@ test("stream across line and byte boundaries, and cancel without returning a par
   }) };
   assert.deepEqual(all(await load(null, { archive })).rows.map(r => r.bpm), [95]);
 });
+
+test("awake means give each measured day one vote and use the display zone at New Year", async () => {
+  // Sunday, an incomplete calendar week spanning January, then Monday.
+  const data = await load(zip({
+    "heartrate_0.csv": header + [
+      "2026-12-27T21:00Z;42;awake",
+      "2026-12-28T12:00Z;72;sleep",
+      "2026-12-29T12:00Z;50;awake",
+      "2027-01-01T03:00Z;90;awake",
+      "2027-01-01T02:00Z;70;awake",
+      "2027-01-01T01:00Z;50;awake",
+    ].join("\n"),
+    "heartrate_1.csv": header + [
+      "2027-01-01T12:00Z;60;awake",
+      "2026-12-31T20:00-0500;50;awake",
+      "2027-01-01T12:00Z;160;workout",
+      "2027-01-01T12:02Z;66;rest",
+      "2027-01-02T12:00Z;72;awake",
+      "2027-01-02T12:00Z;79;awake",
+      "2027-01-02T12:00Z;76;awake",
+      "2027-01-03T12:00Z;110;Awake",
+      "2027-01-04T12:00Z;48;awake",
+    ].join("\n"),
+  }));
+  const by = (unit, zone = toronto) => pulse.trend(data, zone, "2026-12-27", "2027-01-04",
+    data.first, data.last + 1, unit);
+  const raw = pulse.csv(all(data).rows, utc);
+  assert.match(pulse.trendCsv(by("week"), ";"), /;53,333333;50;66,666667;60;awake;/);
+  const days = by("day");
+  assert.deepEqual(days.rows.map(row => row.bpm), [42, null, 50, null, 70, 60, null, null, 48]);
+  assert.deepEqual(days.rows.map(row => row.conflicts), [0, 0, 0, 0, 0, 0, 1, 0, 0]);
+  assert.deepEqual([days.copies, days.repeated, days.readings, days.days], [1, 1, 7, 5]);
+  const weeks = by("week");
+  assert.deepEqual(weeks.rows.map(row => [row.from, row.to, row.bpm, row.days, row.readings]), [
+    ["2026-12-27", "2026-12-27", 42, 1, 1],
+    ["2026-12-28", "2027-01-03", 60, 3, 5],
+    ["2027-01-04", "2027-01-04", 48, 1, 1],
+  ]);
+  const week = weeks.rows[1];
+  assert.deepEqual([week.median, week.low, week.high, week.conflicts], [60, 50, 90, 1]);
+  assert.deepEqual([week.meanLow, week.medianLow, week.meanHigh, week.medianHigh], [160 / 3, 50, 200 / 3, 60]);
+  assert.deepEqual(by("month").rows.map(row => [row.from, row.to, row.bpm]), [
+    ["2026-12-27", "2026-12-31", 54], ["2027-01-01", "2027-01-04", 54],
+  ]);
+  assert.deepEqual(by("day", utc).rows.map(row => row.bpm), [42, null, 50, null, null, 67.5, null, null, 48]);
+  assert.equal(by("day", utc).rows[5].median, 65);
+  assert.equal(pulse.csv(all(data).rows, utc), raw);
+});
+
+test("awake summaries keep repeated clock hours, missing days and the exact time limits in the CSV", async () => {
+  const data = await load(csv(header + a + [
+    "2026-11-01T06:30Z;81;awake",
+    "2026-11-01T06:30:59.999999Z;83;awake",
+    "2026-11-01T06:31Z;100;awake",
+    "2026-11-02T11:00Z;95;live",
+  ].join("\n")));
+  const trend = pulse.trend(data, toronto, "2026-10-31", "2026-11-01",
+    PulseTime.instant("2026-10-31T12:15Z"), PulseTime.instant("2026-11-01T06:31Z"), "day");
+  assert.deepEqual(trend.rows.map(row => row.median), [null, 81]);
+  assert.equal(trend.rows[1].bpm, 78);
+  const file = pulse.trendCsv(trend);
+  assert.equal(file, [
+    "date,readings,conflicting_instants,mean_bpm,median_bpm,lowest_bpm,highest_bpm,source,time_zone,selection_start_utc,selection_end_utc_exclusive",
+    "2026-10-31,0,0,,,,,awake,America/Toronto,2026-10-31T12:15:00Z,2026-11-01T06:31:00Z",
+    "2026-11-01,3,0,78,81,70,83,awake,America/Toronto,2026-10-31T12:15:00Z,2026-11-01T06:31:00Z", "",
+  ].join("\r\n"));
+  assert.equal(pulse.trendCsv(trend, ";"), file.replaceAll(",", ";"));
+});
+
+test("the per-selection limit applies to the chosen source before removing copies", async () => {
+  const enough = await load(csv(header + b.repeat(150001) + a));
+  assert.throws(() => all(enough), { code: "PULSE_SHORTEN" });
+  const summarize = data => pulse.trend(data, utc, "2026-11-01", "2026-11-01", data.first, data.last + 1, "day");
+  assert.deepEqual(summarize(enough).rows.map(row => row.bpm), [70]);
+  const excess = await load(csv(header + a.repeat(150001)));
+  assert.throws(() => summarize(excess), { code: "PULSE_SHORTEN" });
+});
