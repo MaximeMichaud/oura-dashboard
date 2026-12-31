@@ -1094,8 +1094,11 @@ you entered yourself.
 The second week had 27 minutes more sleep and 5 ms lower HRV at the median.*
 
 **Two weeks** compares consecutive seven-day periods ending on the latest night in your file.
-**Two 28-day periods** works the same way. Both use the whole file, even when you zoom into
-a month or change the year above the chart. With two devices open, only the first contributes.
+If you entered nights by hand and the last night falls in the second week you chose,
+**Two weeks** keeps that week's end date, including any blank mornings at the end.
+**Two 28-day periods** always ends on the latest recorded night.
+Both presets use your full history, even when you zoom into a month or change the year
+above the chart. With two devices open, only the first contributes.
 
 To compare December with January, select December under **A** and January under **B**.
 Each **Month** list includes every month with a recorded night. The date fields cover

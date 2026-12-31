@@ -1178,8 +1178,12 @@ les nuits saisies à la main.
 La seconde semaine compte 27 minutes de sommeil de plus et la VFC médiane baisse de 5 ms.*
 
 **Deux semaines** compare deux périodes consécutives de sept jours qui se terminent à la
-dernière nuit du fichier. **Deux fois 28 jours** suit la même règle. Le lecteur utilise tout
-l’historique, même si vous avez choisi un mois ou une autre année au-dessus du graphique.
+dernière nuit du fichier. Si vous avez saisi vos nuits à la main et que la dernière tombe
+dans la seconde semaine choisie, **Deux semaines** garde la date de fin de cette semaine,
+même si vous avez laissé les derniers matins vides.
+**Deux fois 28 jours** se termine toujours à la dernière nuit enregistrée.
+Les deux raccourcis utilisent tout l’historique, même si vous avez choisi un mois ou une
+autre année au-dessus du graphique.
 Si vous avez ouvert deux appareils, seul le premier compte ici.
 
 Pour comparer décembre à janvier, choisissez décembre en **A** et janvier en **B**.

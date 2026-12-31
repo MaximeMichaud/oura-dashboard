@@ -528,6 +528,10 @@ export const OuraYear = (() => {
     if (![7, 28].includes(size)) throw new Error("Choose one or four weeks per period.");
     let newest = "";
     for (const day of model.days.keys()) if (day > newest) newest = day;
+    // The manual editor counts seven calendar dates, even if the last
+    // mornings are blank. Ignore an older window or a fully empty last week.
+    if (size === 7 && model.weekEnd > newest && Date.parse(model.weekEnd) - Date.parse(newest) < 7 * DAY)
+      newest = model.weekEnd;
     // Clamp the very first supported dates to the calendar rather than
     // generating an input the viewer cannot read.
     const start = Math.max(Date.UTC(2000, 0, 1), Date.parse(newest) - (2 * size - 1) * DAY);

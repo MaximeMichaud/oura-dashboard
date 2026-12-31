@@ -62,6 +62,25 @@ test("a contiguous group and its complement reproduce the two-period comparison 
   assert.deepEqual(leap.results, []);
 });
 
+test("two weeks keep empty last dates entered by hand without moving other presets", () => {
+  const minutes = [430, 430, 430, 420, 420, 410, 410, 420, 420, 430, 440, 450];
+  const nights = minutes.map((m, i) => ({ day: day(i), sleep: m * 60 }));
+  const manual = end => OuraYear.collection({ nights, source: "manual", view: { weekEnd: end } });
+  const source = manual(day(13));
+  const measured = [day(-2), day(4), day(5), day(11)];
+  const compare = (model) => OuraYear.ranges(model, OuraYear.latestRanges(model, 7));
+  assert.deepEqual(OuraYear.latestRanges(source, 7), bounds);
+  const { first, second, results } = compare(source);
+  assert.deepEqual([first.nights.length, second.nights.length, results[0].change], [7, 5, 10]);
+  assert.equal(compare(model(nights)).results[0].change, -10);
+  for (const end of [day(8), day(18), day(19), "2027-02-29", null]) {
+    assert.deepEqual(OuraYear.latestRanges(manual(end), 7), measured);
+  }
+  assert.deepEqual(OuraYear.latestRanges(manual(day(17)), 7), [day(4), day(10), day(11), day(17)]);
+  assert.deepEqual(OuraYear.latestRanges(source, 28), OuraYear.latestRanges(model(nights), 28));
+  assert.deepEqual(OuraYear.latestRanges(model(nights), 7), measured);
+});
+
 test("two full weeks across New Year keep the coverage and the clock of each measure", () => {
   const source = model(sample().reverse());
   const { first, second, results } = OuraYear.ranges(source, bounds);
@@ -162,6 +181,74 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     page.on("request", (r) => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
     page.setDefaultTimeout(8500);
     await fn(page, errors);
+  });
+
+  check("two manually entered weeks keep their direction, blank dates and counts in the CSV and card", async (page, errors) => {
+    await page.clock.setFixedTime(new Date(day(13) + "T02:00:00Z"));
+    await page.goto(new URL("../streamlit/year/index.html?lang=en#compare-dates", import.meta.url).href);
+    await page.click("#quick-start");
+    assert.equal(await page.inputValue("#quick-end"), day(13));
+    const fields = page.locator("#quick-rows input");
+    const enter = async (values) => {
+      for (const [i, minutes] of values.entries()) {
+        if (!minutes) continue;
+        await fields.nth(i * 2).fill(String(Math.floor(minutes / 60)));
+        await fields.nth(i * 2 + 1).fill(String(minutes % 60).padStart(2, "0"));
+      }
+    };
+    await enter([null, null, 450, 440, 430, 420, 420]);
+    await page.click("#quick-earlier");
+    await enter([410, 410, 420, 420, 430, 430, 430]);
+    assert.match(await page.innerText("#quick-change"), /10 min more/);
+    await page.click("#quick-view");
+    const dates = page.locator("#ranges-fields input");
+    const checkWeeks = async () => {
+      await dates.last().waitFor();
+      assert.deepEqual(await dates.evaluateAll(list => list.map(el => el.value)), bounds);
+      assert.equal(await page.getAttribute("#ranges-week", "aria-pressed"), "true");
+      assert.match(await page.innerText("#ranges-table"), /5 \/ 7[\s\S]*10 min longer/);
+    };
+    await checkWeeks();
+    await page.click("#ranges-month");
+    assert.equal(await page.inputValue("#b-end"), day(11));
+    await page.click("#ranges-week");
+    await checkWeeks();
+    await page.click("#ranges-poster");
+    assert.match(await page.innerText("#poster-warning"), /5 of 7 nights.*10 min longer/);
+    await page.keyboard.press("Escape");
+    await page.click("#ranges-audit summary");
+    const [file] = await Promise.all([page.waitForEvent("download"), page.click("#ranges-csv")]);
+    const csv = (await readFile(await file.path(), "utf8")).trim().split(/\r?\n/);
+    assert.equal(csv.length, 15);
+    assert.deepEqual(csv.slice(-2), [day(12) + ",B,", day(13) + ",B,"]);
+    await page.keyboard.press("Escape");
+    assert.match(await page.innerText("#change"), /10 min more/);
+    await page.click("#export");
+    const [saved] = await Promise.all([page.waitForEvent("download"), page.click("#save-report")]);
+    const buffer = await readFile(await saved.path());
+    await page.goto(new URL("../streamlit/year/index.html?lang=en#reopen", import.meta.url).href);
+    await page.setInputFiles("#picker", { name: "private.html", mimeType: "text/html", buffer });
+    await page.click("#choose-periods");
+    await checkWeeks();
+    await page.keyboard.press("Escape");
+
+    const changeEnd = async (end) => {
+      await page.click("#quick-edit");
+      await page.fill("#quick-end", end);
+      await page.click("#quick-apply");
+      await page.click("#quick-view");
+      await page.click("#choose-periods");
+      await dates.last().waitFor();
+    };
+    await changeEnd(day(12));
+    assert.deepEqual(await dates.evaluateAll(list => list.map(el => el.value)), [day(-1), day(5), day(6), day(12)]);
+    await page.fill("#a-start", day(-2));
+    await page.keyboard.press("Escape");
+    await changeEnd(day(13));
+    assert.deepEqual(await dates.evaluateAll(list => list.map(el => el.value)), [day(-2), day(5), day(6), day(12)]);
+    await page.click("#ranges-week");
+    await checkWeeks();
+    assert.deepEqual(errors, []);
   });
 
   check("comparison cards show two medians and counts without dates, tag names or night details", async (page, errors) => {

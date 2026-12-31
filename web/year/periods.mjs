@@ -180,7 +180,8 @@ export const periodPicker = ({ el, node, put, tags, showPoster, download, unmark
       if (error === "dates") return state(t("Enter four dates from 2000 to 2100.", "Entrez les quatre dates entre 2000 et 2100."));
       if (error === "order") return state(t("A start date comes after its end date.", "Une date de début dépasse la date de fin."));
       if (error === "overlap") return state(t("B must start after the last day of A.", "B doit commencer après le dernier jour de A."));
-      if (!marking) session.periods = bounds;
+      // Keep custom dates, but let the weekly preset follow edits to the manual calendar.
+      if (!marking) session.periods = weekly.every((day, i) => bounds[i] === day) ? null : bounds;
       function count(part) {
         const length = part.length;
         return nights(part.nights.length) + t(" in ", " sur ") + length +
