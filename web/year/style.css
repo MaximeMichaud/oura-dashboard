@@ -454,8 +454,9 @@ footer svg {
   margin-right: 16px;
 }
 #quick-dialog {
-  width: 490px;
-  max-width: 95vw;
+  container-type: inline-size;
+  width: 30rem;
+  max-width: calc(100vw - 1rem);
   --inset: clamp(14px, 4vw, 25px);
   padding: 0;
   font-variant-numeric: tabular-nums;
@@ -463,6 +464,9 @@ footer svg {
 #quick-dialog[open] {
   display: flex;
   flex-direction: column;
+}
+#quick-panel {
+  display: contents;
 }
 #quick-scroll {
   overflow: auto;
@@ -607,6 +611,27 @@ footer svg {
   color: var(--sub);
   margin: 9px 0;
 }
+#quick-dialog:has(#quick-values:disabled) #quick-summary {
+  display: none;
+}
+#quick-summary {
+  padding: 8px var(--inset);
+  border-top: 1px solid var(--line);
+  font-size: 0.84rem;
+  color: var(--sub);
+  line-height: 1.4;
+}
+#quick-summary div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 8px;
+}
+#quick-summary b {
+  display: block;
+  font-size: 1rem;
+  color: var(--mint);
+}
 #quick-prompt {
   margin: 15px 0 6px;
   font-size: 0.94rem;
@@ -640,7 +665,7 @@ footer svg {
   color: var(--muted);
 }
 #quick-rows input {
-  scroll-margin-block-start: 3rem;
+  scroll-margin-block: 3rem 5px;
   text-align: center;
   min-height: 44px;
   min-width: 0;
@@ -676,7 +701,15 @@ footer svg {
   text-align: right;
   margin-left: auto;
 }
+/* Let the totals scroll away with the fields when larger type needs the space. */
+@container (width < 18rem) {
+  #quick-panel {
+    display: block;
+    overflow: auto;
+  }
+}
 @media (max-height: 360px) {
+  #quick-panel,
   #quick-scroll {
     overflow: visible;
   }

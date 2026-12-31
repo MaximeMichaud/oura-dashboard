@@ -128,6 +128,32 @@ export const QuickNights = (() => {
     const retry = el("quick-retry-date");
     let periods, selected, dates, weekday, original, lastKnown, reportEnd, choseWeeks, comparison;
 
+    const summary = el("quick-summary");
+    function showWeek(count) {
+      summary.replaceChildren();
+      // An unfinished entry isn't a missing night. Wait to show the average.
+      summary.hidden = !!comparison || count < 2 || [...rows.children].some(row => {
+        const [h, m] = row.querySelectorAll("input");
+        return typeof duration(h.value, m.value) === "string";
+      });
+      if (summary.hidden) return;
+      const days = periods[selected];
+      const fmt = format();
+      const { seconds, mean } = SleepTotals.readings(days.map(day => ({ sleep: readings.get(day) })));
+      const header = node("div", "");
+      header.append(node("span", fmt.span(days[0], days[6], true)), node("span", count + t(" / 7 nights", " / 7 nuits")));
+      const values = node("div", "");
+      for (const [title, value] of [
+        [t("Total sleep", "Sommeil cumulé"), seconds],
+        [t("Per recorded night", "Par nuit mesurée"), mean],
+      ]) {
+        const label = node("span", title);
+        label.append(node("b", SleepTotals.duration(value, fmt)));
+        values.append(label);
+      }
+      summary.append(header, values);
+    }
+
     function update() {
       const { counts, medians, change } = compare(periods, readings, median);
       const ceiling = Math.max(36000, ...periods.flat().map((day) => readings.get(day) || 0));
@@ -147,6 +173,7 @@ export const QuickNights = (() => {
         button.querySelector(".quick-bars").replaceChildren(...bars);
       });
       put("quick-change", comparison ? "" : difference(change, t));
+      showWeek(counts[selected]);
       const outside = readings.size - counts[0] - counts[1];
       el("quick-outside").hidden = outside === 0;
       put(
@@ -357,6 +384,8 @@ export const QuickNights = (() => {
           setReading(day, value);
           setEditing(edits.size > 0);
           update();
+          // The summary can appear below the field being edited.
+          if (!comparison && row.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: "nearest" });
         };
         row.onpaste = (event) => {
           const raw = event.clipboardData?.getData("text/plain");
@@ -541,6 +570,8 @@ export const QuickNights = (() => {
       for (const tab of tabs) {
         for (const child of tab.querySelectorAll(".quick-period, b, small, .quick-bars")) child.replaceChildren();
       }
+      summary.hidden = true;
+      summary.replaceChildren();
       for (const name of ["quick-change", "quick-count", "quick-outside"]) put(name, "");
       warn();
       periods = null;
@@ -584,7 +615,7 @@ export const QuickNights = (() => {
       paint(1);
       dialog.showModal();
       dialog.scrollTop = 0;
-      el("quick-scroll").scrollTop = 0;
+      el("quick-panel").scrollTop = el("quick-scroll").scrollTop = 0;
     };
   }
 

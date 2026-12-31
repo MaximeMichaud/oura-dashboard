@@ -787,6 +787,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await tab.click("#review-add");
         assert.match(await tab.innerText("#quick-change"), /36 min de plus/);
         assert.deepEqual(await contents(), Array(7).fill(["7", "31"]).flat());
+        assert.match((await tab.innerText("#quick-summary")).replace(/\s+/g, " "), /7 \/ 7 nuits.*52 h 37 min.*7 h 31 min/);
         await tab.click("#quick-earlier");
         assert.deepEqual(await contents(), Array(7).fill(["6", "55"]).flat());
         await tab.click("#quick-view");
@@ -1509,6 +1510,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await tab.tap("#quick-earlier");
         await inputs.nth(2).fill("7");
         await inputs.nth(3).fill("12");
+        assert.ok(await visible(action));
+        await tab.locator("#quick-summary").scrollIntoViewIfNeeded();
+        assert.match((await tab.innerText("#quick-summary")).replace(/\s+/g, " "), /2 \/ 7 nuits.*13 h 59 min.*6 h 59 min 30 s/);
+        assert.ok(await visible(action));
         await tab.tap("#quick-later");
         await inputs.nth(0).fill("8");
         await inputs.nth(1).fill("00");
@@ -1728,6 +1733,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await tab.click("#review-add");
         assert.equal(await guard(), true);
         assert.match(await tab.textContent("#quick-count"), /5\/6/);
+        assert.equal(await tab.textContent("#quick-summary"), "");
+        assert.ok(await tab.isHidden("#quick-summary"));
         await tab.click("#quick-view");
         await tab.waitForSelector("#source-revise");
         assert.equal(await guard(), true);

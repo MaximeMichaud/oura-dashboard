@@ -176,7 +176,8 @@ en attendant le ZIP.
    Pour chaque matin mesuré, indiquez les heures et les minutes
    de sommeil, sans le temps passé au lit à l’état éveillé. Pour sept heures pile, saisissez
    `7` et `00`. Vous pouvez aussi coller une durée comme `7 h 05`. Si la durée est inconnue,
-   laissez les deux cases vides.
+   laissez les deux cases vides. Dès la deuxième nuit de la semaine choisie, vérifiez le total
+   et la moyenne par nuit mesurée sous les cases, même si la semaine traverse le Nouvel An.
 3. Choisissez **Voir mon bilan** pour garder vos saisies dans cet onglet. Une nuit suffit.
    En haut du bilan, vérifiez la durée d’une nuit ou la moyenne des nuits saisies pour l’année affichée.
    Dès cinq nuits par semaine, **Deux semaines** compare les médianes, même si une semaine
