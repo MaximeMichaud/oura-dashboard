@@ -1098,14 +1098,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       ["2025-10-01", 50, 139], ["2025-10-02", 55, 139], ["2026-01-03", 52, 139],
       ["2026-05-01", "", 171], ["2026-06-30", 43, 61],
     ]) {
-      const start = day + "T00:00:00Z";
+      // An all-UTC export can show a time zone notice instead of opening Trends on another device.
+      const start = day + "T00:00:00+01:00";
       const hrv = JSON.stringify({ timestamp: start, interval: 300, items: [50, peak, peak, 41] });
-      data.push([day, "long_sleep", start, day + "T00:20:00Z", 1200, mean, hrv].join(";"));
+      data.push([day, "long_sleep", start, day + "T00:20:00+01:00", 1200, mean, hrv].join(";"));
     }
     await page.goto(viewer.href + "?lang=en#sleep-trends");
     await page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(data.join("\n")) });
     const all = page.locator("#trend-range-peak");
     const local = page.locator("#trend-open-peak");
+    await page.waitForSelector("#trend-peak-pair");
     await page.locator("#trend-peak-pair").press("Enter");
     assert.equal(await page.inputValue("#trend-unit"), "week");
     for (const id of ["#trend-range-peak", "#trend-open-peak"]) {
