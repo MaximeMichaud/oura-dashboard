@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3/khpAmd+emc+JSYBHOWWOgUo+6RoOoZB6dpkfCV9AA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-q80B7nEyD6sd0+YiYnGqAet7bYPppAtS8Caj4ixuRrA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -12322,9 +12322,10 @@ return {
 ...picker,
 card() {
 if (!result) return null;
-const { year, crowns, count: recorded, full, triples } = result;
+const { year, crowns, count: recorded, full, triples, sources } = result;
 return {
 year, total: crowns, label: unit(crowns), dates: dates(recorded) + t(" with scores", " avec score"),
+breakdown: labels().map((name, i) => [name, ratio(sources[i].crowns, sources[i].count)]),
 triple: full ? t("Three crowns", "Trois couronnes") + " · " + ratio(triples, full) : "",
 caption: report.excluded.length ? t("Partial total · some scores missing", "Total partiel · scores manquants")
 : full ? t("Days with all three scores", "Jours avec les trois scores")
@@ -21626,12 +21627,13 @@ text(link, 820, 24, "#bad3dc", false, 416);
 } else credit(text, link);
 }
 
-function crownPoster(canvas, { year, total, label, dates, triple, caption, link }) {
+function crownPoster(canvas, { year, total, label, dates, breakdown, triple, caption, link }) {
 const { ctx, text } = paper(canvas);
 text("OURA DASHBOARD", 133, 25, "#aacfd4");
 text(year, 196, 47, "#f4fffd");
 ctx.save();
-ctx.translate(400, 352);
+ctx.translate(400, 303);
+ctx.scale(.73, .73);
 glow(ctx, 0, 0, 260, "#feb66127");
 glow(ctx, -60, 80, 220, "#60f5cb1c");
 
@@ -21662,11 +21664,22 @@ ctx.fill(new Path2D("M0 -1 Q.08 -.08 .75 0 Q.08 .08 0 1 Q-.08 .08 -.75 0 Q-.08 -
 ctx.restore();
 }
 ctx.restore();
-text(total, 597, 147, "#fff5da", false, 660);
-text(label, 667, 53, "#ffe2ab", true);
-text(dates, 714, 30, "#c0d2da");
+text(total, 490, 119, "#fff5da", false, 660);
+text(label, 546, 46, "#ffe2ab", true);
+text(dates, 589, 29, "#c0d2da");
+for (const x of [282, 518]) {
+ctx.fillStyle = "#35505e";
+ctx.fillRect(x, 626, 1, 82);
+}
+breakdown.forEach(([name, value], i) => {
+ctx.save();
+ctx.translate((i - 1) * 236, 0);
+text(name, 652, 29, "#c0d2da", false, 222);
+text(value, 703, 37, "#fff5da", false, 222);
+ctx.restore();
+});
 if (triple) text(triple, 778, 38, "#9cf5df");
-text(caption, triple ? 814 : 791, 26, "#c0d2da");
+text(caption, triple ? 819 : 787, 26, "#c0d2da");
 credit(text, link);
 }
 
@@ -25188,7 +25201,8 @@ put("poster-warning", sourceNote() + [comparison.title, ...groups, comparison.ch
 const card = crowns.card();
 if (!card) return;
 YearArt.crownPoster(el("print"), { ...card, link: posterAddress });
-put("poster-warning", [card.year, card.total + " " + card.label, card.dates, card.triple, card.caption].filter(Boolean).join(" · ") + t(
+const byScore = card.breakdown.map(pair => pair.join(" · "));
+put("poster-warning", [card.year, card.total + " " + card.label, card.dates, ...byScore, card.triple, card.caption].filter(Boolean).join(" · ") + t(
 ". With one date these counts describe that day. Check the image before sharing.",
 ". Pour une seule date, ces chiffres décrivent cette journée. Vérifiez l’image avant de la partager.",
 ));
