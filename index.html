@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IjjXaSyS8dTULMydC/BDDSTwAwtq0uS/s/cW9IdFEmQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-C/42CHPHTQHyNFV96f7GstLrYF8Mz8uFwRxFtuayPX8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -13724,6 +13724,12 @@ LIMIT: t("Choose a sleep file with at most 200,000 rows.",
 return explanations[error.code] ?? yearFileMessage(error.message, t(false, true));
 }
 
+function coverage(y) {
+const count = report.all.filter(d => d.day.startsWith(y + "-")).length;
+const days = (Date.UTC(y + 1, 0) - Date.UTC(y, 0)) / 86400000;
+return t("Dates with sleep records", "Dates avec relevés de sommeil") + " · " + count + " / " + days;
+}
+
 function notes(year) {
 const warnings = [];
 if (requested && !report.years.includes(requested)) warnings.push(t(
@@ -13734,7 +13740,7 @@ const note = (n, en, fr) => { if (n) warnings.push(t(en, fr) + " · " + number(n
 note(year.missing, "Uncertain times or durations", "Horaires ou durées à vérifier");
 note(year.conflict, "Conflicting versions", "Versions en conflit");
 note(year.overlap, "Overlapping intervals", "Chevauchements");
-if (warnings.length) warnings.unshift(t("Naps excluded this year", "Siestes écartées cette année"));
+if (year.excluded) warnings.unshift(t("Naps excluded this year", "Siestes écartées cette année"));
 note(report.skipped, "Other unusable rows in the file", "Autres lignes inutilisables du fichier");
 note(report.copies, "Repeated rows in the file", "Lignes en double dans le fichier");
 if (year.dates.some(d => d.checkNearby)) warnings.push(t(
@@ -13806,6 +13812,7 @@ SleepTotals.duration(seconds, format()) + t(" asleep", " de sommeil"),
 get("summary").replaceChildren(
 node("strong", !count && excluded ? t("Check dates", "Dates à vérifier") : total(count)),
 node("span", label),
+node("span", coverage(year.y)),
 );
 get("poster").hidden = !count;
 notes(year);
@@ -13905,7 +13912,7 @@ get("requested").hidden = false;
 card() {
 const year = report && NapTotals.year(report, Number(select.value));
 if (!year?.count) return null;
-return { year: year.y, count: number(year.count), label: t(
+return { coverage: coverage(year.y), year: year.y, count: number(year.count), label: t(
 year.count === 1 ? "recorded nap" : "recorded naps",
 year.count === 1 ? "sieste comptée" : "siestes comptées",
 ) };
@@ -25139,8 +25146,12 @@ posterKind = "art";
 el("poster-dialog").onclose = () => {
 if (!el("poster-dialog").open) resetPoster();
 };
-function showPoster(kind, comparison) {
+function showPoster(kind, options) {
 posterKind = kind;
+
+const { caution = kind === "naps" ? el("naps-warnings").textContent : "", ...comparison } = options ?? {};
+put("poster-caution", caution);
+el("poster-caution").hidden = !caution;
 refreshPosterLink();
 el("detailed").checked = false;
 el("detailed").closest("label").hidden = kind !== "art";
@@ -25156,9 +25167,7 @@ if (!cards.length) return;
 el("poster-period").replaceChildren(...cards.map(c => new Option(c.label, c.period)));
 drawStepCard();
 } else if (kind === "days") {
-const { dates, rows, description, caution } = comparison;
-put("poster-caution", caution);
-el("poster-caution").hidden = !caution;
+const { dates, rows, description } = comparison;
 const code = el("gap-code");
 code.onchange = () => {
 put("poster-status", "");
@@ -25175,15 +25184,11 @@ put("poster-warning", description + t(
 ". Les anneaux indiquent la part de dates mesurées. Vérifiez les dates et les totaux avant de partager. Seul le plus long sommeil principal de chaque jour compte.",
 ));
 } else if (kind === "source") {
-
-const { caution, ...card } = comparison;
-put("poster-caution", caution);
-el("poster-caution").hidden = !caution;
 const code = el("gap-code");
 code.onchange = () => {
 put("poster-status", "");
 YearArt.gapPoster(el("print"), {
-...card,
+...comparison,
 link: posterAddress + (code.checked ? "" : "/#compare-devices"),
 invite: t("Compare your nights", "Comparez vos nuits"),
 
@@ -25214,10 +25219,11 @@ put("poster-warning", [card.year, card.total + " " + card.label, card.dates, ...
 ". Pour une seule date, ces chiffres décrivent cette journée. Vérifiez l’image avant de la partager.",
 ));
 } else if (kind === "naps") {
-const card = naps.card();
-if (!card) return;
+const summary = naps.card();
+if (!summary) return;
+const { coverage, ...card } = summary;
 YearArt.napPoster(el("print"), { ...card, link: posterAddress });
-put("poster-warning", card.year + " · " + card.count + " " + card.label + t(
+put("poster-warning", card.year + " · " + card.count + " " + card.label + ". " + coverage + t(
 ". Only the year and count are shown. Review the card before sharing.",
 ". La carte indique uniquement l’année et le nombre de siestes. Vérifiez-la avant de la partager.",
 ));
