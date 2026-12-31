@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-w2kvckSDEjqDXHVY+J4p1mJOtV0ly/49jmmqkw5x15k='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RKU7sYlY8DkKtcR9kGTvzA/yQe0ht+XZAICLOGuDcNA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5185,15 +5185,16 @@ margin-top: 1.25rem;
 .annual-months tr > :nth-child(3) { width: 33%; padding-left: 2%; }
 }
 
-#steps-weeks { margin-bottom: .75rem; border-bottom: 1px solid var(--line); }
-#steps-weeks > p { margin-top: .5rem; }
-#steps-block { max-width: 100%; margin-bottom: .75rem; }
+:is(#steps-checks, #steps-weeks) { margin-bottom: .75rem; border-bottom: 1px solid var(--line); }
+:is(#steps-checks, #steps-weeks) p { margin-top: .5rem; }
+#steps-facts time { display: inline-block; max-width: 100%; }
+:is(#steps-block, #steps-check-range) { max-width: 100%; margin-bottom: .75rem; }
 #steps-rows details { margin: 0; }
 #steps-rows summary { padding: .7rem 0; font-size: .94rem; }
 #steps-rows summary span { display: block; margin: .25rem 0 0 1rem; color: var(--sub); font-weight: 400; }
 #steps-rows strong { color: var(--mint); }
 #steps-rows ul { margin: 0; padding: 0 0 .75rem 1rem; list-style: none; }
-#steps-rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem; padding: .28rem 0; }
+#steps-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem; padding: .28rem 0; }
 #steps-rows li span:first-child { color: var(--sub); }
 #steps-week-csv { margin: .85rem 0; }
 
@@ -7794,6 +7795,12 @@ SOFTWARE.
 </div>
 <p id="steps-history" class="hint"></p>
 <p id="steps-warnings" hidden></p>
+<details id="steps-checks" hidden>
+<summary data-fr="Pourquoi manque-t-il des pas ?">Why are some step counts missing?</summary>
+<p class="hint" data-fr="Toutes les années du fichier. Seules les dates lisibles sans nombre de pas retenu figurent ici. Une date peut apparaître plusieurs fois.">All years in the file. Only readable dates with no usable step count are listed. A date can appear more than once.</p>
+<label id="steps-check-period"><span data-fr="Dates à vérifier">Dates to check</span><select id="steps-check-range" autocomplete="off"></select></label>
+<div id="steps-facts"></div>
+</details>
 <details id="steps-weeks">
 <summary data-fr="Pas par semaine et détail des 7 jours">Weekly steps and daily counts</summary>
 <p class="hint" data-fr="Tout le fichier, du lundi au dimanche, même au Nouvel An. Ouvrez une semaine pour voir les sept jours. Un tiret signale une valeur absente ou écartée. Ce jour ne compte pas dans la moyenne. La dernière journée peut être incomplète.">All years, Monday through Sunday, even at New Year. Open a week to see all seven days. A dash marks a missing or excluded reading. That day is left out of the average. The last day may be incomplete.</p>
@@ -9331,6 +9338,11 @@ series[key]=data;
 fields.push({key,index,data,disputed:new Set()});
 }
 const off=new Set();
+
+
+const gaps=days&&series.steps?{
+blank:new Set(),zero:new Set(),invalid:new Set(),unplaced:0,
+}:null;
 let rows=0;
 for(const cells of records){
 rows+=1;
@@ -9348,6 +9360,14 @@ const unworn=kind=== "steps" &&cells.length===width
 if(date&&unworn>=DAY_SECONDS)off.add(date);
 for(const{key,index,data,disputed}of fields){
 const value=cells.length===width?dailyValue(cells[index],delimiter,key,unworn):NaN;
+if(gaps&&key=== "steps"){
+if(!date||cells.length!==width)gaps.unplaced++;
+else if(value===null&&present(cells[index])===null)gaps.blank.add(date);
+else if(Number.isNaN(value)){
+const zero=whole(present(cells[index]),delimiter)===0;
+(zero?gaps.zero:gaps.invalid).add(date);
+}
+}
 if(value===null)continue;
 if(Number.isNaN(value)|| !date){
 data.skipped+=1;
@@ -9367,6 +9387,13 @@ if(days)data.offDays=off.size;
 }
 for(const date of disputed)data.values.delete(date);
 data.conflicts=disputed.size;
+if(key=== "steps" &&gaps){
+
+
+for(const set of[gaps.blank,gaps.zero,gaps.invalid])
+for(const date of set)if(data.values.has(date))set.delete(date);
+data.gaps={...gaps,off,conflict:disputed};
+}
 
 
 if(key=== "activityScore" &&off.size){
@@ -12363,7 +12390,7 @@ const name= "dailyactivity.csv";
 function summarize(series){
 if(!series)throw error("NO_STEPS");
 const{values,skipped=0,conflicts=0,offDays=0}=series;
-if(!values.size)throw error("EMPTY");
+if(!values.size)throw Object.assign(error("EMPTY"),{gaps:series.gaps});
 const years=new Set();
 let first,last,sum=0;
 for(const[day,value]of values){
@@ -12374,7 +12401,7 @@ sum+=value;
 }
 if(!Number.isSafeInteger(sum))throw error("UNSAFE");
 const total={sum,count:values.size,first,last};
-return{values,skipped,conflicts,offDays,total,years:[...years].sort((a,b)=>b-a)};
+return{values,skipped,conflicts,offDays,gaps:series.gaps,total,years:[...years].sort((a,b)=>b-a)};
 }
 
 async function read(selection,archive,records,signal){
@@ -12457,6 +12484,7 @@ const body=get("months").tBodies[0],list=get("list");
 let report;
 
 function issue(error){
+if(error.code=== "EMPTY")showChecks(error.gaps,"error");
 if(error.code=== "HEALTH_CONNECT")return yearFileMessage(error.message,t(false,true));
 const messages={
 SELECTION:t(
@@ -12487,6 +12515,53 @@ const panel=get("weeks"),block=get("block"),rows=get("rows");
 const perPage=8;
 let weeks;
 
+const gapLabels=()=>[
+["off",t("Non-wear ≥24 h","Non-port ≥24 h")],
+["conflict",t("Conflict","Conflit")],
+["zero",t("Zero without confirmed wear","Zéro sans port confirmé")],
+["invalid",t("Invalid value","Valeur invalide")],
+["blank",t("Empty cell","Case vide")],
+];
+
+function showChecks(gaps,after= "warnings"){
+const box=get("facts"),range=get("check-range");
+range.replaceChildren();
+range.onchange=null;
+box.replaceChildren();
+const checks=get("checks");
+checks.open=false;
+checks.hidden=true;
+if(!gaps)return;
+const labels=gapLabels();
+const dates=[...new Set(labels.flatMap(([key])=>[...gaps[key]]))].sort();
+if(!dates.length&& !gaps.unplaced)return;
+get(after).after(checks);
+checks.hidden=false;
+
+const limit=40;
+for(let end=dates.length;end>0;end-=limit){
+const span=format().span(dates[Math.max(0,end-limit)],dates[end-1],true);
+range.add(new Option(span,end));
+}
+get("check-period").hidden=range.options.length<2;
+range.onchange=()=>{
+const end=Number(range.value)||dates.length;
+const page=dates.slice(Math.max(0,end-limit),end);
+box.replaceChildren();
+for(const[key,label]of labels){
+const list=page.filter(day=>gaps[key].has(day));
+if(!list.length)continue;
+const row=node("p","");
+row.append(node("strong",label));
+list.forEach((day,i)=>row.append(i? ", ":" · ",node("time",day)));
+box.append(row);
+}
+if(gaps.unplaced)box.append(node("p",
+t("Rows with unreadable dates or columns in the file","Lignes du fichier dont la date ou les colonnes sont illisibles")+ " · " +gaps.unplaced));
+};
+range.onchange();
+}
+
 function renderWeeks(){
 if(!weeks)return;
 const end=weeks.length-Number(block.value);
@@ -12505,7 +12580,13 @@ const start=Date.parse(w.first);
 for(const[i,value]of w.values.entries()){
 const day=start+i*86400000;
 const li=node("li","");
-li.append(node("span",names.format(day)+ " " +format().date(day)),node("span",number(value)));
+const date=node("span",names.format(day)+ " " +format().date(day));
+if(value==null&&report.gaps){
+const iso=new Date(day).toISOString().slice(0,10);
+const labels=gapLabels().flatMap(([key,label])=>report.gaps[key].has(iso)?[label]:[]);
+date.append(" · " +(labels.join(", ")||t("No readable row for this date","Aucune ligne lisible à cette date")));
+}
+li.append(date,node("span",number(value)));
 daysList.append(li);
 }
 detail.append(heading,daysList);
@@ -12580,6 +12661,7 @@ if(offDays&&conflicts)notes.push(t(
 ));
 get("warnings").textContent=notes.length?t("Across the file. ","Sur tout le fichier. ")+notes.join(". "):"";
 get("warnings").hidden= !notes.length;
+showChecks(data.gaps);
 const dates=format().span(total.first,total.last,true);
 get("history").textContent=years.length===1?dates:[
 t("All recorded dates","Toutes les dates mesurées"),
@@ -12604,11 +12686,17 @@ get("return").onclick=()=>dialog.close();
 return{
 ...annualFilePicker({
 get,t,address,display,issue,
-read:StepTotals.read,summarize:StepTotals.summarize,
+summarize:StepTotals.summarize,
+read(...args){
+
+showChecks();
+return StepTotals.read(...args);
+},
 clear(){
 select.replaceChildren();
 report=null;
 weeks=null;
+showChecks();
 block.replaceChildren();
 rows.replaceChildren();
 get("history").replaceChildren();
@@ -22880,6 +22968,22 @@ if (tokens.some(token => /^(annual|yearly|years?|annuelles?|annuel|annees?)$/.te
 
 
 
+
+
+const checkWords=new Set(words(
+"why are steps step counts count day days daily dates missing excluded invalid empty blank conflicts conflict " +
+"without no zero 0 non wear ring not gaps " +
+"pourquoi il manque manquant manquants jour jours pas sans aucun zéro conflit vide vides écartés port bague"
+));
+function checkSteps(text,tokens){
+if(!tokens.every(w=>checkWords.has(w)))return false;
+if (/\bnon (?:wear|port)\b/.test(text)) return true;
+if (/\b(?:days?|jours?|dates?)\b/.test(text) &&
+/\b(?:(?:without|not wear) (?:my |the )?(?:oura )?ring|sans (?:ma |la )?bague)\b/.test(text)) return true;
+return /\b(?:steps?|pas)\b/.test(text) &&
+/\b(?:0|zero|missing|gaps|excluded|invalid|empty|blank|conflicts?|no steps|manque|manquants?|conflit|vides?|ecartes|sans (?:aucun )?pas)\b/.test(text);
+}
+
 const stepWeekWords=new Set(words(
 "week weeks weekly steps step count each every last daily days day total totals average sum csv export download " +
 "pas semaine semaines hebdo hebdomadaire hebdomadaires chaque dernière dernières " +
@@ -23142,6 +23246,7 @@ const activity = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) 
 const week = /\b(weeks?|weekly|semaines?|hebdo(?:madaire)?s?)\b/.test(text);
 const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query.replace(/\b20\d\d\b/g, "")) && weeklySteps(text, tokens);
 const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
+const stepChecks = /^non_wear_time$/i.test(query.trim()) || table && checkSteps(text, tokens);
 const highs=table&&highScores(text,tokens);
 const month=table&&monthFile(query,text,tokens);
 const dated=table&&datedSheet(text,tokens);
@@ -23193,8 +23298,8 @@ const picks = !combined && !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.te
 const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
 const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
 const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-if(highs||month||weekly||timed||omit||range||mean||watchEntry||years||monthPair||tagCsv||tagDays||activity||trained||workouts||peak||minimum||picks||combined||dated||weekday)hint=true;
-let ranked=highs?rank("partial","crowns"):month?rank("partial",month):weekly?rank("partial","steps"):omit||trained?rank("partial","marks"):watchEntry?rank("partial","source"):timed?rank("all",...timed):range?rank("partial","sheet")
+if(highs||month||weekly||stepChecks||timed||omit||range||mean||watchEntry||years||monthPair||tagCsv||tagDays||activity||trained||workouts||peak||minimum||picks||combined||dated||weekday)hint=true;
+let ranked=highs?rank("partial","crowns"):month?rank("partial",month):weekly||stepChecks?rank("partial","steps"):omit||trained?rank("partial","marks"):watchEntry?rank("partial","source"):timed?rank("all",...timed):range?rank("partial","sheet")
 :combined?rank("partial","naps")
 :mean||picks?rank("partial","totals"):years?rank("partial","years")
 :minimum||peak?rank("partial","trends")
@@ -23241,7 +23346,7 @@ list.append(section);
 const byMeasure=available&&(trained||years||weekday||matches[0]?.dataset.tool=== "trends");
 const missingHrv=byMeasure&& !available.includes("hrv")&&tokens.some(token=>token=== "hrv" ||token=== "vfc");
 const missingBed=byMeasure&& !available.includes("inBed")&&tokens.includes("timeinbed");
-return{matches,weekly,highs,month,picks,combined,peak,minimum,trained,omit,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years,
+return{matches,weekly,stepChecks,highs,month,picks,combined,peak,minimum,trained,omit,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years,
 suggested:(missingHrv||missingBed||hint||suggested)&&matches.length>0};
 }
 
@@ -25582,7 +25687,7 @@ const query=toolFilter.value.trim();
 const list=el("tools-list");
 el("current-zip").hidden= !toolZip|| !!query;
 const metrics=model&&[...el("trend-primary").options].map(option=>option.value);
-const{matches,weekly,highs,month,picks,combined,peak,minimum,trained,omit,suggested,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years}=ToolSearch.search(list,toolGroups,query,OuraArchive.csvName,metrics);
+const{matches,weekly,stepChecks,highs,month,picks,combined,peak,minimum,trained,omit,suggested,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years}=ToolSearch.search(list,toolGroups,query,OuraArchive.csvName,metrics);
 const totals=list.querySelector("[data-tool=totals]");
 if(totals&&totals.hasAttribute("data-picks")!==picks){
 totals.toggleAttribute("data-picks",picks);
@@ -25619,6 +25724,9 @@ put("tool-count",!query? "":omit
 "Suggestion · Ouvrez Marquer des nuits, puis Utiliser mes séances Oura. Choisissez la première nuit de chaque séance.")
 :activity&&(!model||homeTool)
 ?activityHint(activity,!!model)
+:stepChecks
+?t("Suggestion · Open “Why are some step counts missing?” A blank alone cannot confirm a day without the ring.",
+"Suggestion · Ouvrez « Pourquoi manque-t-il des pas ? ». Une case vide ne suffit pas à confirmer une journée sans bague.")
 :weekly
 ?t("Suggestion · Open Weekly steps and daily counts. Weeks cover all years in the file.",
 "Suggestion · Ouvrez Pas par semaine et détail des 7 jours. Les semaines couvrent toutes les années du fichier.")
