@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZyN90bqTZ6nbtj7CDv3mVignxwrlZDxCy2xDhTgignQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3884tAIbzknQfPX5FvZ+7PUfNIFnfmpflcKuaBltYDc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -11147,16 +11147,21 @@ let first,last,nights,damaged;
 let nightKeys=[];
 if(includeNights){
 if(!sources.has(sleepFile))throw error("MISSING_SLEEP");
-let report;
+let blob,report;
+try{
+blob=await sources.get(sleepFile)();
+}catch(e){
+if(e.code=== "UNREADABLE")throw e;
+throw error(e.code=== "DAMAGED_MEMBER" ? "DAMAGED_SLEEP":"ZIP");
+}
+if(signal?.aborted)return null;
 try{
 
 
-const blob=await sources.get(sleepFile)();
-if(signal?.aborted)return null;
 report=await records.read(blob,undefined,{membershipOnly:true,clockContext:true,sessionDates:true});
 if(report.source!== "membership")throw error("NIGHTS");
 }catch(e){
-if(e.code=== "UNREADABLE" ||e.code=== "DAMAGED_MEMBER")throw e;
+if(e.code=== "UNREADABLE")throw e;
 throw error(["NO_MAIN_SLEEP","NIGHT_CONFLICT","SHIFTED_ROWS"].includes(e.code)?e.code:"NIGHTS");
 }
 if(signal?.aborted)return null;
@@ -11437,6 +11442,7 @@ for(const info of dialog.querySelectorAll("details"))info.open=false;
 function nightProblem(code){
 const nightErrors={
 MISSING_SLEEP:t("No sleepmodel.csv found.","Le fichier sleepmodel.csv est absent."),
+DAMAGED_SLEEP:t("The sleepmodel.csv file is damaged.","Le fichier sleepmodel.csv est endommagé."),
 NIGHT_CONFLICT:t("Two versions of a night disagree.","Deux versions d’une nuit se contredisent."),
 NO_MAIN_SLEEP:t("No main sleep with a usable duration.","Aucune nuit principale avec une durée utilisable."),
 SHIFTED_ROWS:t("The sleep rows don’t match the header.","Les lignes de sommeil ne correspondent pas à l’en-tête."),
@@ -11444,8 +11450,8 @@ NIGHTS:t("Could not read the original Oura sleep CSV.","Le CSV de sommeil Oura e
 };
 if(!nightErrors[code])return null;
 return nightErrors[code]+t(
-" Uncheck Add nights, then open the ZIP or just the daily CSVs.",
-" Décochez Ajouter les nuits, puis ouvrez le ZIP ou les CSV quotidiens seuls.",
+" “Add nights” is now unchecked. Open the ZIP again or select just the daily CSVs.",
+" La case « Ajouter les nuits » est décochée. Rouvrez le ZIP ou sélectionnez les CSV quotidiens seuls.",
 );
 }
 
