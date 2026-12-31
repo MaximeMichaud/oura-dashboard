@@ -50,6 +50,10 @@
   display: inline-block;
   color: var(--ink);
 }
+#trend-range-peak, #trend-open-peak {
+  margin-block: 10px;
+  text-wrap: balance;
+}
 #trend-problem {
   color: #ffce98;
 }

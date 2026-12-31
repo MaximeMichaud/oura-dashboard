@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8ELcCfg1iBPE+ViBz9jWMukWKSckrcA8/IceXaTmn9E='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NI4vGxSBIRtSb5Tg9bXmlRtESAzhPpPjLaE6kQw+qvg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -5845,6 +5845,10 @@ text-wrap:balance;
 display:inline-block;
 color:var(--ink);
 }
+#trend-range-peak, #trend-open-peak{
+margin-block:10px;
+text-wrap:balance;
+}
 #trend-problem{
 color:#ffce98;
 }
@@ -6781,6 +6785,7 @@ SOFTWARE.
 <p id="trend-problem" class="hint" role="alert" hidden></p>
 <div id="trend-view" hidden>
 <p id="trend-mean" hidden></p>
+<button id="trend-range-peak" class="learn" aria-haspopup="dialog" hidden></button>
 <div id="trend-stages"></div>
 <p class="hint" id="trend-note"></p>
 <div id="trend-move">
@@ -20406,17 +20411,21 @@ return t(n+(n===1?" night":" nights")+" with both readings",
 n+(n>1?" nuits":" nuit")+" avec les deux mesures");
 }
 
-function peakLink(high){
-const button=get("open-peak");
+function peakLink(id,high,period){
+const button=get(id);
 button.hidden= !high;
 button.textContent="";
 button.onclick=null;
 if(!high)return;
 const{day,value,nights}=high;
 button.onclick=()=>openPeak(day);
-button.textContent=unit.value==="day"
-?t("See this night’s highest reading","Voir le maximum de cette nuit")
-:t("Open highest HRV","Ouvrir le maximum de VFC")+" · "+String(value).replace(".",t(".",","))+
+if(period&&unit.value==="day"){
+button.textContent=t("See this night’s highest reading","Voir le maximum de cette nuit");
+return;
+}
+const scope=period?t("Open highest HRV","Ouvrir le maximum de VFC")+" · "+period
+:t("Highest HRV for selected nights","VFC maximale des nuits retenues");
+button.textContent=scope+" · "+String(value).replace(".",t(".",","))+
 " ms · "+fmt.date(day,true)+(nights>1
 ?t(" · First of "+nights+" tied nights"," · Première de "+nights+" nuits ex æquo"):"");
 }
@@ -20458,7 +20467,7 @@ const peak=plots.find(p=>p.key==="peakHrv")?.points[i];
 const samples=get("samples");
 const info=peak?.coverage;
 samples.hidden= !info;
-peakLink(peak?.high);
+peakLink("open-peak",peak?.high,title);
 samples.textContent="";
 if(info){
 const{measured,slots,incomplete,assumed}=info;
@@ -20481,7 +20490,8 @@ get("mean").textContent="";
 get("stages").replaceChildren();
 get("samples").textContent="";
 get("samples").hidden=true;
-peakLink();
+peakLink("open-peak");
+peakLink("range-peak");
 get("years").hidden=true;
 get("annual").replaceChildren();
 common=null;
@@ -20579,6 +20589,17 @@ plots=selected.map((key,i)=>({
 key,points:series[i],values:axes[key]?.values??series[i].map(p=>p.median),
 separate:axes[key]?.separate??false,
 }));
+
+const peaks=plots.find(plot=>plot.key==="peakHrv");
+if(peaks&&slots>1){
+let best;
+for(const{high}of peaks.points){
+if(!high)continue;
+if(!best||high.value>best.value)best={...high};
+else if(high.value===best.value)best.nights+=high.nights;
+}
+peakLink("range-peak",best);
+}
 
 
 const bedPair=selected.includes("sleep")&&selected.includes("inBed");
@@ -20737,6 +20758,7 @@ paired.checked=b==="peakHrv"
 :Boolean(b);
 render();
 if(get("view").hidden)first.focus();
+else if(!get("range-peak").hidden)get("range-peak").focus();
 else if(slider.disabled)(b?paired:primary).focus();
 else slider.focus();
 }
@@ -24093,6 +24115,7 @@ return /\b(awake|daytime|diurne|journee|de jour|eveil|eveillee?)\b/.test(text) &
 tokens.every(w=>pulseWords.has(w));
 }
 
+const highWord = w => /^(?:max(?:imum|ima|imal|imale|imales)?|peaks?|pics?|highest|elevee|haute)$/.test(w);
 const hrvHistoryWords=new Set(words(
 "hrv vfc average avg mean averages nightly daily charts chart graph graphs trend trends history over past last beyond "+
 "moyenne moyennes nocturne courbe graphique historique tendance tendances évolution depuis pendant derniers dernières "+
@@ -24103,7 +24126,7 @@ function hrvHistory(text,tokens){
 return tokens.some(w=>w==="hrv"||w==="vfc")&&
 text.match(/\d+/g)?.length === 1 &&
 /\b[1-9]\d{0,2} (?:(?:derniers|dernieres) )?(?:days?|weeks?|months?|years?|jours?|semaines?|mois|ans?|annees?)\b/.test(text) &&
-tokens.every(w => /^\d+$/.test(w) || hrvHistoryWords.has(w));
+tokens.every(w => /^\d+$/.test(w) || hrvHistoryWords.has(w) || highWord(w));
 }
 
 const peakWords=new Set(words(
@@ -24114,7 +24137,7 @@ const peakWords=new Set(words(
 ));
 function peakTrend(tokens){
 return tokens.some(w=>w==="hrv"||w==="vfc")&&
-tokens.some(w => /^(?:max(?:imum|ima|imal|imale|imales)?|peaks?|pics?|highest|elevee|haute)$/.test(w)) &&
+tokens.some(highWord)&&
 tokens.every(w=>peakWords.has(w));
 }
 
@@ -24301,7 +24324,8 @@ const combined = !files && !definition && !/[:_]|\.[\p{L}\p{N}]/u.test(query.rep
 !tokens.some(w => /\d/.test(w) && w !== "2") && combinedSleep(text);
 const oneNight = !combined && table && !definition && !/\d/.test(query.replace(/\b28\b/g, "")) && recordedNight(text);
 const picks=oneNight==="totals";
-const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
+const peak= !definition&&(hrvSpan?tokens.some(highWord)
+: !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens));
 const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
 const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
 if(twoExports||stage||dailyExtra||temperature||review||highs||month||weekly||stepChecks||regularity||hrvSpan||timed||omit||range||mean||watchEntry||years||monthPair||tagCsv||tagDays||activity||trained||workouts||peak||minimum||oneNight||combined||dated||weekday)hint=true;

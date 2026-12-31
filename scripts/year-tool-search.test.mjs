@@ -1359,7 +1359,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await search.fill(q);
         assert.doesNotMatch(await notice.innerText(), /From and To|Du et Au/);
       }
-      for (const q of ["Max HRV", "highest HRV by night", "Average HR and Highest HRV trend graphs",
+      for (const q of ["Max HRV", "highest HRV by night", "highest HRV last 9 months",
+        "pic de VFC sur 9 mois", "VFC maximale des 2 dernières années", "Average HR and Highest HRV trend graphs",
         "Export my highest HRV point by night", "Peak HRV", "Ma VFC maximale", "Courbe des pics de VFC",
         "VFC moyenne et maximale", "Ma variabilité cardiaque la plus élevée par nuit"]) {
         await search.fill(q);
@@ -1384,7 +1385,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.doesNotMatch(await notice.innerText(), /CSV.*UTC|UTC.*CSV/, q);
       }
       for (const q of ["Is my max HRV normal?", "Quand ma VFC est-elle dangereuse ?",
-        "Should I improve my max HRV?", "Max HRV during running", "Highest heart rate", "VFC maximale du chat"]) {
+        "Should I improve my max HRV?", "Max HRV during running", "Highest heart rate", "VFC maximale du chat",
+        "highest HRV of a 9 month old", "peak HRV over 1.5 months", "pic de VFC sur 4 mois chez un chat",
+        "highest HRV last 0 days", "peak_hrv_9_months.csv", "Is a peak HRV of 90 normal at 22 years?"]) {
         await search.fill(q);
         assert.doesNotMatch(await notice.innerText(), /Highest HRV|VFC maximale|aucun maximum/i);
       }

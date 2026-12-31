@@ -1,6 +1,6 @@
 # Votre année de sommeil
 
-[Ouvrir le bilan](https://maximemichaud.github.io/oura-dashboard/?lang=fr) · [Sommeil par mois](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-totals) · [Synchroniser ma bague](#synchroniser-ma-bague) · [English](sleep-year.md)
+[Ouvrir le bilan](https://maximemichaud.github.io/oura-dashboard/?lang=fr) · [Sommeil par mois](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-totals) · [VFC sur plusieurs mois](#vfc-moyenne-sur-plusieurs-mois) · [Synchroniser ma bague](#synchroniser-ma-bague) · [English](sleep-year.md)
 
 **En attendant votre ZIP**, [saisissez vos nuits](https://maximemichaud.github.io/oura-dashboard/?lang=fr#enter-nights)
 si votre application indique les durées. [Vérifiez votre objectif](#mon-objectif-de-sommeil-sur-14-jours)
@@ -1536,6 +1536,11 @@ Avec ces réglages, `=NB(C2:C274)` compte les nuits avec une VFC. Si ce nombre e
 `=MOYENNE(C2:C274)` donne leur moyenne en millisecondes. Faire la moyenne des neuf médianes
 mensuelles donne le même poids à chaque mois et peut donner un résultat différent.
 
+**Quand ma VFC a-t-elle été la plus élevée ?** Avec les mêmes réglages, `=MAX(C2:C274)`
+donne la moyenne nocturne la plus élevée si vous avez au moins une mesure.
+`=INDEX(A2:A274;EQUIV(MAX(C2:C274);C2:C274;0))` retrouve sa première date.
+Pour le pic sur cinq minutes, utilisez [les relevés de VFC du ZIP](#vfc-maximale-par-nuit).
+
 ### Mes heures de coucher sont-elles plus régulières ?
 
 Dans [Tendances](https://maximemichaud.github.io/oura-dashboard/?lang=fr#sleep-trends),
@@ -1592,10 +1597,16 @@ choisissez **Maximum** dans le détail de la nuit pour parcourir les heures.
 
 Par semaine, par mois ou par année, le graphique indique la **médiane** des maximums
 nocturnes. Si deux nuits ont des pics de 60 et 120 ms, la médiane vaut 90 ms.
-Choisissez **Ouvrir le maximum de VFC** sous le graphique pour retrouver la nuit
-à 120 ms. Le bouton respecte la période, les jours de la semaine et le choix des
-nuits communes. En cas d’égalité, il indique le nombre de nuits ex æquo et ouvre
-la première. Fermez le détail pour revenir au même point du graphique.
+Sous le graphique, **Ouvrir le maximum de VFC** donne les dates de la semaine,
+du mois ou de l’année que vous pointez et ouvre le pic de ce groupe.
+
+Pour chercher le plus haut relevé de **toute la période**, même à cheval sur deux
+années, choisissez **VFC maximale des nuits retenues** au-dessus du graphique.
+Ce bouton apparaît quand plusieurs groupes sont affichés et qu’au moins un relevé
+est disponible. Les deux boutons suivent les jours et les nuits en commun que vous
+avez choisis. Décochez le filtre des nuits communes pour inclure les nuits sans moyenne.
+En cas d’égalité, le lecteur indique le nombre de nuits ex æquo et ouvre la première.
+Fermez le détail pour revenir au même point du graphique.
 
 [Oura distingue la moyenne et le maximum de VFC](https://support.ouraring.com/hc/en-us/articles/360025441974-Heart-Rate-Variability).
 Le lecteur reprend la moyenne de `average_hrv`. Pour le maximum, il retient la plus grande

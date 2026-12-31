@@ -996,7 +996,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.evaluate(() => document.activeElement.id), "trend-open-peak");
     await page.selectOption("#trend-unit", "month");
     const highest = page.locator("#trend-open-peak");
-    assert.equal(await highest.textContent(), "Open highest HRV · 89.5 ms · Jan 1, 2027");
+    assert.equal(await highest.textContent(), "Open highest HRV · Jan 1 – Jan 5, 2027 · 89.5 ms · Jan 1, 2027");
     const month = await page.inputValue("#trend-position");
     await highest.press("Enter");
     assert.equal(await page.textContent("#trace-value"), "89.5 ms");
@@ -1014,7 +1014,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.uncheck("#trend-paired");
     assert.equal(await page.locator("#trend-charts canvas").count(), 2);
     assert.match(await page.textContent("#trend-samples"), /10\/12/);
-    assert.equal(await highest.textContent(), "Open highest HRV · 120 ms · Jan 4, 2027");
+    assert.equal(await highest.textContent(), "Open highest HRV · Jan 1 – Jan 5, 2027 · 120 ms · Jan 4, 2027");
     await highest.click();
     assert.equal(await page.textContent("#trace-value"), "120 ms");
     await page.keyboard.press("Escape");
@@ -1083,5 +1083,74 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.isVisible("#trend-compare"), true);
     assert.equal(await page.textContent("#trend-samples"), "");
     await page.click("#clear");
+  });
+}
+
+// The last segment can cover only a few days even when the reader selected several months.
+for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " opens the highest five-minute reading in the whole selection or just the selected group", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 } });
+    page.setDefaultTimeout(6000);
+    const data = ["day;type;bedtime_start;bedtime_end;total_sleep_duration;average_hrv;hrv"];
+    for (const [day, mean, peak] of [
+      ["2025-10-01", 50, 139], ["2025-10-02", 55, 139], ["2026-01-03", 52, 139],
+      ["2026-05-01", "", 171], ["2026-06-30", 43, 61],
+    ]) {
+      const start = day + "T00:00:00Z";
+      const hrv = JSON.stringify({ timestamp: start, interval: 300, items: [50, peak, peak, 41] });
+      data.push([day, "long_sleep", start, day + "T00:20:00Z", 1200, mean, hrv].join(";"));
+    }
+    await page.goto(viewer.href + "?lang=en#sleep-trends");
+    await page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(data.join("\n")) });
+    const all = page.locator("#trend-range-peak");
+    const local = page.locator("#trend-open-peak");
+    await page.locator("#trend-peak-pair").press("Enter");
+    assert.equal(await page.inputValue("#trend-unit"), "week");
+    for (const id of ["#trend-range-peak", "#trend-open-peak"]) {
+      await page.locator(id).focus();
+      assert.ok(await page.locator(id).evaluate(el => {
+        const style = getComputedStyle(el);
+        const edge = el.getBoundingClientRect().bottom + parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+        let next = el.nextElementSibling;
+        while (next && !next.getClientRects().length) next = next.nextElementSibling;
+        return edge <= next.getBoundingClientRect().top;
+      }), id);
+    }
+    const tied = "Highest HRV for selected nights · 139 ms · Oct 1, 2025 · First of 3 tied nights";
+    assert.equal(await all.textContent(), tied);
+    assert.match(await local.textContent(), /Jun 29 – Jun 30, 2026 · 61 ms · Jun 30, 2026/);
+    await all.press("Enter");
+    assert.equal(await page.textContent("#trace-value"), "139 ms");
+    assert.equal(await page.textContent("#trace-time"), "00:05:00");
+    await page.keyboard.press("Escape");
+    assert.ok(await all.evaluate(el => el === document.activeElement));
+    assert.match(await local.textContent(), /61 ms/);
+    for (const unit of ["day", "month", "year"]) {
+      await page.selectOption("#trend-unit", unit);
+      assert.equal(await all.textContent(), tied);
+    }
+    await page.locator("#trend-position").press("Home");
+    assert.match(await local.textContent(), /Oct 1 – Dec 31, 2025 · 139 ms .*First of 2 tied nights/);
+    await page.uncheck("#trend-paired");
+    assert.match(await all.textContent(), /171 ms · May 1, 2026$/);
+    await page.selectOption("#trend-days", "sat_sun");
+    assert.match(await all.textContent(), /139 ms · Jan 3, 2026$/);
+    await page.selectOption("#trend-days", "all");
+    await page.selectOption("#trend-unit", "month");
+    await page.fill("#trend-first", "2026-05-02");
+    assert.match(await all.textContent(), /61 ms · Jun 30, 2026$/);
+    await page.click("#language");
+    assert.match(await all.textContent(), /VFC maximale des nuits retenues · 61 ms · 30 juin 2026/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.fill("#trend-last", "2026-05-20");
+    assert.equal(await all.textContent(), "");
+    assert.ok(await all.isHidden());
+    await page.fill("#trend-last", "2026-06-30");
+    assert.ok(await all.isVisible());
+    await page.click("#clear");
+    assert.equal(await all.textContent(), "");
+    assert.equal(await all.evaluate(el => el.onclick), null);
   });
 }

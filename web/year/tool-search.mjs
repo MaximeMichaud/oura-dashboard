@@ -559,6 +559,7 @@ export const ToolSearch = (() => {
       tokens.every(w => pulseWords.has(w));
   }
 
+  const highWord = w => /^(?:max(?:imum|ima|imal|imale|imales)?|peaks?|pics?|highest|elevee|haute)$/.test(w);
   const hrvHistoryWords = new Set(words(
     "hrv vfc average avg mean averages nightly daily charts chart graph graphs trend trends history over past last beyond " +
     "moyenne moyennes nocturne courbe graphique historique tendance tendances évolution depuis pendant derniers dernières " +
@@ -569,7 +570,7 @@ export const ToolSearch = (() => {
     return tokens.some(w => w === "hrv" || w === "vfc") &&
       text.match(/\d+/g)?.length === 1 &&
       /\b[1-9]\d{0,2} (?:(?:derniers|dernieres) )?(?:days?|weeks?|months?|years?|jours?|semaines?|mois|ans?|annees?)\b/.test(text) &&
-      tokens.every(w => /^\d+$/.test(w) || hrvHistoryWords.has(w));
+      tokens.every(w => /^\d+$/.test(w) || hrvHistoryWords.has(w) || highWord(w));
   }
 
   const peakWords = new Set(words(
@@ -580,7 +581,7 @@ export const ToolSearch = (() => {
   ));
   function peakTrend(tokens) {
     return tokens.some(w => w === "hrv" || w === "vfc") &&
-      tokens.some(w => /^(?:max(?:imum|ima|imal|imale|imales)?|peaks?|pics?|highest|elevee|haute)$/.test(w)) &&
+      tokens.some(highWord) &&
       tokens.every(w => peakWords.has(w));
   }
 
@@ -767,7 +768,8 @@ export const ToolSearch = (() => {
       !tokens.some(w => /\d/.test(w) && w !== "2") && combinedSleep(text);
     const oneNight = !combined && table && !definition && !/\d/.test(query.replace(/\b28\b/g, "")) && recordedNight(text);
     const picks = oneNight === "totals";
-    const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
+    const peak = !definition && (hrvSpan ? tokens.some(highWord)
+      : !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens));
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
     if (twoExports || stage || dailyExtra || temperature || review || highs || month || weekly || stepChecks || regularity || hrvSpan || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || oneNight || combined || dated || weekday) hint = true;

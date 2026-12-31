@@ -108,6 +108,16 @@ ${sharing}
     'Cochez <b>Utiliser les mêmes nuits pour les deux courbes</b> pour garder les nuits où les deux mesures sont présentes. Le pouls moyen de chaque nuit vient de <code>average_heart_rate</code>. Il peut différer de celui de l’application, qui fait la moyenne de blocs de cinq minutes.',
    )}</p>
   </details>
+  <details><summary>${t("When was my HRV highest?", "Quand ma VFC a-t-elle été la plus élevée ?")}</summary>
+   <p>${t(
+    'In <a href="' + viewer + '#sleep-trends">Sleep trends</a>, open your original ZIP and set <b>From</b> and <b>To</b>. Choose <b>Average and highest HRV</b> or <b>Highest HRV (5 min)</b> if the file has only samples. To include nights without an average, clear the same-night filter.',
+    'Dans <a href="' + viewer + '#sleep-trends">Tendances</a>, ouvrez le ZIP d’origine puis réglez <b>Du</b> et <b>Au</b>. Choisissez <b>VFC moyenne et maximale</b> ou <b>VFC maximale (5 min)</b> si le fichier ne contient que les relevés. Pour inclure les nuits sans moyenne, décochez le filtre des nuits communes.',
+   )}</p>
+   <p>${t(
+    'In <b>By week</b> view with several weeks on the chart, <b>Highest HRV for selected nights</b> above it opens the largest five-minute reading across them. The button below the chart follows the week you select. Gaps can hide a higher reading. Without five-minute samples, the viewer can only show the nightly average if recorded.',
+    'En mode <b>Par semaine</b>, si plusieurs semaines apparaissent, <b>VFC maximale des nuits retenues</b> au-dessus du graphique ouvre le plus haut relevé de cinq minutes de la période. Le bouton du bas suit la semaine choisie. Il peut manquer un relevé plus élevé. Sans relevés de cinq minutes, seule la moyenne nocturne peut apparaître si elle est disponible.',
+   )}</p>
+  </details>
   <details><summary>${t("Can I see HRV and sleep stages?", "Puis-je aussi voir la VFC et les phases du sommeil ?")}</summary>
    <p>${t(
     'For heart rate variability or sleep stages, <a href="' + viewer + '#overnight">open one night</a> from your ZIP or <code>sleepmodel.csv</code>. Choose <b>Look up a time</b> to see the nearest readings on either side, or <b>Highest</b> for the largest reading that night. Check the times for gaps. For several nights, choose a measure on a night that has it. Open <b>Several nights in one UTC CSV</b> below the chart and select your dates. Match devices using <code>time_utc</code>. If <code>assumed_start</code> is 1, the times are estimates from bedtime.',

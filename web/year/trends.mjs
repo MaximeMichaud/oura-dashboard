@@ -226,19 +226,23 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
       n + (n > 1 ? " nuits" : " nuit") + " avec les deux mesures");
   }
 
-  function peakLink(high) {
-    const button = get("open-peak");
+  function peakLink(id, high, period) {
+    const button = get(id);
     button.hidden = !high;
     button.textContent = "";
     button.onclick = null;
     if (!high) return;
     const { day, value, nights } = high;
     button.onclick = () => openPeak(day);
-    button.textContent = unit.value === "day"
-      ? t("See this night’s highest reading", "Voir le maximum de cette nuit")
-      : t("Open highest HRV", "Ouvrir le maximum de VFC") + " · " + String(value).replace(".", t(".", ",")) +
-        " ms · " + fmt.date(day, true) + (nights > 1
-          ? t(" · First of " + nights + " tied nights", " · Première de " + nights + " nuits ex æquo") : "");
+    if (period && unit.value === "day") {
+      button.textContent = t("See this night’s highest reading", "Voir le maximum de cette nuit");
+      return;
+    }
+    const scope = period ? t("Open highest HRV", "Ouvrir le maximum de VFC") + " · " + period
+      : t("Highest HRV for selected nights", "VFC maximale des nuits retenues");
+    button.textContent = scope + " · " + String(value).replace(".", t(".", ",")) +
+      " ms · " + fmt.date(day, true) + (nights > 1
+        ? t(" · First of " + nights + " tied nights", " · Première de " + nights + " nuits ex æquo") : "");
   }
 
   function move(index, retain = false) {
@@ -278,7 +282,7 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
     const samples = get("samples");
     const info = peak?.coverage;
     samples.hidden = !info;
-    peakLink(peak?.high);
+    peakLink("open-peak", peak?.high, title);
     samples.textContent = "";
     if (info) {
       const { measured, slots, incomplete, assumed } = info;
@@ -301,7 +305,8 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
     get("stages").replaceChildren();
     get("samples").textContent = "";
     get("samples").hidden = true;
-    peakLink();
+    peakLink("open-peak");
+    peakLink("range-peak");
     get("years").hidden = true;
     get("annual").replaceChildren();
     common = null;
@@ -399,6 +404,17 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
       key, points: series[i], values: axes[key]?.values ?? series[i].map(p => p.median),
       separate: axes[key]?.separate ?? false,
     }));
+    // Groups are already filtered and chronological. Count tied nights, not tied samples.
+    const peaks = plots.find(plot => plot.key === "peakHrv");
+    if (peaks && slots > 1) {
+      let best;
+      for (const { high } of peaks.points) {
+        if (!high) continue;
+        if (!best || high.value > best.value) best = { ...high };
+        else if (high.value === best.value) best.nights += high.nights;
+      }
+      peakLink("range-peak", best);
+    }
     // Different sets of nights can put median sleep above median time in bed.
     // Never superimpose these medians without matching the observations.
     const bedPair = selected.includes("sleep") && selected.includes("inBed");
@@ -557,6 +573,7 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
       : Boolean(b);
     render();
     if (get("view").hidden) first.focus();
+    else if (!get("range-peak").hidden) get("range-peak").focus();
     else if (slider.disabled) (b ? paired : primary).focus();
     else slider.focus();
   }

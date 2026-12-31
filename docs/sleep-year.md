@@ -1,6 +1,6 @@
 # Your year in sleep
 
-[Open the viewer](https://maximemichaud.github.io/oura-dashboard/) · [Sleep by month](https://maximemichaud.github.io/oura-dashboard/#sleep-totals) · [Français](sleep-year.fr.md) · [Full dashboard](../README.md#quick-start)
+[Open the viewer](https://maximemichaud.github.io/oura-dashboard/) · [Sleep by month](https://maximemichaud.github.io/oura-dashboard/#sleep-totals) · [HRV over time](#average-hrv-over-several-months) · [Français](sleep-year.fr.md) · [Full dashboard](../README.md#quick-start)
 
 **Waiting for your ZIP?** [Enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights)
 if your app shows sleep duration. [Check your own goal](#how-close-did-i-get-to-my-sleep-goal)
@@ -1424,6 +1424,10 @@ With these settings, `=COUNT(C2:C274)` gives the number of nights with HRV.
 If the count is positive, `=AVERAGE(C2:C274)` gives their average in milliseconds.
 Averaging the nine monthly medians gives each month equal weight and can give a different result.
 
+**When was my HRV highest?** With the same settings and at least one reading, `=MAX(C2:C274)`
+gives the highest nightly average. `=INDEX(A2:A274,MATCH(MAX(C2:C274),C2:C274,0))`
+finds its first date. For the five-minute high, use [the samples in your ZIP](#highest-hrv-by-night).
+
 ### Are my bedtimes getting more consistent?
 
 In [Trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends), choose
@@ -1473,11 +1477,16 @@ to open the chart at the first occurrence. If the high repeats, choose **Highest
 in the night view to cycle through the times.
 
 For a week, month or year the chart shows the **median** of the nightly highs.
-Two nights peaking at 60 and 120 ms give a median of 90 ms. Choose **Open highest HRV**
-under the chart to go straight to the night with 120 ms. The button follows the
-selected dates, weekdays and common nights. If several nights share the high, it
-opens the first one and shows how many tied. Close the night to return to the same
-point on the chart.
+Two nights peaking at 60 and 120 ms give a median of 90 ms. **Open highest HRV**
+below the chart displays the dates of the current week, month or year and opens
+the highest reading in that group.
+
+For the highest reading **across the entire date range**, even across New Year,
+choose **Highest HRV for selected nights** above the chart. This button appears
+when the chart spans multiple groups and has at least one reading. Both buttons
+respect the day and same-night filters. Clear the same-night filter to include
+nights without an average. If several nights share the high, the viewer shows
+how many tied and opens the first. Close the night to return to the same chart point.
 
 [Oura distinguishes average and maximum HRV](https://support.ouraring.com/hc/en-us/articles/360025441974-Heart-Rate-Variability).
 The viewer reads the average from `average_hrv`. For the high, it uses the largest
