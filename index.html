@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RKU7sYlY8DkKtcR9kGTvzA/yQe0ht+XZAICLOGuDcNA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-y5nHHpHf0jqI6Z1RRs2xyKfSObeNt56m3oEhgQq+KF8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -23150,6 +23150,24 @@ return /\b(?:split (?:sleep|nights?)|(?:nuits?|sommeils?) (?:fractionnee?s?|coup
 
 
 
+
+
+const scheduleWords=new Set(words(
+"sleep slept sleeping schedule times time bedtime bedtimes bed wake up waking nights night going " +
+"regularity irregularity regular irregular regularly consistent consistency same variability vary more am are " +
+"daily every always each day now lately recently over year years " +
+"sommeil dors dormir dormi horaires horaire heures heure coucher couche lève lever réveil nuit nuits jours " +
+"régularité régulier régulière réguliers régulières irrégulier irrégulière irréguliers irrégulières régulièrement " +
+"varie varient variabilité change changent même mêmes me se toujours plus est sont suis ils elles elle il " +
+"chaque avant maintenant récemment dernièrement année années autre qu"
+));
+function scheduleTrend(text,tokens){
+if(!tokens.length|| !tokens.every(w=>scheduleWords.has(w)))return false;
+if (/^(regularity|regularite)$/.test(text)) return true;
+return /\b(sleep(?:ing)?|slept|schedule|bedtimes?|bed|wak(?:e|ing)|sommeil|dors|dormir|dormi|horaires?|couche[rs]?|leve[rs]?|reveil)\b/.test(text) &&
+/\b((?:ir)?regular(?:ity|ly)?|consisten(?:t|cy)|variability|vary|same time|(?:ir)?reguli(?:ers?|eres?|erement)|regularite|varie(?:nt)?|variabilite|change(?:nt)?|memes? heures?)\b/.test(text);
+}
+
 const peakWords=new Set(words(
 "hrv vfc avghr average avg mean moyenne moyennes compare comparer versus vs max maximum maxima maximal maximale maximales " +
 "highest peak peaks point points pic pics plus elevee haute hauts valeur valeurs readings samples releves " +
@@ -23247,6 +23265,7 @@ const week = /\b(weeks?|weekly|semaines?|hebdo(?:madaire)?s?)\b/.test(text);
 const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query.replace(/\b20\d\d\b/g, "")) && weeklySteps(text, tokens);
 const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
 const stepChecks = /^non_wear_time$/i.test(query.trim()) || table && checkSteps(text, tokens);
+const regularity=table&&scheduleTrend(text,tokens);
 const highs=table&&highScores(text,tokens);
 const month=table&&monthFile(query,text,tokens);
 const dated=table&&datedSheet(text,tokens);
@@ -23298,11 +23317,11 @@ const picks = !combined && !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.te
 const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
 const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
 const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-if(highs||month||weekly||stepChecks||timed||omit||range||mean||watchEntry||years||monthPair||tagCsv||tagDays||activity||trained||workouts||peak||minimum||picks||combined||dated||weekday)hint=true;
+if(highs||month||weekly||stepChecks||regularity||timed||omit||range||mean||watchEntry||years||monthPair||tagCsv||tagDays||activity||trained||workouts||peak||minimum||picks||combined||dated||weekday)hint=true;
 let ranked=highs?rank("partial","crowns"):month?rank("partial",month):weekly||stepChecks?rank("partial","steps"):omit||trained?rank("partial","marks"):watchEntry?rank("partial","source"):timed?rank("all",...timed):range?rank("partial","sheet")
 :combined?rank("partial","naps")
 :mean||picks?rank("partial","totals"):years?rank("partial","years")
-:minimum||peak?rank("partial","trends")
+:minimum||peak||regularity?rank("partial","trends")
 :workouts?rank("partial","workouts"):monthPair?rank("partial","dates"):tagCsv||tagDays?rank("partial","tags")
 :weekday?rank("partial","weekday"):dated?rank("partial",dated):activity?rank("partial","measures","trends"):rank("all");
 const suggested=ranked[0]?.best<0&&tokens.length>0&&
@@ -23346,7 +23365,7 @@ list.append(section);
 const byMeasure=available&&(trained||years||weekday||matches[0]?.dataset.tool=== "trends");
 const missingHrv=byMeasure&& !available.includes("hrv")&&tokens.some(token=>token=== "hrv" ||token=== "vfc");
 const missingBed=byMeasure&& !available.includes("inBed")&&tokens.includes("timeinbed");
-return{matches,weekly,stepChecks,highs,month,picks,combined,peak,minimum,trained,omit,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years,
+return{matches,weekly,stepChecks,regularity,highs,month,picks,combined,peak,minimum,trained,omit,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years,
 suggested:(missingHrv||missingBed||hint||suggested)&&matches.length>0};
 }
 
@@ -25670,6 +25689,19 @@ zipCheck.show();
 
 const toolFilter=el("tool-filter");
 let toolGroups=[];
+function scheduleHint(metrics){
+const hours=["bed","wake"].filter(key=> !metrics||metrics.includes(key));
+if(!hours.length)return t(
+"This report has no bedtimes or wake-up times. Duration alone cannot show how your schedule varies.",
+"Ce bilan ne contient pas d’horaires. Les durées seules ne permettent pas de voir si les heures varient.",
+);
+const names=hours.map(key=>fmt.metricLabels[key]).join(t(" or "," ou "));
+return t(
+"Suggestion · In Trends, choose " +names+ ", then Last 90 days. Compare individual nights on the same chart.",
+"Suggestion · Dans Tendances, choisissez " +names+ ", puis 90 derniers jours. Comparez les nuits sur un même graphique.",
+);
+}
+
 function activityHint(key,missing){
 const calories=key=== "burn";
 const lead=missing
@@ -25687,7 +25719,7 @@ const query=toolFilter.value.trim();
 const list=el("tools-list");
 el("current-zip").hidden= !toolZip|| !!query;
 const metrics=model&&[...el("trend-primary").options].map(option=>option.value);
-const{matches,weekly,stepChecks,highs,month,picks,combined,peak,minimum,trained,omit,suggested,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years}=ToolSearch.search(list,toolGroups,query,OuraArchive.csvName,metrics);
+const{matches,weekly,stepChecks,regularity,highs,month,picks,combined,peak,minimum,trained,omit,suggested,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years}=ToolSearch.search(list,toolGroups,query,OuraArchive.csvName,metrics);
 const totals=list.querySelector("[data-tool=totals]");
 if(totals&&totals.hasAttribute("data-picks")!==picks){
 totals.toggleAttribute("data-picks",picks);
@@ -25724,6 +25756,8 @@ put("tool-count",!query? "":omit
 "Suggestion · Ouvrez Marquer des nuits, puis Utiliser mes séances Oura. Choisissez la première nuit de chaque séance.")
 :activity&&(!model||homeTool)
 ?activityHint(activity,!!model)
+:regularity
+?scheduleHint(metrics)
 :stepChecks
 ?t("Suggestion · Open “Why are some step counts missing?” A blank alone cannot confirm a day without the ring.",
 "Suggestion · Ouvrez « Pourquoi manque-t-il des pas ? ». Une case vide ne suffit pas à confirmer une journée sans bague.")
