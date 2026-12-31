@@ -5,6 +5,15 @@ const marker = "<!" + "--OURA_YEAR_DATA-->";
 let embedded = el("oura-year-data")?.content.textContent.trim();
 el("oura-year-data")?.replaceWith(document.createComment("OURA_YEAR_DATA"));
 const emptyPage = "<!doctype html>\n" + document.documentElement.outerHTML;
+// Keep the open result when someone visits the project. Clones belong to the live page only.
+for (const line of all(".tool-line")) {
+  const link = document.querySelector("header .repo").cloneNode(true);
+  const label = document.createElement("span");
+  label.dataset.fr = "Code sur GitHub";
+  label.textContent = "Source on GitHub";
+  link.replaceChildren(label, link.querySelector("svg"));
+  line.append(link);
+}
 const strings = Array.from(all("[data-fr]"), (node) => [node, node.textContent]);
 const publicGroups = Array.from(all("#link-to optgroup"), (group) => [group, group.label]);
 const originalLabels = Array.from(all("[aria-label]"), (node) => [node, node.getAttribute("aria-label")]);

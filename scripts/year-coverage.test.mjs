@@ -124,6 +124,58 @@ test("closing a ZIP check stops before the next file and discards a suspended re
 const viewer = new URL("../streamlit/year/index.html", import.meta.url).href;
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " opens the project without closing the current result or sending its address", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
+    page.setDefaultTimeout(8000);
+    const site = "https://viewer.invalid/?lang=fr&private=123";
+    const repo = "https://github.com/MaximeMichaud/oura-dashboard";
+    const html = await readFile(new URL(viewer));
+    const visits = [];
+    await page.context().route(/^https?:/, async route => {
+      const request = route.request();
+      if (request.url() === site) return route.fulfill({ contentType: "text/html", body: html });
+      visits.push([request.url(), request.method(), request.headers().referer, request.postData()]);
+      await route.fulfill({ contentType: "text/html", body: "<title>Project</title>" });
+    });
+    const zip = ouraZip({
+      ...source,
+      "sleepmodel.csv": nights + "\nnap;2026-12-31;sleep;1800;;;;;;private",
+      "workout.csv": "day,start_datetime,end_datetime,activity\n2026-12-31,2026-12-31T10:00:00Z,2026-12-31T11:00:00Z,run",
+      "heartrate.csv": "timestamp,bpm,source\n2026-12-31T11:00:00Z,65,awake",
+    });
+    const routes = { coverage: "check-export", days: "daily-csv", steps: "step-totals",
+      naps: "naps", crowns: "crowns", workouts: "workouts", pulse: "heart-rate-csv" };
+    for (const [key, hash] of Object.entries(routes)) {
+      await page.goto("about:blank");
+      await page.goto(site + "#" + hash);
+      const get = name => page.locator("#" + key + "-" + name);
+      const dialog = get("dialog");
+      const link = dialog.getByRole("link", { name: "Code sur GitHub" });
+      await dialog.waitFor();
+      assert.ok(await link.isHidden());
+      await get(key === "coverage" ? "file" : "picker").setInputFiles(zip);
+      const result = get(key === "coverage" ? "output" : "data");
+      await result.waitFor();
+      const before = await result.innerText();
+      assert.ok(before.trim() && await link.isVisible(), key);
+      assert.ok(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+      assert.deepEqual(visits, []);
+      const popup = page.waitForEvent("popup");
+      await link.press("Enter");
+      const project = await popup;
+      await project.waitForLoadState("domcontentloaded");
+      assert.equal(await project.evaluate(() => window.opener === null), true);
+      await project.close();
+      assert.deepEqual(visits.splice(0), [[repo, "GET", undefined, null]]);
+      assert.ok(await result.isVisible());
+      assert.equal(await result.innerText(), before);
+      await get("clear").click();
+      assert.ok(await link.isHidden());
+    }
+  });
+
   test(engine + " shares only an empty tool while keeping the ZIP check and daily results open", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

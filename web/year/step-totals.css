@@ -1,3 +1,24 @@
+/* Replace the export category once a result is open. Keep the beta label. */
+dialog .tool-line .repo, #days-dialog .tool-line .repo { display: none; }
+dialog:has(> :is([id$="-data"], #coverage-output):not([hidden])) .tool-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+dialog:has(> :is([id$="-data"], #coverage-output):not([hidden])) .tool-line > span:first-child { display: none; }
+dialog:has(> :is([id$="-data"], #coverage-output):not([hidden])) .tool-line .repo {
+  display: inline-flex;
+  margin: 0;
+  min-height: 34px;
+  position: relative;
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: .86rem;
+  white-space: normal;
+}
+.tool-line .repo::after { content: ""; position: absolute; inset: -5px -4px; }
+.tool-line .repo svg { display: inline; flex-shrink: 0; }
 .annual-file {
   width: min(94vw, 620px);
   max-width: 94vw;
