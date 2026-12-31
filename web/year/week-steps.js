@@ -94,5 +94,6 @@
   window.addEventListener("pagehide", clear);
   window.addEventListener("pageshow", (event) => { if (event.persisted) clear(); });
   clear();
+  protectEntries(fields, t);
   get("week").hidden = false;
 })();

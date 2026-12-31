@@ -1,0 +1,22 @@
+dialog.calculator {
+  color: var(--ink);
+  width: min(92vw, 25rem);
+  max-width: none;
+  max-height: 94vh;
+  padding: min(5vw, 1.5rem);
+  border-radius: min(6vw, 1.4rem);
+}
+dialog.calculator::backdrop { background: #03090fc9; }
+dialog.calculator h2 { font-size: 1.25rem; text-wrap: balance; }
+dialog.calculator h2 + p { margin: .65em 0 1em; line-height: 1.35; }
+dialog.calculator .field { flex-wrap: wrap; gap: .7em 1em; }
+dialog.calculator button { line-height: 1.35; text-align: start; }
+dialog.calculator button:first-child {
+  padding: .5em 1em;
+  border-radius: 2em;
+  color: #0a2323;
+  background: var(--mint);
+  text-decoration: none;
+  font-weight: 700;
+}
+dialog.calculator button:first-child:hover { background: #b8ffed; }

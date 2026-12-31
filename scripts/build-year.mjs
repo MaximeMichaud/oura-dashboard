@@ -111,6 +111,7 @@ if (
 )
   throw new Error("Check the sleep year template placeholders.");
 const css = await source("export-guide.css");
+const entryStyles = css + await source("guide-language.css");
 const pages = new Map([[target, html]]);
 const publicUrls = [publicViewer];
 const share = await source("public-links.js") + "\n" + await source("guide-share.js");
@@ -122,12 +123,12 @@ for (const [paths, content, filename, styles, helpers = []] of [
   [annualPaths, annualGuide, null, css],
   [tagPaths, tagGuide, null, css],
   [stagePaths, stageGuide, "stage-code.js", css + await source("stage-code.css")],
-  [stepPaths, stepGuide, "week-steps.js", css + await source("week-steps.css")],
+  [stepPaths, stepGuide, "week-steps.js", entryStyles + await source("week-steps.css"), ["guide-language.js"]],
   [filePaths, fileGuide, "file-search.js", css + await source("file-guide.css")],
   [pulsePaths, pulseGuide, "convert-time.js", css + await source("convert-time.css"), ["pulse-time.mjs"]],
   [goalPaths, goalGuide, "goal.js", css + await source("goal.css"), ["watch-duration.js"]],
   [healthPaths, healthGuide, "health-stages.js", css + await source("health-stages.css"), ["watch-duration.js"]],
-  [watchPaths, watchGuide, "watch.js", css + await source("watch.css"), ["watch-duration.js"]],
+  [watchPaths, watchGuide, "watch.js", entryStyles + await source("watch.css"), ["watch-duration.js", "guide-language.js"]],
   [garminPaths, garminGuide, "garmin-week.js", css + await source("garmin-week.css"), ["watch-duration.js", "source-differences.mjs"]],
 ]) {
   const code = await Promise.all(helpers.map(source));

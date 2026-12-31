@@ -82,6 +82,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.ok(await paste(0, "0\n\n\n\n\n\n-"));
       assert.deepEqual(await results(), ["0", "0"]);
       await fields.nth(2).fill("24963");
+      const beforeSwitch = await values();
+      const change = page.locator("#alternate");
+      await change.press("Enter");
+      const dialog = page.getByRole("dialog");
+      await dialog.waitFor();
+      assert.match(await dialog.innerText(), fr ? /seront effacées/ : /will clear/);
+      assert.equal(await dialog.evaluate(box => box.scrollWidth <= box.clientWidth), true);
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      assert.deepEqual(await values(), beforeSwitch);
+      assert.equal(page.url(), guide.href);
       await page.locator("#convert").press("Enter");
       await page.waitForSelector("#steps-dialog[open]");
       assert.equal(await page.getAttribute("#week-guide", "href"), site + path);
@@ -90,6 +101,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await fields.first().waitFor();
       assert.deepEqual(await values(), empty);
       assert.deepEqual(await results(), ["–", "–"]);
+      await change.press("Enter");
+      await page.locator('html[lang="' + (fr ? "en" : "fr") + '"]').waitFor();
+      await fields.first().waitFor();
+      assert.deepEqual(await values(), empty);
     }
     assert.deepEqual(problems, []);
   });

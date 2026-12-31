@@ -85,7 +85,18 @@ for (const [lang, path] of Object.entries(paths)) {
       await page.fill("#deep-watch", "0h 50m");
       await page.fill("#deep-ring", "0h");
       assert.match((await gaps())[1], /^50 min/);
+      await page.locator("#alternate").press("Enter");
+      const dialog = page.getByRole("dialog");
+      await dialog.waitFor();
+      const keep = dialog.getByRole("button", { name: fr ? "Rester ici" : "Stay here" });
+      assert.equal(await keep.evaluate(b => b === document.activeElement), true);
+      await page.keyboard.press("Enter");
+      assert.equal(await dialog.count(), 0);
+      assert.equal(await page.evaluate(() => document.activeElement.id), "alternate");
+      assert.match((await gaps())[1], /^50 min/);
       await page.click("#alternate");
+      await dialog.getByRole("button", { name: fr ? "Switch to English" : "Passer au français" }).click();
+      assert.equal(await page.getAttribute("html", "lang"), fr ? "en" : "fr");
       await blank();
       await page.goBack();
       await blank();

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="max-image-preview:large">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-v8Gc+tZavx4T7scAd+5iLAAJpYWNHyNXWyDV50Lq0oY='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D/CAhggHtyEUg9nlnHqP+tQFx2QBcwp3TyGM6S4vSOk='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Oura Ring step totals by week, month and year | Oura Dashboard</title>
 <meta name="description" content="Add up a week of steps here or open your Oura ZIP for weekly, monthly and yearly totals. Check how many days counted and save a card or CSV. No upload or API key.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/oura-steps/">
@@ -188,6 +188,28 @@ footer a span { margin-left: .5rem; }
  .readings span { font-size: .76rem; }
  #convert { padding-inline: 1rem; gap: .75rem; font-size: .95rem; }
 }
+dialog.calculator {
+  color: var(--ink);
+  width: min(92vw, 25rem);
+  max-width: none;
+  max-height: 94vh;
+  padding: min(5vw, 1.5rem);
+  border-radius: min(6vw, 1.4rem);
+}
+dialog.calculator::backdrop { background: #03090fc9; }
+dialog.calculator h2 { font-size: 1.25rem; text-wrap: balance; }
+dialog.calculator h2 + p { margin: .65em 0 1em; line-height: 1.35; }
+dialog.calculator .field { flex-wrap: wrap; gap: .7em 1em; }
+dialog.calculator button { line-height: 1.35; text-align: start; }
+dialog.calculator button:first-child {
+  padding: .5em 1em;
+  border-radius: 2em;
+  color: #0a2323;
+  background: var(--mint);
+  text-decoration: none;
+  font-weight: 700;
+}
+dialog.calculator button:first-child:hover { background: #b8ffed; }
 #week { container-type: inline-size; }
 #week-days {
  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem .65rem;
@@ -333,6 +355,41 @@ SOFTWARE.
  <a href="https://github.com/MaximeMichaud/oura-dashboard/tree/main/web/year" target="_blank" rel="noreferrer">View the source on GitHub <span aria-hidden="true">→</span></a>
 </footer>
 <script>
+// A language link loads a fresh page. Keep a second tab and its URL free of entries.
+function protectEntries(fields, t) {
+  const link = document.getElementById("alternate");
+  const dialog = document.createElement("dialog");
+  dialog.className = "calculator";
+  dialog.setAttribute("aria-labelledby", "change-language");
+  dialog.setAttribute("aria-describedby", "change-warning");
+  const heading = document.createElement("h2");
+  heading.id = "change-language";
+  heading.textContent = t("Change language?", "Changer de langue ?");
+  const notice = document.createElement("p");
+  notice.id = "change-warning";
+  notice.textContent = t("This will clear your entries.", "Vos saisies seront effacées.");
+  const actions = document.createElement("div");
+  actions.className = "field";
+  const stay = document.createElement("button");
+  stay.textContent = t("Stay here", "Rester ici");
+  stay.autofocus = true;
+  stay.onclick = () => dialog.close();
+  const leave = document.createElement("button");
+  leave.lang = link.lang;
+  leave.textContent = t("Passer au français et effacer", "Switch to English and clear");
+  leave.onclick = () => location.assign(link.href);
+  actions.append(stay, leave);
+  dialog.append(heading, notice, actions);
+  document.body.append(dialog);
+  link.addEventListener("click", event => {
+    if (event.defaultPrevented || link.target || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!fields.some(field => field.value.trim())) return;
+    event.preventDefault();
+    link.focus();
+    dialog.showModal();
+  });
+  window.addEventListener("pagehide", () => dialog.close());
+}
 (() => {
   const fr = document.documentElement.lang === "fr";
   const t = (english, french) => fr ? french : english;
@@ -429,6 +486,7 @@ SOFTWARE.
   window.addEventListener("pagehide", clear);
   window.addEventListener("pageshow", (event) => { if (event.persisted) clear(); });
   clear();
+  protectEntries(fields, t);
   get("week").hidden = false;
 })();
 

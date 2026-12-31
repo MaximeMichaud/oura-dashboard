@@ -70,4 +70,5 @@ field("reset").onclick = () => {
 };
 window.addEventListener("pagehide", clearDurations);
 window.addEventListener("pageshow", clearDurations);
+protectEntries(inputs, t);
 field("inputs").hidden = false;
