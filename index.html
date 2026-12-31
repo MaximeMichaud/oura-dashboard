@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-chhKybsg6gUYeyQ1S0xVqCw+YAxEpWrO0/0NcLx+ERs='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wpZ4U4vYQH/V7qFdIBqNkVXx6k2hRJcuv4391A3D4BY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -4281,6 +4281,8 @@ min-width: 0;
 border-color: #598191;
 }
 #goal-error { color: #ffd0b8; }
+#goal-week { line-height: 1.55; font-variant-numeric: tabular-nums; }
+#goal-week strong { display: block; color: var(--mint); margin-bottom: 3px; }
 #goal-differences {
 display: flex;
 flex-wrap: wrap;
@@ -6506,6 +6508,7 @@ SOFTWARE.
 <div><dt data-fr="Temps en moins">Time below goal</dt><dd id="goal-below"></dd></div>
 <div><dt data-fr="Temps en plus">Time above goal</dt><dd id="goal-above"></dd></div>
 </dl>
+<p id="goal-week" hidden></p>
 </div>
 <p class="hint" data-fr="Seul le sommeil principal compte. Les écarts en moins et en plus restent séparés. Le déficit de sommeil d’Oura suit un autre calcul.">Only the main sleep counts. Shorter and longer nights add up separately. Oura calculates Sleep Debt differently.</p>
 </div>
@@ -17809,10 +17812,10 @@ render();
 }
 
 function clearGoal(){
-for(const id of["days","caption","count","range","missing","above","below","error","night","value","target"])
+for(const id of["days","caption","count","range","missing","week","above","below","error","night","value","target"])
 el("goal-" +id).replaceChildren();
 el("goal-error").hidden=el("goal-chart").hidden=el("goal-summary").hidden=true;
-el("goal-one").hidden=true;
+el("goal-week").hidden=el("goal-one").hidden=true;
 el("goal-one").removeAttribute("style");
 end.removeAttribute("aria-invalid");
 }
@@ -17859,6 +17862,18 @@ put("goal-count",measured
 if(!measured)return;
 put("goal-below",total(below));
 put("goal-above",total(above));
+
+const week=rows.slice(-7).filter(row=>row.value!=null);
+if(week.length>1){
+const sum=week.reduce((s,r)=>s+r.value,0);
+const hits=week.filter(r=>r.delta>=0).length;
+const label=t("7 days","7 jours")+ " · " +fmt.span(dates.at(-7),end.value,true);
+el("goal-week").append(node("strong",label),
+t("Goal met on " +hits+ " of ","Objectif atteint · " +hits+ " sur ")+fmt.nights(week.length)+
+" · " +total(sum)+t(" asleep"," de sommeil")+
+" · " + total(sum / week.length) + t(" per recorded night", " par nuit mesurée"));
+el("goal-week").hidden=false;
+}
 put("goal-caption",t("Compared with ","Écart par rapport à ")+limit+ " (h:mm:ss)");
 const scale=Math.max(1,...rows.map(({delta})=>Math.abs(delta)));
 for(const{day,value,delta}of rows.reverse()){
