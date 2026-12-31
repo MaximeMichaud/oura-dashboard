@@ -700,7 +700,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.equal(await last.inputValue(), "2027-01-01");
         assert.equal(await tab.isChecked("#sheet-sleep"), false);
         await fit();
-        await tab.click("#sheet-defaults");
+        // At 320 px this can be directly under #night-sheet. Use a separate
+        // keyboard action so the double-tap guard cannot absorb the reset.
+        await tab.locator("#sheet-defaults").press("Enter");
         assert.equal(await first.inputValue(), "2027-01-01");
         assert.equal(await tab.isChecked("#sheet-sleep"), true);
         await tab.click("#sheet-all");
