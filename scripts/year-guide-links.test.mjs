@@ -864,7 +864,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       await openAnswer("#missed-night");
       await page.waitForSelector("#start-marks");
       await openNights(nights + "2027-01-02,long_sleep,32400\n");
-      await page.locator("#mark-scope summary").press("Enter");
+      // The picker returns before the report has finished reading the CSV.
+      const scope = page.locator("#mark-scope summary");
+      await scope.waitFor({ state: "visible" });
+      await scope.press("Enter");
       await page.selectOption("#mark-year", "2026");
       await page.locator('#mark-days [data-day="2026-01-12"]').press("Enter");
       assert.match(await page.innerText("#mark-mean"), /4\s*h 30\s*min.*7\s*h/s);
