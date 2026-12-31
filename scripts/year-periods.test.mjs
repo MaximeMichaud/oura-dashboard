@@ -692,6 +692,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     assert.equal(await page.textContent("#mark-picked"), "6 nuits sur 7 jours");
     await page.keyboard.press("Escape");
     await page.click("#export");
+    assert.ok(await page.isVisible("#save-marks"));
+    assert.match(await page.innerText("#save-marks"), /marques/);
     const started = page.waitForEvent("download");
     await page.click("#save-report");
     const download = await started;
@@ -701,6 +703,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#clear");
     await page.click("#language");
     await open();
+    await page.keyboard.press("Escape");
+    await page.click("#export");
+    assert.ok(await page.isVisible("#save-title"));
+    assert.ok(await page.isHidden("#save-marks"));
     assert.deepEqual(errors, []);
   });
 }

@@ -249,6 +249,14 @@ export const ToolSearch = (() => {
     return /\b(wake up|woke up)\b.*\b(during the night|middle of the night|last night)\b/.test(text);
   }
 
+  // Match the names of the charts even when the open report lacks samples.
+  // Falling back to individual words can turn “several nights” into Mark nights.
+  function overnightChart(text, hasStages) {
+    if (/^(?:inside (?:a|one) night|explore (?:this|one|a) night|(?:night|nightly) details?|details? (?:for|of) (?:one|a|this) night|(?:details? (?:d une|de (?:la|cette))|explorer (?:cette|une|la)) nuit)$/.test(text)) return "night";
+    if (/^(?:(?:compare )?(?:sleep )?stages (?:across|for|over) (?:(?:several|multiple) )?nights|(?:comparer (?:les )?)?phases (?:de |du )?(?:sommeil )?(?:(?:de|sur) )?plusieurs nuits)$/.test(text)) return "stages";
+    if (/^(?:(?:my )?(?:sleep )?stages|(?:(?:mes|les) )?phases(?: (?:de|du) sommeil)?|hypnogram(?:me)?)$/.test(text)) return hasStages ? "night" : "stages";
+  }
+
   // A clock time can point to a chart. Don't open it or transfer the time.
   function timedReading(query) {
     const rest = query.replace(/\b(?:[01]?\d|2[0-3])(?::[0-5]\d(?::[0-5]\d)?|\s*h\s*[0-5]\d)(?:\s*[ap]m)?\b/i, " ");
@@ -571,7 +579,7 @@ export const ToolSearch = (() => {
   // Use the same date and file rules as import. A filename in a sentence
   // is a clue, never permission to take the user straight to a tool.
 
-  function search(list, original, query, csvName, available) {
+  function search(list, original, query, csvName, available, hasStages) {
     const files = query.match(/[\p{L}\p{N}\p{M}._-]+\.csv\b/giu);
     let tokens, hint = false;
     if (files) {
@@ -638,7 +646,8 @@ export const ToolSearch = (() => {
         /\b(vs|versus|compare|comparer|contre|sleep|asleep|sommeil|nuits?|nights?)\b/.test(text));
     const stageTime = !files && !watchEntry && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && stageTimes(text);
     const samples = !files && !definition && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && sampleExport(tokens);
-    const timed = daytime ? ["pulse"] : stageTime || samples ? ["night"] : !files && !watchEntry && timedReading(query);
+    const chart = table && overnightChart(text, hasStages);
+    const timed = daytime ? ["pulse"] : chart ? [chart] : stageTime || samples ? ["night"] : !files && !watchEntry && timedReading(query);
     const omit = !timed && !watchEntry && !files && !definition && !/[\d_:]/.test(query) && unmarked(text);
     const range = !timed && !watchEntry && !files && !definition && !omit && sleepRange(query, text);
     const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
@@ -674,7 +683,7 @@ export const ToolSearch = (() => {
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
     if (missingActivity) homeTool = dated || "measures";
-    else if ((stageTime || samples) && ranked[0]?.best < 0) homeTool = "night";
+    else if ((chart || stageTime || samples) && ranked[0]?.best < 0) homeTool = chart || "night";
     else if (suggested) {
       ranked = rank("spelling");
       const general = /\b(should|doit|devrait|veut dire|signifie|definition|conseillee?|what is a good|is it normal)\b/.test(text);

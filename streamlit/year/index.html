@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qI+JQk6NFnyK+8VPZKaSC13NU6vdczDlLxpgoN4EYWs='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-puZR2TWBQSdLTEB1dMgyfsOxJgC+96rGRCjEpVbEMTM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -7117,6 +7117,7 @@ SOFTWARE.
 <p id="save-daily" hidden data-fr="Les scores et les pas associés aux nuits sont aussi enregistrés.">The file also includes scores and step counts matched to your nights.</p>
 <p id="save-primary" hidden data-fr="Seule la source A est incluse. Pour conserver la comparaison, enregistrez le CSV des écarts séparément.">Only source A is included. Save the differences CSV separately to keep the comparison.</p>
 <p data-fr="Le fichier HTML contient toutes les nuits du bilan. Il n’est pas chiffré. Gardez-le dans un dossier privé.">The HTML file includes all nights in the report. It is not encrypted. Keep it in a private folder.</p>
+<p id="save-marks" hidden data-fr="Vos marques restent dans cet onglet. La copie HTML ne les conserve pas.">Your marks stay in this tab. The HTML copy won’t include them.</p>
 <p id="trace-private" hidden class="hint" data-fr="Le bilan contient les totaux par nuit. Pour revoir les relevés au fil de la nuit, gardez votre export Oura.">The report keeps nightly summaries. Keep your Oura export to see readings throughout the night again.</p>
 <button class="primary" id="save-report"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le bilan HTML">Download private HTML</span></button>
 <p class="hint" data-fr="Ouvrez ce fichier dans votre navigateur, même hors ligne. Si vous ne voyez qu’un aperçu, choisissez « Rouvrir un bilan HTML enregistré » dans le lecteur.">Open the saved file in your browser, even offline. If you only see a preview, choose Reopen a saved HTML report in the viewer.</p>
@@ -7270,7 +7271,7 @@ SOFTWARE.
 <p class="hint" data-fr="Marquez les réveils après une nuit en voyage, par exemple. Une date barrée n’a pas de nuit enregistrée.">Mark wake-up dates, for example after a night away. Crossed-out dates have no recorded night.</p>
 <button id="mark-tags" class="secondary" data-fr="Utiliser un tag Oura (bêta)">Use an Oura tag (beta)</button>
 <button id="mark-workouts" class="secondary" data-fr="Utiliser mes séances Oura (bêta)">Use Oura workouts (beta)</button>
-<p class="hint" data-fr="Les marques restent dans le bilan ouvert.">Marks stay in this open report.</p>
+<p class="hint" data-fr="Les marques restent dans cet onglet et sont absentes de la copie HTML.">Marks stay in this open tab. The HTML copy omits them.</p>
 </div>
 <div id="mark-calendar">
 <div id="mark-months">
@@ -23149,6 +23150,14 @@ return /\b(wake up|woke up)\b.*\b(during the night|middle of the night|last nigh
 }
 
 
+
+function overnightChart(text,hasStages){
+if (/^(?:inside (?:a|one) night|explore (?:this|one|a) night|(?:night|nightly) details?|details? (?:for|of) (?:one|a|this) night|(?:details? (?:d une|de (?:la|cette))|explorer (?:cette|une|la)) nuit)$/.test(text)) return "night";
+if (/^(?:(?:compare )?(?:sleep )?stages (?:across|for|over) (?:(?:several|multiple) )?nights|(?:comparer (?:les )?)?phases (?:de |du )?(?:sommeil )?(?:(?:de|sur) )?plusieurs nuits)$/.test(text)) return "stages";
+if (/^(?:(?:my )?(?:sleep )?stages|(?:(?:mes|les) )?phases(?: (?:de|du) sommeil)?|hypnogram(?:me)?)$/.test(text)) return hasStages ? "night" : "stages";
+}
+
+
 function timedReading(query){
 const rest = query.replace(/\b(?:[01]?\d|2[0-3])(?::[0-5]\d(?::[0-5]\d)?|\s*h\s*[0-5]\d)(?:\s*[ap]m)?\b/i, " ");
 if (rest === query || /[\d_:]|\.[\p{L}\p{N}]/u.test(rest)) return;
@@ -23470,7 +23479,7 @@ return exclude && (report || /\b(une|deux|cette|mes|ma|des|ces|les) (?:dernieres
 
 
 
-function search(list,original,query,csvName,available){
+function search(list,original,query,csvName,available,hasStages){
 const files = query.match(/[\p{L}\p{N}\p{M}._-]+\.csv\b/giu);
 let tokens,hint=false;
 if(files){
@@ -23537,7 +23546,8 @@ const watchEntry = !files && !/_|\.[\p{L}\p{N}]/u.test(query) &&
 /\b(vs|versus|compare|comparer|contre|sleep|asleep|sommeil|nuits?|nights?)\b/.test(text));
 const stageTime = !files && !watchEntry && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && stageTimes(text);
 const samples = !files && !definition && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && sampleExport(tokens);
-const timed=daytime?["pulse"]:stageTime||samples?["night"]:!files&& !watchEntry&&timedReading(query);
+const chart=table&&overnightChart(text,hasStages);
+const timed=daytime?["pulse"]:chart?[chart]:stageTime||samples?["night"]:!files&& !watchEntry&&timedReading(query);
 const omit = !timed && !watchEntry && !files && !definition && !/[\d_:]/.test(query) && unmarked(text);
 const range= !timed&& !watchEntry&& !files&& !definition&& !omit&&sleepRange(query,text);
 const mean = !files && !range && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && meanPeriod(tokens);
@@ -23573,7 +23583,7 @@ const suggested=ranked[0]?.best<0&&tokens.length>0&&
 !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
 let homeTool,duration;
 if(missingActivity)homeTool=dated|| "measures";
-else if((stageTime||samples)&&ranked[0]?.best<0)homeTool= "night";
+else if((chart||stageTime||samples)&&ranked[0]?.best<0)homeTool=chart|| "night";
 else if(suggested){
 ranked=rank("spelling");
 const general = /\b(should|doit|devrait|veut dire|signifie|definition|conseillee?|what is a good|is it normal)\b/.test(text);
@@ -24981,7 +24991,7 @@ lastStageDate=null;
 el("trace-map").hidden=el("open-map").hidden=true;
 put("open-map","");
 showTrace(null);
-el("trace-private").hidden=true;
+el("trace-private").hidden=el("save-marks").hidden=true;
 el("trace-unavailable").hidden=el("map-unavailable").hidden=true;
 clearYearContext();
 el("sleep-result").hidden=true;
@@ -25503,6 +25513,7 @@ workbook(model,data.year,!el("source-result").hidden);
 for(const id of["save-sheet","night-sheet","totals-range"])action(id,openWorkbook);
 action("export",()=>{
 put("file-info",fmt.nights(model.days.size)+ " · " +model.years.join(", "));
+el("save-marks").hidden= !rangeChoices.marks?.size;
 el("save-origin").hidden= !model.separateCSVs;
 put("save-origin",model.separateCSVs?el("csv-origin").textContent:"");
 el("save-dialog").showModal();
@@ -25964,7 +25975,8 @@ const query=toolFilter.value.trim();
 const list=el("tools-list");
 el("current-zip").hidden= !toolZip|| !!query;
 const metrics=model&&[...el("trend-primary").options].map(option=>option.value);
-const{matches,weekly,stepChecks,regularity,daytime,highs,month,picks,combined,peak,minimum,trained,omit,suggested,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years}=ToolSearch.search(list,toolGroups,query,OuraArchive.csvName,metrics);
+const{matches,weekly,stepChecks,regularity,daytime,highs,month,picks,combined,peak,minimum,trained,omit,suggested,homeTool,activity,dated,stageTime,samples,duration,missingHrv,missingBed,range,mean,watchEntry,years}=ToolSearch.search(list,toolGroups,query,OuraArchive.csvName,metrics,
+!lastStageDate&& !el("open-trace").hidden&&traces?.get(el("date").value)?.phases);
 const totals=list.querySelector("[data-tool=totals]");
 if(totals&&totals.hasAttribute("data-picks")!==picks){
 totals.toggleAttribute("data-picks",picks);
@@ -26029,9 +26041,12 @@ put("tool-count",!query? "":omit
 :dated
 ?t("Suggestion · Select Add scores and previous-day steps before opening the ZIP.",
 "Suggestion · Cochez Ajouter les scores et les pas de la veille avant d’ouvrir le ZIP.")
-:(stageTime||samples)&&homeTool
-?t("No overnight chart for the selected date. Keep this report open and try your Oura ZIP in a new tab.",
-"Aucun graphique nocturne pour la date choisie. Gardez ce bilan ouvert et essayez votre ZIP Oura dans un nouvel onglet.")
+:homeTool=== "stages"
+?t("Saved reports keep nightly totals. Open your Oura ZIP or sleepmodel.csv with stage readings for at least two nights in a new tab.",
+"Un bilan enregistré garde les totaux par nuit. Dans un nouvel onglet, ouvrez votre ZIP Oura ou sleepmodel.csv avec le détail des phases d’au moins deux nuits.")
+:homeTool=== "night"
+?t("No overnight chart for the selected date. Try your original Oura ZIP or sleepmodel.csv in a new tab.",
+"Aucun graphique nocturne pour la date choisie. Essayez votre ZIP Oura ou sleepmodel.csv d’origine dans un nouvel onglet.")
 :samples
 ?t("Suggestion · Choose a measure, then Several nights in one UTC CSV below the chart.",
 "Suggestion · Choisissez la mesure, puis CSV de plusieurs nuits (UTC) sous le graphique.")

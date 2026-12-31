@@ -1301,7 +1301,7 @@ function clearReport() {
   el("trace-map").hidden = el("open-map").hidden = true;
   put("open-map", "");
   showTrace(null);
-  el("trace-private").hidden = true;
+  el("trace-private").hidden = el("save-marks").hidden = true;
   el("trace-unavailable").hidden = el("map-unavailable").hidden = true;
   clearYearContext();
   el("sleep-result").hidden = true;
@@ -1823,6 +1823,7 @@ function openWorkbook() {
 for (const id of ["save-sheet", "night-sheet", "totals-range"]) action(id, openWorkbook);
 action("export", () => {
   put("file-info", fmt.nights(model.days.size) + " · " + model.years.join(", "));
+  el("save-marks").hidden = !rangeChoices.marks?.size;
   el("save-origin").hidden = !model.separateCSVs;
   put("save-origin", model.separateCSVs ? el("csv-origin").textContent : "");
   el("save-dialog").showModal();
@@ -2284,7 +2285,8 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, weekly, stepChecks, regularity, daytime, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, weekly, stepChecks, regularity, daytime, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics,
+    !lastStageDate && !el("open-trace").hidden && traces?.get(el("date").value)?.phases);
   const totals = list.querySelector("[data-tool=totals]");
   if (totals && totals.hasAttribute("data-picks") !== picks) {
     totals.toggleAttribute("data-picks", picks);
@@ -2349,9 +2351,12 @@ function filterTools() {
     : dated
     ? t("Suggestion · Select Add scores and previous-day steps before opening the ZIP.",
         "Suggestion · Cochez Ajouter les scores et les pas de la veille avant d’ouvrir le ZIP.")
-    : (stageTime || samples) && homeTool
-    ? t("No overnight chart for the selected date. Keep this report open and try your Oura ZIP in a new tab.",
-        "Aucun graphique nocturne pour la date choisie. Gardez ce bilan ouvert et essayez votre ZIP Oura dans un nouvel onglet.")
+    : homeTool === "stages"
+    ? t("Saved reports keep nightly totals. Open your Oura ZIP or sleepmodel.csv with stage readings for at least two nights in a new tab.",
+        "Un bilan enregistré garde les totaux par nuit. Dans un nouvel onglet, ouvrez votre ZIP Oura ou sleepmodel.csv avec le détail des phases d’au moins deux nuits.")
+    : homeTool === "night"
+    ? t("No overnight chart for the selected date. Try your original Oura ZIP or sleepmodel.csv in a new tab.",
+        "Aucun graphique nocturne pour la date choisie. Essayez votre ZIP Oura ou sleepmodel.csv d’origine dans un nouvel onglet.")
     : samples
     ? t("Suggestion · Choose a measure, then Several nights in one UTC CSV below the chart.",
         "Suggestion · Choisissez la mesure, puis CSV de plusieurs nuits (UTC) sous le graphique.")

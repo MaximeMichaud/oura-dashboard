@@ -462,11 +462,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["Est-ce qu’il me manque des nuits ? J’ai enlevé ma bague plusieurs fois.", "coverage"],
         ["My sleep graph has missing nights", "coverage"],
         ["Plages d’éveil", "night"], ["I woke up during the night", "night"],
+        ["Détail d’une nuit", "night"], ["explorer une nuit", "night"], ["Inside one night", "night"],
+        ["phases", "stages"], ["phases de plusieurs nuits", "stages"], ["Sleep stages across nights", "stages"],
         ["Where do I get my ZIP?", "export"],
       ]) {
         await input.fill(q);
         assert.deepEqual(await results(page), []);
         assert.ok(await link.isVisible(), q);
+        if (id === "night" || id === "stages") {
+          assert.match(await notice.innerText(), /Oura ZIP|ZIP Oura/, q);
+          assert.equal(await page.inputValue("#date"), "2026-12-31");
+        }
         if (id === "measures") {
           assert.match(await notice.innerText(), q.includes("Calories") ? /calories/i : /steps|pas/i);
           assert.equal(await page.inputValue("#date"), "2026-12-31");
@@ -1104,6 +1110,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await page.setInputFiles("#picker", { name: "sleepmodel.csv", mimeType: "text/csv", buffer: Buffer.from(data.join("\n")) });
         await page.waitForSelector("#results");
         await page.click("#tools");
+      }
+      for (const q of ["Explorer cette nuit", "Détail de la nuit", "Night details", "Explore this night"]) {
+        await search.fill(q);
+        if (kind === "average") {
+          assert.match(await page.getAttribute("#tool-home", "href"), /#overnight$/);
+        } else {
+          assert.equal((await results(page))[0], "night", q);
+          assert.ok(await page.isHidden("#tool-home"));
+          assert.doesNotMatch(await notice.innerText(), /No overnight chart|Aucun graphique/);
+        }
       }
       for (const q of ["Max HRV", "highest HRV by night", "Average HR and Highest HRV trend graphs",
         "Export my highest HRV point by night", "Peak HRV", "Ma VFC maximale", "Courbe des pics de VFC",

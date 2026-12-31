@@ -43,6 +43,10 @@ open a new tab only when you activate them.
 Once you open your nights, the menu lists the views available in your report. You can go
 from the calendar to a comparison without opening your file again.
 To keep a copy, search for `save my report` and choose **Private HTML report**.
+The HTML keeps nightly totals. It leaves out your marks and the timeline within each night.
+To see the timeline again, search for `inside one night` or `sleep stages across nights`.
+Open your original Oura ZIP or `sleepmodel.csv` in the new tab. A stage comparison needs
+at least two nights with stage readings.
 If you ask how to get your ZIP, follow the link to open the tool in a new tab.
 Your report stays in the first tab. **Show all tools** clears only the search.
 

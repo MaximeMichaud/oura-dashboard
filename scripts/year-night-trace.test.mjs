@@ -914,6 +914,11 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await page.inputValue("#map-days"), "14");
       await page.keyboard.press("Escape");
       await page.waitForSelector("#map-dialog", { state: "hidden" });
+      await page.click("#tools");
+      await page.fill("#tool-filter", "phases de plusieurs nuits");
+      await page.click('#tools-list [data-tool="stages"]');
+      await page.waitForSelector("#map-dialog[open]");
+      await page.keyboard.press("Escape");
       await page.click("#export");
       const ready = page.waitForEvent("download");
       await page.click("#save-report");
@@ -928,6 +933,22 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         if (codes) assert.ok(!decoded.includes(codes) && !raw.includes(codes));
       }
       await report.delete();
+      await page.click("#clear");
+      await page.goto(new URL("../streamlit/year/index.html?lang=fr#reopen", import.meta.url).href);
+      await page.waitForSelector("#start-report");
+      await page.setInputFiles("#picker", { name: "saved.html", mimeType: "text/html", buffer: Buffer.from(raw) });
+      await page.waitForSelector("#results");
+      await page.click("#tools");
+      for (const [q, end] of [["phases", "#sleep-stages"], ["détail d’une nuit", "#overnight"]]) {
+        await page.fill("#tool-filter", q);
+        assert.equal(await page.locator("#tools-list [data-tool]:visible").count(), 0);
+        const link = page.locator("#tool-home");
+        assert.ok(await link.isVisible());
+        assert.equal(new URL(await link.getAttribute("href")).hash, end);
+        assert.match(await page.innerText("#tool-count"), /sleepmodel\.csv/);
+      }
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
       await page.click("#clear");
       assert.equal(await page.inputValue("#map-end"), "");
       assert.equal(await page.textContent("#map-list"), "");

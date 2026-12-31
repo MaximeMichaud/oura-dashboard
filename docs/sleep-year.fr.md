@@ -45,6 +45,10 @@ uniquement si vous les activez.
 Une fois vos nuits chargées, ce menu propose les vues disponibles dans le
 bilan. Vous pouvez passer du calendrier à une comparaison sans rouvrir votre fichier.
 Pour en garder une copie, cherchez `sauvegarder mon bilan` et choisissez **Bilan HTML privé**.
+Le fichier HTML garde les totaux par nuit. Vos marques et les relevés au fil de la nuit
+en sont absents. Pour retrouver ces relevés, cherchez `détail d’une nuit` ou `phases de plusieurs nuits`.
+Dans le nouvel onglet, ouvrez votre ZIP Oura ou le fichier `sleepmodel.csv` d’origine.
+Il faut au moins deux nuits avec le détail des phases pour les comparer.
 Si vous demandez comment obtenir un ZIP, un lien permet d’ouvrir l’outil dans un nouvel onglet.
 Votre bilan reste dans le premier. **Voir tous les outils** efface seulement la recherche.
 
