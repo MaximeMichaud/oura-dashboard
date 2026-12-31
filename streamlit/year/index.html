@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wpZ4U4vYQH/V7qFdIBqNkVXx6k2hRJcuv4391A3D4BY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vH5kyIvGd1Ti/1C0bPjnb3zljVwigKI1QfeBLY1kZRU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -23493,6 +23493,30 @@ return exclude && (report || /\b(une|deux|cette|mes|ma|des|ces|les) (?:dernieres
 
 
 
+const reviewWords=new Set(words(
+"year yearly annual report wrapped review recap summary s missing no not yet got received find see can didn haven t " +
+"app why hasn make create own alternative instead replace end sent available doesn appear ring " +
+"année annuel annuelle bilan rapport récap récapitulatif revue rétrospective reçu eu trouvé trouver manque manquant absent " +
+"appli application pourquoi créer faire propre remplacer fin équivalent bague envoyé disponible apparaît " +
+"pas n ne m toujours encore sans rien introuvable"
+));
+function yearReview(text,tokens){
+if(!tokens.every(word=>reviewWords.has(word)))return false;
+
+
+if(tokens.includes("pas")&&(
+/\b(?:mes|les|des|de|vos|nos|tes|ses) pas\b|\bpas .+\bpas\b/.test(text) ||
+!/\b(?:n ai pas|n apparait pas|ne m a pas|pas (?:de|mon|encore|recu|eu|trouve))\b/.test(text)
+))return false;
+return /\bwrapped\b/.test(text) ||
+(/\b(?:annual|yearly|year|annuel|annuelle|annee|20\d\d)\b/.test(text) &&
+/\b(?:report|review|recap|summary|bilan|rapport|recapitulatif|revue|retrospective)\b/.test(text)) ||
+(/\boura\b/.test(text) && (/\b(?:recap|recapitulatif|retrospective|bilan)\b/.test(text) ||
+/\b(?:annee|year)\b/.test(text) && /\b(?:apparait|appear|missing|introuvable)\b/.test(text)));
+}
+
+
+
 
 function search(list,original,query,csvName,available,hasStages){
 const files = query.match(/[\p{L}\p{N}\p{M}._-]+\.csv\b/giu);
@@ -23535,6 +23559,7 @@ const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
 const stepChecks = /^non_wear_time$/i.test(query.trim()) || table && checkSteps(text, tokens);
 const regularity=table&&scheduleTrend(text,tokens);
 const daytime=table&&daytimePulse(text,tokens);
+const review=table&&yearReview(text,tokens);
 const highs=table&&highScores(text,tokens);
 const month=table&&monthFile(query,text,tokens);
 const dated=table&&datedSheet(text,tokens);
@@ -23545,6 +23570,8 @@ const rows=items.map(item=>{
 
 
 if(missingActivity||(!tool&&mode=== "partial" &&week&& !weekly&&item.dataset.tool=== "steps"))return{item,points:-1};
+
+if(!tool&&mode=== "partial" &&["annual","viewer"].includes(item.dataset.tool))return{item,points:-1};
 if(tool){
 const key=item.dataset.tool;
 return{item,points:key===tool?2:key===alternate?1:-1};
@@ -23587,8 +23614,8 @@ const picks = !combined && !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.te
 const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
 const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
 const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-if(highs||month||weekly||stepChecks||regularity||timed||omit||range||mean||watchEntry||years||monthPair||tagCsv||tagDays||activity||trained||workouts||peak||minimum||picks||combined||dated||weekday)hint=true;
-let ranked=highs?rank("partial","crowns"):month?rank("partial",month):weekly||stepChecks?rank("partial","steps"):omit||trained?rank("partial","marks"):watchEntry?rank("partial","source"):timed?rank("all",...timed):range?rank("partial","sheet")
+if(review||highs||month||weekly||stepChecks||regularity||timed||omit||range||mean||watchEntry||years||monthPair||tagCsv||tagDays||activity||trained||workouts||peak||minimum||picks||combined||dated||weekday)hint=true;
+let ranked=review?rank("partial","annual"):highs?rank("partial","crowns"):month?rank("partial",month):weekly||stepChecks?rank("partial","steps"):omit||trained?rank("partial","marks"):watchEntry?rank("partial","source"):timed?rank("all",...timed):range?rank("partial","sheet")
 :combined?rank("partial","naps")
 :mean||picks?rank("partial","totals"):years?rank("partial","years")
 :minimum||peak||regularity?rank("partial","trends")
@@ -23597,7 +23624,8 @@ let ranked=highs?rank("partial","crowns"):month?rank("partial",month):weekly||st
 const suggested=ranked[0]?.best<0&&tokens.length>0&&
 !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
 let homeTool,duration;
-if(missingActivity)homeTool=dated|| "measures";
+if(review&&available)homeTool= "annual";
+else if(missingActivity)homeTool=dated|| "measures";
 else if((chart||stageTime||samples)&&ranked[0]?.best<0)homeTool=chart|| "night";
 else if(suggested){
 ranked=rank("spelling");
@@ -26059,6 +26087,9 @@ put("tool-count",!query? "":omit
 :dated
 ?t("Suggestion · Select Add scores and previous-day steps before opening the ZIP.",
 "Suggestion · Cochez Ajouter les scores et les pas de la veille avant d’ouvrir le ZIP.")
+:homeTool=== "annual" ||(matches[0]?.dataset.tool=== "annual" &&suggested)
+?t("Find Oura’s Year in Review or make your own from the first recorded night.",
+"Retrouvez le bilan annuel d’Oura ou créez le vôtre dès la première nuit mesurée.")
 :homeTool=== "stages"
 ?t("Saved reports keep nightly totals. Open your Oura ZIP or sleepmodel.csv with stage readings for at least two nights in a new tab.",
 "Un bilan enregistré garde les totaux par nuit. Dans un nouvel onglet, ouvrez votre ZIP Oura ou sleepmodel.csv avec le détail des phases d’au moins deux nuits.")

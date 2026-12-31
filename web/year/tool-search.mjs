@@ -576,6 +576,30 @@ export const ToolSearch = (() => {
       /\b(a|my|this|that|one|the|last|exclude) (?:bad |short )?nights?\b/.test(text));
   }
 
+  // Direct questions about Oura’s own recap to the guide. An annual
+  // spreadsheet, an HTML report or a measurement has its own destination.
+  const reviewWords = new Set(words(
+    "year yearly annual report wrapped review recap summary s missing no not yet got received find see can didn haven t " +
+    "app why hasn make create own alternative instead replace end sent available doesn appear ring " +
+    "année annuel annuelle bilan rapport récap récapitulatif revue rétrospective reçu eu trouvé trouver manque manquant absent " +
+    "appli application pourquoi créer faire propre remplacer fin équivalent bague envoyé disponible apparaît " +
+    "pas n ne m toujours encore sans rien introuvable"
+  ));
+  function yearReview(text, tokens) {
+    if (!tokens.every(word => reviewWords.has(word))) return false;
+    // French “pas” can negate a request or mean steps. A second occurrence
+    // can still be the measurement, as in “pas de bilan de mes pas”.
+    if (tokens.includes("pas") && (
+      /\b(?:mes|les|des|de|vos|nos|tes|ses) pas\b|\bpas .+\bpas\b/.test(text) ||
+      !/\b(?:n ai pas|n apparait pas|ne m a pas|pas (?:de|mon|encore|recu|eu|trouve))\b/.test(text)
+    )) return false;
+    return /\bwrapped\b/.test(text) ||
+      (/\b(?:annual|yearly|year|annuel|annuelle|annee|20\d\d)\b/.test(text) &&
+       /\b(?:report|review|recap|summary|bilan|rapport|recapitulatif|revue|retrospective)\b/.test(text)) ||
+      (/\boura\b/.test(text) && (/\b(?:recap|recapitulatif|retrospective|bilan)\b/.test(text) ||
+        /\b(?:annee|year)\b/.test(text) && /\b(?:apparait|appear|missing|introuvable)\b/.test(text)));
+  }
+
   // Use the same date and file rules as import. A filename in a sentence
   // is a clue, never permission to take the user straight to a tool.
 
@@ -620,6 +644,7 @@ export const ToolSearch = (() => {
     const stepChecks = /^non_wear_time$/i.test(query.trim()) || table && checkSteps(text, tokens);
     const regularity = table && scheduleTrend(text, tokens);
     const daytime = table && daytimePulse(text, tokens);
+    const review = table && yearReview(text, tokens);
     const highs = table && highScores(text, tokens);
     const month = table && monthFile(query, text, tokens);
     const dated = table && datedSheet(text, tokens);
@@ -630,6 +655,8 @@ export const ToolSearch = (() => {
         // “Pas” can negate a question. Two matches on “pas” and “semaine”
         // alone must not send a sleep question to the step counter.
         if (missingActivity || (!tool && mode === "partial" && week && !weekly && item.dataset.tool === "steps")) return { item, points: -1 };
+        // A few generic matches on “year” or “report” do not identify a destination.
+        if (!tool && mode === "partial" && ["annual", "viewer"].includes(item.dataset.tool)) return { item, points: -1 };
         if (tool) {
           const key = item.dataset.tool;
           return { item, points: key === tool ? 2 : key === alternate ? 1 : -1 };
@@ -672,8 +699,8 @@ export const ToolSearch = (() => {
     const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (highs || month || weekly || stepChecks || regularity || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || picks || combined || dated || weekday) hint = true;
-    let ranked = highs ? rank("partial", "crowns") : month ? rank("partial", month) : weekly || stepChecks ? rank("partial", "steps") : omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
+    if (review || highs || month || weekly || stepChecks || regularity || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || picks || combined || dated || weekday) hint = true;
+    let ranked = review ? rank("partial", "annual") : highs ? rank("partial", "crowns") : month ? rank("partial", month) : weekly || stepChecks ? rank("partial", "steps") : omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : combined ? rank("partial", "naps")
       : mean || picks ? rank("partial", "totals") : years ? rank("partial", "years")
       : minimum || peak || regularity ? rank("partial", "trends")
@@ -682,7 +709,8 @@ export const ToolSearch = (() => {
     const suggested = ranked[0]?.best < 0 && tokens.length > 0 &&
       !/_|\.[\p{L}\p{N}]/u.test(query) && !tokens.some(word => /\d/.test(word));
     let homeTool, duration;
-    if (missingActivity) homeTool = dated || "measures";
+    if (review && available) homeTool = "annual";
+    else if (missingActivity) homeTool = dated || "measures";
     else if ((chart || stageTime || samples) && ranked[0]?.best < 0) homeTool = chart || "night";
     else if (suggested) {
       ranked = rank("spelling");

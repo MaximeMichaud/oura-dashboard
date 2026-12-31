@@ -8,6 +8,62 @@ const viewer = new URL("../streamlit/year/index.html", import.meta.url);
 const results = page => page.locator("#tools-list [data-tool]:visible").evaluateAll(list => list.map(el => el.dataset.tool));
 
 for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")) {
+  test(engine + " points missing yearly reviews to the guide without closing an open report", async t => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, viewport: { width: 320, height: 650 } });
+    const requests = [];
+    page.on("request", r => { if (/^https?:/.test(r.url())) requests.push(r.url()); });
+    page.setDefaultTimeout(6000);
+    await page.goto(viewer.href + "?lang=en#find-tool");
+    const search = page.locator("#tool-filter");
+    for (const opened of [false, true]) {
+      const guide = page.locator(opened ? "#tool-home" : "#tools-list [data-tool=annual]");
+      for (const query of [
+        "No wrapped", "Where’s my Oura Wrapped?", "Missing yearly review", "I didn’t get my annual report",
+        "Oura year in review 2026", "Où est mon bilan Oura ?", "Je n’ai pas reçu mon bilan annuel",
+        "pas de récap cette année", "Ma rétrospective Oura", "rapport annuel manquant",
+        "make my own year in review", "no year in review in my app", "Oura's yearly recap alternative",
+        "why didn't I get my annual report", "pas de récap annuel dans l'appli",
+        "remplacer le récap de fin d’année", "faire mon propre bilan annuel",
+        "mon année Oura n'apparaît pas", "pourquoi Oura ne m'a pas envoyé mon bilan de l'année",
+      ]) {
+        await search.fill(query);
+        await search.press("Enter");
+        assert.ok(await search.evaluate(el => document.activeElement === el), query);
+        assert.deepEqual(await results(page), opened ? [] : ["annual"], query);
+        assert.ok(await guide.isVisible(), query);
+        assert.match(await page.innerText("#tool-count"), opened ? /première nuit/ : /first recorded night/, query);
+        assert.equal(await guide.getAttribute("href"), publicSite + destinations.get("annual")[Number(opened)]);
+        assert.equal(await guide.getAttribute("target"), "_blank");
+      }
+      for (const query of [
+        "reopen annual report", "monthly sleep recap", "missing data in my ZIP", "annual step count",
+        "bilan comptable annuel", "bilan de mes pas en 2026", "year in review for my cat", "Spotify Wrapped", "mon bilan HTML 2026",
+        "my annual report.csv", "missing night in my report", "nombre de pas cette année",
+        "pas de bilan annuel de mes pas", "bilan des pas de mon année", "mon bilan de pas de cette année",
+        "mon bilan annuel de pas dans l’appli", "rapport de pas Oura", "mon rapport de fin d'année sur mes pas",
+        "review my app", "oura app not working", "annual report for work", "monthly report from Oura",
+      ]) {
+        await search.fill(query);
+        if (opened) assert.notEqual(await guide.getAttribute("href"), publicSite + destinations.get("annual")[1], query);
+        else assert.ok(await guide.isHidden(), query);
+      }
+      await page.click("#tools-dialog .close");
+      if (!opened) {
+        await page.click("#language");
+        await page.setInputFiles("#picker", {
+          name: "sleepmodel.csv", mimeType: "text/csv",
+          buffer: Buffer.from("day,type,total_sleep_duration\n2026-12-27,long_sleep,25800"),
+        });
+        await page.waitForSelector("#results:not([hidden])");
+        await page.locator("#tools").press("Enter");
+      }
+    }
+    assert.equal(await page.inputValue("#date"), "2026-12-27");
+    assert.deepEqual(requests, []);
+  });
+
   test(engine + " finds recorded nights without assuming the export includes last night", async t => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());

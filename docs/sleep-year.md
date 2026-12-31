@@ -920,6 +920,7 @@ In the Oura app, open the menu on **Today** and choose **Reports** then **Yearly
 include an October 1 activation cutoff and more than 60 nights of data that year.
 [If the report is missing](https://maximemichaud.github.io/oura-dashboard/oura-year-in-review/),
 you can add up the nights in your own file from the first recorded night.
+Search for `missing yearly review` in **Tools** to open the guide while keeping your report in its tab.
 
 ## How many naps did I take this year?
 

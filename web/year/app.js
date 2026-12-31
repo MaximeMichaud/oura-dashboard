@@ -2354,6 +2354,9 @@ function filterTools() {
     : dated
     ? t("Suggestion · Select Add scores and previous-day steps before opening the ZIP.",
         "Suggestion · Cochez Ajouter les scores et les pas de la veille avant d’ouvrir le ZIP.")
+    : homeTool === "annual" || (matches[0]?.dataset.tool === "annual" && suggested)
+    ? t("Find Oura’s Year in Review or make your own from the first recorded night.",
+        "Retrouvez le bilan annuel d’Oura ou créez le vôtre dès la première nuit mesurée.")
     : homeTool === "stages"
     ? t("Saved reports keep nightly totals. Open your Oura ZIP or sleepmodel.csv with stage readings for at least two nights in a new tab.",
         "Un bilan enregistré garde les totaux par nuit. Dans un nouvel onglet, ouvrez votre ZIP Oura ou sleepmodel.csv avec le détail des phases d’au moins deux nuits.")

@@ -988,6 +988,7 @@ Dans le menu de l’onglet **Aujourd’hui**, choisissez **Rapports**, puis **An
 prévoient notamment une activation avant le 1er octobre et plus de 60 nuits de données dans l’année.
 [Si votre rapport manque](https://maximemichaud.github.io/oura-dashboard/fr/bilan-annuel-oura/),
 vous pouvez additionner les durées de votre fichier dès la première nuit mesurée.
+Cherchez `pas de bilan annuel` dans **Outils** pour ouvrir le guide sans quitter votre bilan.
 
 ## Combien de siestes ai-je faites cette année ?
 
