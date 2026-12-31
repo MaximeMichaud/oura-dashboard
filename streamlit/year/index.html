@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p8FeqEZdsR4sBCCfAba9WgJGUAmcCXEuG1ZPSXECcnI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/xEw2Mgy9XBLg1KzGgaKbcYF9SqmxjQVUQ4ovcT8hpc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -6633,7 +6633,7 @@ SOFTWARE.
 <input id="trend-position" type="range" min="0" max="0" value="0" step="1" aria-label="Selected period" autocomplete="off">
 <div id="trend-axis" aria-hidden="true"></div>
 <p id="trend-samples" class="hint" hidden></p>
-<button id="trend-open-peak" class="learn" aria-haspopup="dialog" hidden data-fr="Voir le maximum de cette nuit">See this night’s highest reading</button>
+<button id="trend-open-peak" class="learn" aria-haspopup="dialog" hidden></button>
 <p id="trend-instructions" class="hint"></p>
 <label class="daily-option csv-option"><input type="checkbox" id="trend-comma" autocomplete="off"><span data-fr="CSV avec virgule décimale (47,5) et colonnes séparées par un point-virgule">CSV with decimal commas (47,5) and semicolons between columns</span></label>
 <div id="trend-actions">
@@ -15738,8 +15738,11 @@ const point = group(rows, key, first, day);
 point.dates = dates;
 if (key === "peakHrv" && point.count) {
 const coverage = { measured: 0, slots: 0, incomplete: 0, assumed: 0 };
-for (const { peak } of rows) {
+
+for (const { day, peak } of rows) {
 if (!peak) continue;
+if (!point.high || peak.value > point.high.value) point.high = { day, value: peak.value, nights: 1 };
+else if (peak.value === point.high.value) point.high.nights++;
 coverage.measured += peak.measured;
 coverage.slots += peak.total;
 if (peak.measured < peak.total) coverage.incomplete++;
@@ -19503,6 +19506,21 @@ return t(n + (n === 1 ? " night" : " nights") + " with both readings",
 n + (n > 1 ? " nuits" : " nuit") + " avec les deux mesures");
 }
 
+function peakLink(high) {
+const button = get("open-peak");
+button.hidden = !high;
+button.textContent = "";
+button.onclick = null;
+if (!high) return;
+const { day, value, nights } = high;
+button.onclick = () => openPeak(day);
+button.textContent = unit.value === "day"
+? t("See this night’s highest reading", "Voir le maximum de cette nuit")
+: t("Open highest HRV", "Ouvrir le maximum de VFC") + " · " + String(value).replace(".", t(".", ",")) +
+" ms · " + fmt.date(day, true) + (nights > 1
+? t(" · First of " + nights + " tied nights", " · Première de " + nights + " nuits ex æquo") : "");
+}
+
 function move(index, retain = false) {
 if (!plots.length) return;
 const points = plots[0].points;
@@ -19540,7 +19558,7 @@ const peak = plots.find(p => p.key === "peakHrv")?.points[i];
 const samples = get("samples");
 const info = peak?.coverage;
 samples.hidden = !info;
-get("open-peak").hidden = !info || unit.value !== "day";
+peakLink(peak?.high);
 samples.textContent = "";
 if (info) {
 const { measured, slots, incomplete, assumed } = info;
@@ -19559,7 +19577,8 @@ graphs = [];
 plots = [];
 charts.replaceChildren();
 get("samples").textContent = "";
-get("samples").hidden = get("open-peak").hidden = true;
+get("samples").hidden = true;
+peakLink();
 get("years").hidden = true;
 get("annual").replaceChildren();
 common = null;
@@ -19772,7 +19791,6 @@ if (!common?.days.size) return;
 compare({ x: primary.value, y: second.value, from: first.value, to: last.value, days: days.value });
 };
 
-get("open-peak").onclick = () => openPeak(focusDay);
 get("bed-pair").onclick = () => pair("sleep", "inBed");
 get("peak-pair").onclick = () => keys.includes("hrv") ? pair("hrv", "peakHrv") : pair("peakHrv");
 function pair(a, b) {

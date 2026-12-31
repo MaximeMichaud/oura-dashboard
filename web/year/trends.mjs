@@ -226,6 +226,21 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
       n + (n > 1 ? " nuits" : " nuit") + " avec les deux mesures");
   }
 
+  function peakLink(high) {
+    const button = get("open-peak");
+    button.hidden = !high;
+    button.textContent = "";
+    button.onclick = null;
+    if (!high) return;
+    const { day, value, nights } = high;
+    button.onclick = () => openPeak(day);
+    button.textContent = unit.value === "day"
+      ? t("See this night’s highest reading", "Voir le maximum de cette nuit")
+      : t("Open highest HRV", "Ouvrir le maximum de VFC") + " · " + String(value).replace(".", t(".", ",")) +
+        " ms · " + fmt.date(day, true) + (nights > 1
+          ? t(" · First of " + nights + " tied nights", " · Première de " + nights + " nuits ex æquo") : "");
+  }
+
   function move(index, retain = false) {
     if (!plots.length) return;
     const points = plots[0].points;
@@ -263,7 +278,7 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
     const samples = get("samples");
     const info = peak?.coverage;
     samples.hidden = !info;
-    get("open-peak").hidden = !info || unit.value !== "day";
+    peakLink(peak?.high);
     samples.textContent = "";
     if (info) {
       const { measured, slots, incomplete, assumed } = info;
@@ -282,7 +297,8 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
     plots = [];
     charts.replaceChildren();
     get("samples").textContent = "";
-    get("samples").hidden = get("open-peak").hidden = true;
+    get("samples").hidden = true;
+    peakLink();
     get("years").hidden = true;
     get("annual").replaceChildren();
     common = null;
@@ -495,7 +511,6 @@ export const TrendView = ({ el, node, t, download, compare, openPeak }) => {
     compare({ x: primary.value, y: second.value, from: first.value, to: last.value, days: days.value });
   };
 
-  get("open-peak").onclick = () => openPeak(focusDay);
   get("bed-pair").onclick = () => pair("sleep", "inBed");
   get("peak-pair").onclick = () => keys.includes("hrv") ? pair("hrv", "peakHrv") : pair("peakHrv");
   function pair(a, b) {

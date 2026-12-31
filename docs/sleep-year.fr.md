@@ -1419,6 +1419,13 @@ Passez à **Chaque nuit**, sélectionnez une date et choisissez **Voir le maximu
 La courbe s’ouvre sur le premier relevé qui atteint ce maximum. En cas d’égalité,
 choisissez **Maximum** dans le détail de la nuit pour parcourir les heures.
 
+Par semaine, par mois ou par année, le graphique indique la **médiane** des maximums
+nocturnes. Si deux nuits ont des pics de 60 et 120 ms, la médiane vaut 90 ms.
+Choisissez **Ouvrir le maximum de VFC** sous le graphique pour retrouver la nuit
+à 120 ms. Le bouton respecte la période, les jours de la semaine et le choix des
+nuits communes. En cas d’égalité, il indique le nombre de nuits ex æquo et ouvre
+la première. Fermez le détail pour revenir au même point du graphique.
+
 [Oura distingue la moyenne et le maximum de VFC](https://support.ouraring.com/hc/en-us/articles/360025441974-Heart-Rate-Variability).
 Le lecteur reprend la moyenne de `average_hrv`. Pour le maximum, il retient la plus grande
 valeur de la série `hrv` à cinq minutes d’intervalle, du coucher inclus au lever exclu

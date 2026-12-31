@@ -294,8 +294,11 @@ export const OuraYear = (() => {
       point.dates = dates;
       if (key === "peakHrv" && point.count) {
         const coverage = { measured: 0, slots: 0, incomplete: 0, assumed: 0 };
-        for (const { peak } of rows) {
+        // Rows already reflect the day and common-night filters, in calendar order.
+        for (const { day, peak } of rows) {
           if (!peak) continue;
+          if (!point.high || peak.value > point.high.value) point.high = { day, value: peak.value, nights: 1 };
+          else if (peak.value === point.high.value) point.high.nights++;
           coverage.measured += peak.measured;
           coverage.slots += peak.total;
           if (peak.measured < peak.total) coverage.incomplete++;

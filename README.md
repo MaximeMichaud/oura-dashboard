@@ -130,7 +130,7 @@ with the median gap and counts at 5, 15 and 30 minutes. The card leaves out date
 * **How has my HRV changed over the years?** Pick **By year** in
   [Sleep trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends).
   Check which months contributed before comparing the medians.
-  With five-minute readings, you can also [find your highest HRV each night](docs/sleep-year.md#highest-hrv-by-night).
+  With five-minute readings, [jump from a monthly median to the night with the highest HRV](docs/sleep-year.md#highest-hrv-by-night).
 * **Just started wearing your ring?** Compare the two halves of your history once you have five nights in each half,
   even across New Year's Day. The viewer opens the latest year with a measured night. Use the year in the title
   to switch years or compare the same calendar dates across years.

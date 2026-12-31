@@ -111,8 +111,8 @@ ${sharing}
   <details>
    <summary>${t("How can I see my highest HRV each night?", "Comment retrouver ma VFC maximale chaque nuit ?")}</summary>
    <p>${t(
-     'Open <a href="' + viewer + '#sleep-trends">Trends</a> with the original Oura ZIP. Choose <strong>Highest HRV (5 min)</strong> and <strong>Each night</strong>. Select a date to check the sample count and open the highest reading. An old Trends CSV contains no five-minute readings.',
-     'Ouvrez <a href="' + viewer + '#sleep-trends">Tendances</a> avec le ZIP Oura d’origine. Choisissez <strong>VFC maximale (5 min)</strong> et <strong>Chaque nuit</strong>. Sélectionnez une date pour vérifier le nombre de relevés et voir l’heure du maximum. Un ancien CSV de tendances ne fournit pas les relevés à cinq minutes.',
+     'Open <a href="' + viewer + '#sleep-trends">Trends</a> with the original Oura ZIP. Choose <strong>Highest HRV (5 min)</strong> and <strong>Each night</strong>. Select a date to check the sample count and open the highest reading. For a week, month or year, the chart shows the median of nightly highs. <strong>Open highest HRV</strong> takes you to the night with the highest reading in that group. An old Trends CSV contains no five-minute readings.',
+     'Ouvrez <a href="' + viewer + '#sleep-trends">Tendances</a> avec le ZIP Oura d’origine. Choisissez <strong>VFC maximale (5 min)</strong> et <strong>Chaque nuit</strong>. Sélectionnez une date pour vérifier le nombre de relevés et voir l’heure du maximum. Par semaine, par mois ou par année, le graphique indique la médiane des maximums nocturnes. <strong>Ouvrir le maximum de VFC</strong> affiche la nuit du relevé le plus élevé de la période. Un ancien CSV de tendances ne fournit pas les relevés à cinq minutes.',
    )}</p>
   </details>
   <details open>

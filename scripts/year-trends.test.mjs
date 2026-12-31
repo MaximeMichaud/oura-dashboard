@@ -44,6 +44,24 @@ test("weeks start on Monday, even when they cross New Year, and clipped weeks ne
   assert.equal(series("week", "hrv", "2026-12-27")[1].from, "2026-12-28");
 });
 
+test("the highest sample points to the first tied night inside the selected week, days and year", () => {
+  const nights = [
+    ["2027-01-03", 189], ["2027-01-02", 100.25], ["2027-01-01", 60], ["2026-12-31", 100.25],
+    ["2026-12-30", 100], ["2026-12-29", 250],
+  ].map(([day, value]) => ({ day, sleep: 23000, peakHrv: value, peak: { value, measured: 1, total: 3 } }));
+  // TrendView adds the samples only to the map it uses for plotting.
+  const data = { days: new Map(nights.map(row => [row.day, row])) };
+  const result = (unit, filter) => OuraYear.trend(data, "peakHrv", "2026-12-30", "2027-01-02", unit, filter);
+  const [week] = result("week");
+  assert.equal(week.median, 100.125);
+  assert.deepEqual(week.high, { day: "2026-12-31", value: 100.25, nights: 2 });
+  assert.deepEqual(week.coverage, { measured: 4, slots: 12, incomplete: 4, assumed: 0 });
+  assert.deepEqual(result("week", "mon_fri")[0].high, { day: "2026-12-31", value: 100.25, nights: 1 });
+  assert.deepEqual(result("week", "sat_sun")[0].high, { day: "2027-01-02", value: 100.25, nights: 1 });
+  assert.deepEqual(result("year").map(p => p.high.day), ["2026-12-31", "2027-01-02"]);
+  assert.equal(result("month", "sat_sun")[0].high, undefined);
+});
+
 test("monthly medians use each measure's own dates, including February 29", () => {
   const stats = key => series("month", key).map(x => [x.count, x.median]);
   assert.deepEqual(stats("sleep"), [[2, 26410.5], [2, 25470]]);
@@ -882,7 +900,16 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.keyboard.press("Escape");
     assert.equal(await page.evaluate(() => document.activeElement.id), "trend-open-peak");
     await page.selectOption("#trend-unit", "month");
-    assert.ok(await page.isHidden("#trend-open-peak"));
+    const highest = page.locator("#trend-open-peak");
+    assert.equal(await highest.textContent(), "Open highest HRV · 89.5 ms · Jan 1, 2027");
+    const month = await page.inputValue("#trend-position");
+    await highest.press("Enter");
+    assert.equal(await page.textContent("#trace-value"), "89.5 ms");
+    assert.equal(await page.textContent("#trace-time"), "01:05:00");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "trend-open-peak");
+    assert.equal(await page.inputValue("#trend-position"), month);
+    assert.equal(await page.inputValue("#trend-unit"), "month");
     assert.deepEqual(await labels(), ["49.8 ms · 2/5", "85.3 ms · 2/5"]);
     assert.deepEqual(await headings(), ["Median · Average HRV", "Median · Highest HRV (5 min)"]);
     assert.match(await spoken(), /Median · Highest HRV \(5 min\) 85\.3 ms/);
@@ -892,10 +919,19 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.uncheck("#trend-paired");
     assert.equal(await page.locator("#trend-charts canvas").count(), 2);
     assert.match(await page.textContent("#trend-samples"), /10\/12/);
+    assert.equal(await highest.textContent(), "Open highest HRV · 120 ms · Jan 4, 2027");
+    await highest.click();
+    assert.equal(await page.textContent("#trace-value"), "120 ms");
+    await page.keyboard.press("Escape");
+    await page.selectOption("#trend-days", "sat_sun");
+    assert.ok(await highest.isHidden());
+    assert.equal(await highest.textContent(), "");
+    await page.selectOption("#trend-days", "all");
     await page.click("#language");
     assert.match(await page.textContent("#trend-note"), /maximum.*5 min/);
     assert.deepEqual(await headings(), ["Médiane · VFC moyenne", "Médiane · VFC maximale (5 min)"]);
     assert.match(await spoken(), /Médiane · VFC maximale \(5 min\)/);
+    assert.match(await highest.textContent(), /Ouvrir.*120 ms · 4 janv\. 2027/);
     assert.equal(await page.inputValue("#trend-second"), "peakHrv");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.click("#export");
@@ -903,6 +939,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.keyboard.press("Escape");
     await page.click("#clear");
     assert.equal(await page.textContent("#trend-samples"), "");
+    assert.equal(await highest.textContent(), "");
     await page.setInputFiles("#picker", { name: "report.html", mimeType: "text/html", buffer: saved });
     await page.waitForSelector("#results");
     assert.equal(await page.locator("#trend-primary option[value=peakHrv]").count(), 0);

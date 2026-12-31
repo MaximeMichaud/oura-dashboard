@@ -1317,6 +1317,13 @@ Switch to **Each night**, select a date and choose **See this night’s highest 
 to open the chart at the first occurrence. If the high repeats, choose **Highest**
 in the night view to cycle through the times.
 
+For a week, month or year the chart shows the **median** of the nightly highs.
+Two nights peaking at 60 and 120 ms give a median of 90 ms. Choose **Open highest HRV**
+under the chart to go straight to the night with 120 ms. The button follows the
+selected dates, weekdays and common nights. If several nights share the high, it
+opens the first one and shows how many tied. Close the night to return to the same
+point on the chart.
+
 [Oura distinguishes average and maximum HRV](https://support.ouraring.com/hc/en-us/articles/360025441974-Heart-Rate-Variability).
 The viewer reads the average from `average_hrv`. For the high, it uses the largest
 five-minute `hrv` sample from bedtime up to, but excluding, the end of the longest
