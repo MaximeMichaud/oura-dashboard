@@ -1,12 +1,12 @@
 # Oura Dashboard
 
-**[How much did you sleep this year?](https://maximemichaud.github.io/oura-dashboard/#sleep-totals)** Compare nights offline with your Oura Ring ZIP
-or Apple Health export. No upload, installation or API key.
+**[How much did you sleep this year?](https://maximemichaud.github.io/oura-dashboard/#sleep-totals)** Open your Oura Ring data export (ZIP)
+or Apple Health export offline. No upload, installation or API key.
 
-**[Open your sleep year](https://maximemichaud.github.io/oura-dashboard/)** · [Get your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#oura-export) · [Apple Health](https://maximemichaud.github.io/oura-dashboard/#apple-health) · [Self-host with Docker](#keep-your-history-on-your-server) · [Français](docs/sleep-year.fr.md)
+**[Open the viewer](https://maximemichaud.github.io/oura-dashboard/)** · [Get your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#oura-export) · [Apple Health](https://maximemichaud.github.io/oura-dashboard/#apple-health) · [Docker setup](#keep-your-history-on-your-server) · [Français](docs/sleep-year.fr.md)
 
-No ZIP? [Compare Oura with your watch](https://maximemichaud.github.io/oura-dashboard/#compare-devices) for one night or a week by hand.
-You can also [check your sleep goal](https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/) or [enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights).
+No file? [Enter one night](https://maximemichaud.github.io/oura-dashboard/#enter-nights), [compare Oura with your watch](https://maximemichaud.github.io/oura-dashboard/#compare-devices)
+or [check your sleep goal](https://maximemichaud.github.io/oura-dashboard/oura-sleep-goal/).
 
 <a href="https://maximemichaud.github.io/oura-dashboard/">
   <picture>
@@ -113,7 +113,7 @@ with the median gap and counts at 5, 15 and 30 minutes. The card leaves out date
 | What was my heart rate at 2:25 am? | [Open one night](https://maximemichaud.github.io/oura-dashboard/#overnight). Choose **Look up a time** or **Highest** to [see heart rate, HRV and the sleep stage together](docs/sleep-year.md#follow-heart-rate-and-sleep-stages-through-one-night). [Download heart rate, HRV or stages as CSV](https://maximemichaud.github.io/oura-dashboard/oura-sleep-stages/). |
 | Compare Oura Ring and Apple Watch | [Enter one night or use your Health export](https://maximemichaud.github.io/oura-dashboard/oura-vs-apple-watch/). |
 | How much did I sleep including naps? | [Open your Oura ZIP](https://maximemichaud.github.io/oura-dashboard/#naps) to count naps or [add naps and split nights](docs/sleep-year.md#how-much-did-i-sleep-including-naps-and-split-nights) by month or year. Check excluded dates and save a private CSV. |
-| How many steps did I take this year? | [See monthly and yearly step totals](https://maximemichaud.github.io/oura-dashboard/#step-totals) from your ZIP or `dailyactivity.csv`. [Save a card or CSV](docs/sleep-year.md#count-steps-by-month-and-year). No ZIP yet? [Add up a week by hand](https://maximemichaud.github.io/oura-dashboard/oura-steps/). |
+| How many steps did I take this year? | [See weekly, monthly and yearly step totals](https://maximemichaud.github.io/oura-dashboard/#step-totals) from your ZIP or `dailyactivity.csv`. [Save a card or CSV](docs/sleep-year.md#count-steps-by-month-and-year). No ZIP yet? [Add up a week by hand](https://maximemichaud.github.io/oura-dashboard/oura-steps/). |
 | Get sleep, HRV, scores, steps and active calories in one file | [Export one row per Oura day](https://maximemichaud.github.io/oura-dashboard/#daily-csv) to Excel or CSV. Steps stay on the day you walked. Check **Add nights** for sleep and HRV, then [select dates and columns](docs/sleep-year.md#export-daily-scores-and-steps) (beta). |
 | Get your nights into Excel | [Export one row per night](https://maximemichaud.github.io/oura-dashboard/#spreadsheet) with optional steps from the day before, or [convert a single duration](https://maximemichaud.github.io/oura-dashboard/oura-export/). |
 | Print a sleep log or save a PDF | [Choose up to 31 dates](https://maximemichaud.github.io/oura-dashboard/#sleep-log). [See a two-week log](docs/sleep-year.md#print-a-sleep-log) with gaps left blank. |
