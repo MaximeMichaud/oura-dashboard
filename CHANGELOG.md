@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* [Compare two Oura exports](docs/sleep-year.md#compare-two-oura-exports) before replacing an older ZIP. Check the main sleep duration for each Oura date and see which nights are only in one file.
+* [Find the highest five-minute HRV reading](docs/sleep-year.md#highest-hrv-by-night) across your selected nights, even across New Year. The chart also names the dates for each week, month or year you inspect.
+* The Apple Watch and weekly steps guides ask before a language change clears your entries.
+
 * Export stress, recovery and overnight SpO₂ from [Streamlit Home](docs/exports.md#choose-daily-csv-columns) with a live connection or automatic sync. In the [terminal](docs/cli.md#export-stress-recovery-and-oxygen-for-90-days), choose any of the three extra columns with `--columns`. Existing CSV and JSON exports keep the same defaults.
 
 * Stage times are estimated from bedtime. Look for ≈ in the chart and table. Stage CSV files now end with `assumed_start`, set to 1, including in UTC.

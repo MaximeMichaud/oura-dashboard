@@ -65,6 +65,8 @@ You can also [open an old Oura on the Web CSV](https://maximemichaud.github.io/o
 You can still [request your ZIP without a subscription](https://maximemichaud.github.io/oura-dashboard/oura-without-subscription/).
 Oura doesn’t specify which details are included after membership ends.
 [Check the last date of each measurement](https://maximemichaud.github.io/oura-dashboard/#check-export) on your device.
+Already have an older ZIP? [Compare the two exports](docs/sleep-year.md#compare-two-oura-exports)
+to spot missing nights and changes in sleep duration.
 
 If Oura already writes sleep to Apple Health,
 [open your Health export](https://maximemichaud.github.io/oura-dashboard/#apple-health)
@@ -138,7 +140,7 @@ with the median gap and counts at 5, 15 and 30 minutes. The card leaves out date
   [Sleep trends](https://maximemichaud.github.io/oura-dashboard/#sleep-trends).
   Set the dates to see [your average HRV over the whole period](docs/sleep-year.md#average-hrv-over-several-months).
   Each point on the yearly chart shows the median for that year.
-  With five-minute readings, [jump from a monthly median to the night with the highest HRV](docs/sleep-year.md#highest-hrv-by-night).
+  [Jump to the highest five-minute HRV reading](docs/sleep-year.md#highest-hrv-by-night) in one month or across all selected nights.
 * **Just started wearing your ring?** Compare the two halves of your history once you have five nights in each half,
   even across New Year's Day. The viewer opens the latest year with a measured night. Use the year in the title
   to switch years or compare the same calendar dates across years.
