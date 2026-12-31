@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vH5kyIvGd1Ti/1C0bPjnb3zljVwigKI1QfeBLY1kZRU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4A9HoFLcsMUVfVx1n+RIJ5bMAXZmiZoChaDDKEwMo0A='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -16294,6 +16294,10 @@ let newest= "";
 for(const day of model.days.keys())if(day>newest)newest=day;
 
 
+if(size===7&&model.weekEnd>newest&&Date.parse(model.weekEnd)-Date.parse(newest)<7*DAY)
+newest=model.weekEnd;
+
+
 const start=Math.max(Date.UTC(2000,0,1),Date.parse(newest)-(2*size-1)*DAY);
 return[0,size-1,size,2*size-1].map((i)=>iso(start+i*DAY));
 }
@@ -19325,7 +19329,8 @@ if(error=== "dates" &&marking)return state(t("Enter two dates from 2000 to 2100.
 if(error=== "dates")return state(t("Enter four dates from 2000 to 2100.","Entrez les quatre dates entre 2000 et 2100."));
 if(error=== "order")return state(t("A start date comes after its end date.","Une date de début dépasse la date de fin."));
 if(error=== "overlap")return state(t("B must start after the last day of A.","B doit commencer après le dernier jour de A."));
-if(!marking)session.periods=bounds;
+
+if(!marking)session.periods=weekly.every((day,i)=>bounds[i]===day)?null:bounds;
 function count(part){
 const length=part.length;
 return nights(part.nights.length)+t(" in "," sur ")+length+
