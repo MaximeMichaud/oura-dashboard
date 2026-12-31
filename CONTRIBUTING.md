@@ -80,9 +80,10 @@ and rebuild the empty `streamlit/year/index.html` before committing. Streamlit, 
 public site use this same file. Keep its single data marker intact. Use Node.js 22.15 or newer
 and Python 3 for the test archives.
 
-The builder removes leading spaces and some indented comments from the JavaScript
-while protecting continued strings and template literals. It keeps line breaks
-and drops indentation between HTML tags outside whitespace-sensitive elements.
+The builder keeps names and line breaks so you can trace an offline error to its source.
+It removes indentation, standalone comments and some spaces around JavaScript punctuation.
+Quoted text, template literals, continued strings and regular expressions keep their spacing.
+It also drops indentation between HTML tags outside whitespace-sensitive elements.
 Read the modules in `web/year` for the full explanations.
 Keep the empty HTML file below 1,000,000 bytes for
 [link previews in Messages](https://developer.apple.com/documentation/technotes/tn3156-create-rich-previews-for-messages).
