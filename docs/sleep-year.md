@@ -1035,6 +1035,9 @@ and select **14-day goal**. Set **Nightly goal** to the duration you want to com
   The date affects only this view. **Latest recorded night** takes you to the last reading in the file.
 * With one night, compare its duration to your goal. With two or more, see each difference and
   the number of nights that reached your goal. Missing nights stay out of the count.
+* **7 days** shows the last week of those 14 days, ending on the same date. With at least two
+  recorded nights in that week, you’ll see how often you met your goal, total sleep and the
+  average per recorded night. If you left a date blank, an older night won’t take its place.
 * For an 8-hour goal, 6 h 45 and 8 h 30 give 1 h 15 below and 30 minutes above.
   The viewer adds up the two sides separately. Only the main sleep from source A counts.
 

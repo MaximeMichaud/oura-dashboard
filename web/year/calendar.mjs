@@ -182,10 +182,10 @@ export const CalendarView = ({ el, t, node, put, selectYear, canExplore, explore
   }
 
   function clearGoal() {
-    for (const id of ["days", "caption", "count", "range", "missing", "above", "below", "error", "night", "value", "target"])
+    for (const id of ["days", "caption", "count", "range", "missing", "week", "above", "below", "error", "night", "value", "target"])
       el("goal-" + id).replaceChildren();
     el("goal-error").hidden = el("goal-chart").hidden = el("goal-summary").hidden = true;
-    el("goal-one").hidden = true;
+    el("goal-week").hidden = el("goal-one").hidden = true;
     el("goal-one").removeAttribute("style");
     end.removeAttribute("aria-invalid");
   }
@@ -232,6 +232,18 @@ export const CalendarView = ({ el, t, node, put, selectYear, canExplore, explore
     if (!measured) return;
     put("goal-below", total(below));
     put("goal-above", total(above));
+    // Take the seven calendar dates first. A missing reading must not pull in an older night.
+    const week = rows.slice(-7).filter(row => row.value != null);
+    if (week.length > 1) {
+      const sum = week.reduce((s, r) => s + r.value, 0);
+      const hits = week.filter(r => r.delta >= 0).length;
+      const label = t("7 days", "7 jours") + " · " + fmt.span(dates.at(-7), end.value, true);
+      el("goal-week").append(node("strong", label),
+        t("Goal met on " + hits + " of ", "Objectif atteint · " + hits + " sur ") + fmt.nights(week.length) +
+        " · " + total(sum) + t(" asleep", " de sommeil") +
+        " · " + total(sum / week.length) + t(" per recorded night", " par nuit mesurée"));
+      el("goal-week").hidden = false;
+    }
     put("goal-caption", t("Compared with ", "Écart par rapport à ") + limit + " (h:mm:ss)");
     const scale = Math.max(1, ...rows.map(({ delta }) => Math.abs(delta)));
     for (const { day, value, delta } of rows.reverse()) {

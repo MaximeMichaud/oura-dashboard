@@ -212,6 +212,57 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(await page.locator("#goal-end").evaluate((el, key) => el[key], prop), "");
   });
 
+  test(engine + " keeps the last seven dates separate from the fortnight when checking a sleep goal", async (t) => {
+    const browser = await playwright[engine].launch({ headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, timezoneId: "America/Toronto", viewport: { width: 320, height: 568 } });
+    page.setDefaultTimeout(7000);
+    await page.clock.setFixedTime(new Date("2027-01-03T14:00:00Z"));
+    await page.goto(new URL("../streamlit/year/index.html?lang=fr#enter-nights", import.meta.url).href);
+    const fields = page.locator("#quick-rows input");
+    const enter = async (index, h, m) => {
+      await fields.nth(index * 2).fill(h);
+      await fields.nth(index * 2 + 1).fill(m);
+    };
+    // Leave Dec 31 blank. A longer night on Dec 27 counts only for the fortnight.
+    await enter(0, "8", "05");
+    await enter(1, "7", "20");
+    await enter(2, "6", "15");
+    await enter(4, "7", "45");
+    await enter(5, "7", "30");
+    await enter(6, "7", "00");
+    await page.click("#quick-earlier");
+    await enter(0, "8", "10");
+    await page.click("#quick-view");
+    await page.locator("#quick-goal").press("Enter");
+    await page.waitForSelector("#goal-days tr");
+    await page.selectOption("#calendar-minutes", "30");
+    const week = async () => (await page.textContent("#goal-week")).replace(/\s+/g, " ");
+    assert.equal(await page.textContent("#goal-count"), "4 sur 7 nuits");
+    assert.ok(await page.isVisible("#goal-week"));
+    assert.match(await week(), /28 déc.*2026.*3 janv.*2027.*3 sur 6 nuits.*43 h 55 min.*7 h 19 min 10 s par nuit mesurée/);
+    await page.click("#language");
+    assert.match(await week(), /3 of 6 nights.*43 h 55 min.*7 h 19 min 10 s per recorded night/);
+    await page.selectOption("#calendar-hours", "8");
+    assert.match(await week(), /0 of 6 nights/);
+    await page.fill("#goal-end", "2027-01-02");
+    assert.match(await week(), /27.*2026.*2.*2027.*44 h.*7 h 20 min per recorded night/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.fill("#goal-end", "2026-12-27");
+    assert.equal(await week(), "");
+    assert.ok(await page.isHidden("#goal-week"));
+    await page.fill("#goal-end", "2027-01-03");
+    assert.ok(await page.isVisible("#goal-week"));
+    await page.fill("#goal-end", "");
+    assert.equal(await week(), "");
+    await page.click("#goal-latest");
+    assert.match(await week(), /0 of 6 nights/);
+    await page.click("#clear");
+    await page.click("#discard-confirm");
+    await page.waitForSelector("#results", { state: "hidden" });
+    assert.equal(await week(), "");
+  });
+
   test(engine + " audits every month and saves only the visible calendar as a PNG", async (t) => {
     const browser = await playwright[engine].launch({ headless: true });
     t.after(() => browser.close());
@@ -241,6 +292,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await select("hours", 8);
     assert.equal(await dates.count(), 14);
     assert.equal(await page.textContent("#goal-count"), "2 of 3 nights");
+    assert.match(await page.textContent("#goal-week"), /24\s*h 16\s*min 41\s*s.*8\s*h 5\s*min 34\s*s/);
     assert.match(await page.innerText("#goal-below"), /40\s*min/);
     assert.match(await page.innerText("#goal-above"), /56\s*min 41\s*s/);
     assert.match(await page.innerText("#goal-missing"), /11/);

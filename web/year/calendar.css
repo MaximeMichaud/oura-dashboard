@@ -33,6 +33,8 @@
   border-color: #598191;
 }
 #goal-error { color: #ffd0b8; }
+#goal-week { line-height: 1.55; font-variant-numeric: tabular-nums; }
+#goal-week strong { display: block; color: var(--mint); margin-bottom: 3px; }
 #goal-differences {
   display: flex;
   flex-wrap: wrap;

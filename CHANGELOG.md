@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* [Check your last seven days](docs/sleep-year.md#how-close-did-i-get-to-my-sleep-goal) under the 14-day goal. See nights on target, total sleep and your average per recorded night across New Year.
 * [Make your own card](docs/sleep-year.md#work-offline) from the address on a shared image. Step totals, crowns, naps and sleep charts now point straight to their empty tools.
 * [Start from a private checkout](docs/setup.md#checkout-permissions). The Python images keep their code readable by the app. Setup checks the PostgreSQL and Grafana mounts before you connect Oura.
 * [Check the first import](docs/setup.md#check-your-first-import) from the Docker host. Main nights can appear while other collections load. Setup now distinguishes a refused sleep score request from an outage. `make status` includes stopped services.

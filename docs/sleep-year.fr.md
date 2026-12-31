@@ -1116,6 +1116,9 @@ et choisissez **Objectif sur 14 jours**. Réglez **Objectif par nuit** sur la du
   Ce choix ne modifie que cette vue. **Dernière nuit mesurée** ramène à la dernière mesure du fichier.
 * Avec une nuit, comparez votre durée à votre objectif. Dès la deuxième nuit, vous voyez les écarts
   par date et le nombre de nuits qui atteignent l’objectif. Les dates sans mesure restent hors du calcul.
+* **7 jours** couvre les sept derniers jours de cette période, jusqu’à la même date. Dès qu’il y a
+  deux nuits mesurées sur cette semaine, vous voyez combien ont atteint l’objectif, le sommeil
+  cumulé et la moyenne par nuit mesurée. Une nuit plus ancienne ne remplace jamais une date vide.
 * Pour un objectif de 8 h, deux nuits de 6 h 45 et 8 h 30 donnent 1 h 15 de moins et 30 minutes de plus.
   Les deux totaux restent séparés. Seul le sommeil principal de la source A compte.
 
