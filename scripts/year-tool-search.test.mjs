@@ -1031,6 +1031,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         ["temperature_deviation", "days"], ["temperature_deviation_c", "days"],
         ["export de mon stress en mars", "days"], ["temps de stress et de récupération", "days"],
         ["Stress and recovery on weekends", "days"], ["Stress de semaine et de fin de semaine", "days"],
+        ["Did I record more stress on weekends?", "days"], ["Was my stress time higher on weekends?", "days"],
+        ["Le stress dure-t-il plus longtemps le week-end ?", "days"], ["stress recovery by day type", "days"],
+        ["temps de récupération par jour type de jour", "days"], ["recovery on weekdays", "days"],
+        ["Durée de récupération le samedi", "days"], ["Recovery time CSV", "days"],
         ["Do I have more stress on Saturdays and Sundays?", "days"], ["plus de stress le week-end", "days"],
         ["Daily stress CSV", "days"], ["Daytime stress", "days"], ["recovery_high", "days"],
         ["Average overnight SpO₂", "days"], ["SpO2 en Excel", "days"], ["spo2_percentage", "days"],
@@ -1055,7 +1059,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.ok(await input.evaluate(el => el === document.activeElement));
       }
       for (const query of ["why is my oxygen low", "SpO₂ 91 pourcent", "stress du chat", "is my stress too high",
-        "weekend stress test", "pourquoi suis-je stressé les fins de semaine", "oxygen on weekends",
+        "weekend stress test", "disk recovery on weekends", "recovery after workouts", "récupération de fichiers",
+        "heart rate recovery", "weekend stress score", "pourquoi suis-je stressé les fins de semaine", "oxygen on weekends",
         "dailyspo2.csv.old", "oxygen drops at night", "stress test", "raw temperature", "current temperature outside", "why is my temperature high?",
         "temperature_trend_deviation", "température absolue", "température de ma chambre", "température minute par minute"]) {
         await input.fill(query);

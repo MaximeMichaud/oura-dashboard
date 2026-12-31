@@ -695,11 +695,12 @@ export const ToolSearch = (() => {
     const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
     const twoExports = table && /\b(?:two|2|deux) (?:oura )?(?:exports?|zips?|archives?)\b/.test(text) &&
       /\b(?:compare|comparer|differences?|comparaison)\b/.test(text) && !/\b(?:apple|garmin|watch|montre|steps|pas|scores?|hrv|vfc|stress|workouts?|seances?|zip codes?)\b/.test(text);
-    const stressWeek = table && tokens.includes("stress") && /\b(week(?:days?|ends?| ends?)|fins? de semaine|samedis?|saturdays?)\b/.test(text) &&
-      tokens.every(w => /^(stress|daytime|high|recovery|time|daily|average|more|plus|temps|durees?|moyenne|recuperation|jours?|weeks?|ends?|weekends?|weekdays?|semaine|fins?|saturdays?|sundays?|samedis?|dimanches?|vs|than|compar(?:e|er))$/.test(w));
+    const stressWeek = table && tokens.some(w => /^(stress|recovery|recuperation)$/.test(w)) &&
+      /\b(week(?:days?|ends?| ends?)|fins? de semaine|samedis?|dimanches?|saturdays?|sundays?|day type|type de jour)\b/.test(text) &&
+      tokens.every(w => /^(stress|daytime|high|higher|recovery|record(?:ed)?|time|daily|day|type|average|more|plus|temps|dure|durees?|il|longtemps|moyenne|recuperation|jours?|weeks?|ends?|weekends?|weekdays?|semaine|fins?|saturdays?|sundays?|samedis?|dimanches?|vs|than|compar(?:e|er))$/.test(w));
     const dailyExtra = files ? tokens.includes("dailystress") || tokens.includes("dailyspo2")
       : /^(?:stress_high|recovery_high)(?:_seconds)?$|^spo2_(?:percentage|average_percent)$/i.test(query.trim()) ||
-      stressWeek || table && tokens.some(w => /^(stress|spo2|spo₂|oxygen|oxygene)$/.test(w)) &&
+      stressWeek || table && tokens.some(w => /^(stress|recovery|recuperation|spo2|spo₂|oxygen|oxygene)$/.test(w)) &&
       tokens.every(w => /^(stress|daytime|time|high|recovery|restored|daily|day|duration|temps|durees?|eleve|recuperation|quotidien|jour|journee|spo2|spo₂|oxygen|blood|average|overnight|night|oxygene|sanguin|moyenne|nuit|export|exporter|download|telecharger|csv|excel|xlsx|spreadsheet|tableur|month|mois)$/.test(w));
     const temperature = /^temperature_deviation(?:_c)?$/i.test(query.trim()) ||
       table && tokens.includes("temperature") && tokens.every(w =>
