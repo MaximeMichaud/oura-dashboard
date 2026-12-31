@@ -272,7 +272,7 @@ SOFTWARE.
  <div>
   <p class="eyebrow">Oura Ring · Docker Compose</p>
   <h1>Host your <em>Oura dashboard.</em></h1>
-  <p class="lead">Want new nights to appear automatically? Connect your ring through Oura’s API. You can explore your history in Streamlit and Grafana while your computer keeps a copy in PostgreSQL.</p>
+  <p class="lead">Open a new ZIP for each update, or connect to the Oura API to sync automatically. With Docker, Streamlit and Grafana read your history from PostgreSQL.</p>
   <a href="../index.html?lang=en">Already have a ZIP? Open it in this browser <span aria-hidden="true">→</span></a>
  </div>
  <div class="calculator">
@@ -289,12 +289,13 @@ SOFTWARE.
    <div id="from-sync">
     <h2>Automatic sync</h2>
     <p>For a new installation on Linux or macOS, use Git, Make, Python 3.10+ and Docker Compose v2. You need an Oura account, an OAuth app and, for Gen3 and newer rings, <a href="https://support.ouraring.com/hc/en-us/articles/4415266939155">an active membership</a>.</p>
+    <p><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/images/grafana.png">Preview the Grafana dashboard <span aria-hidden="true">→</span></a></p>
+    <p><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#run-on-a-home-server-over-ssh">Headless home server? Set up SSH first <span aria-hidden="true">→</span></a></p>
     <pre><code>git clone --branch v0.6.0 https://github.com/MaximeMichaud/oura-dashboard.git oura-home &amp;&amp;
 cd oura-home &amp;&amp;
 make setup</code></pre>
     <p class="note">Stable release v0.6.0. Run these commands with Docker on this computer.</p>
     <a class="start" href="#connect">Connect my ring <span aria-hidden="true">→</span></a>
-    <p><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#run-on-a-home-server-over-ssh">No browser on your home server? Connect from a laptop over SSH <span aria-hidden="true">→</span></a></p>
    </div>
    <div id="from-csv">
     <h2>CSV in Docker</h2>

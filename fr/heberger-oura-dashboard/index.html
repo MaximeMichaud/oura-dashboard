@@ -272,7 +272,7 @@ SOFTWARE.
  <div>
   <p class="eyebrow">Oura Ring · Docker Compose</p>
   <h1>Hébergez votre <em>tableau Oura.</em></h1>
-  <p class="lead">Vous voulez voir les nouvelles nuits automatiquement ? Connectez votre bague via l’API Oura. Consultez votre historique dans Streamlit et Grafana. Votre ordinateur en garde une copie dans PostgreSQL.</p>
+  <p class="lead">Ouvrez un nouveau ZIP à chaque mise à jour ou utilisez l’API Oura pour la synchronisation automatique. Avec Docker, Streamlit et Grafana lisent votre historique dans PostgreSQL.</p>
   <a href="../../index.html?lang=fr">Vous avez le ZIP ? Ouvrez-le dans ce navigateur <span aria-hidden="true">→</span></a>
  </div>
  <div class="calculator">
@@ -289,12 +289,13 @@ SOFTWARE.
    <div id="from-sync">
     <h2>Synchronisation</h2>
     <p>Pour une nouvelle installation sous Linux ou macOS, utilisez Git, Make, Python 3.10 ou plus et Docker Compose v2. Il faut un compte Oura, une application OAuth et, à partir de la Gen3, <a href="https://support.ouraring.com/hc/fr/articles/4415266939155">un abonnement actif</a>.</p>
+    <p><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/images/grafana.png">Voir le tableau de bord Grafana <span aria-hidden="true">→</span></a></p>
+    <p><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#run-on-a-home-server-over-ssh">Serveur sans navigateur ? Configurez d’abord SSH (guide en anglais) <span aria-hidden="true">→</span></a></p>
     <pre><code>git clone --branch v0.6.0 https://github.com/MaximeMichaud/oura-dashboard.git oura-home &amp;&amp;
 cd oura-home &amp;&amp;
 make setup</code></pre>
     <p class="note">Version stable v0.6.0. Exécutez ces commandes avec Docker sur cet ordinateur.</p>
     <a class="start" href="#connect">Connecter ma bague <span aria-hidden="true">→</span></a>
-    <p><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#run-on-a-home-server-over-ssh">Serveur sans navigateur ? Connectez-vous depuis un portable par SSH <span aria-hidden="true">→</span></a></p>
    </div>
    <div id="from-csv">
     <h2>CSV dans Docker</h2>
