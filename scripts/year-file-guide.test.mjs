@@ -58,6 +58,9 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.deepEqual(await results.evaluateAll(links => links.map(a => a.hash.slice(1)).sort()), expected.sort(), text);
         assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
       };
+      await lookup("movement_30_sec", ["sleepmodel-movement_30_sec"]);
+      await lookup("sleepmodel.csv movement", ["sleepmodel-movement_30_sec"]);
+      await lookup("mouvements", ["sleepmodel-movement_30_sec"]);
       await lookup("average_heart_rate", ["sleepmodel-average_heart_rate"]);
       await lookup("time_in_bed", ["sleepmodel-time_in_bed"]);
       await lookup("App Data/heartrate_9.CSV", ["heartrate"]);
@@ -97,6 +100,8 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         return rect.top < innerHeight && rect.bottom > 0;
       }));
       for (const [column, file, target] of [
+        ["movement_30_sec", "sleepmodel", "overnight"],
+        ["sleep_phase_30_sec", "sleepmodel", "overnight"],
         ["rem_sleep_duration", "sleepmodel", "sleep-stages"],
         ["pas", "dailyactivity", "step-totals"],
         ["source", "heartrate", "heart-rate-csv"],

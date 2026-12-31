@@ -90,9 +90,13 @@ export function fileGuide({ t, viewer, arrow, sharing }) {
           "Deux séries JSON. La VFC est en millisecondes et le pouls en battements par minute. Gardez l’intervalle et les cases vides pour conserver les horaires.",
         ), "vfc hrv variability variabilité cardiaque bpm ms pouls pulse samples intervalles", overnight),
         field("sleep_phase_30_sec sleep_phase_5_min", t("Stage timeline", "Déroulement des phases"), t(
-          "A sequence of codes. One digit covers 30 seconds or 5 minutes, depending on the column.",
-          "Une suite de codes. Chaque chiffre représente 30 secondes ou 5 minutes, selon la colonne.",
+          "One digit per 30 seconds or 5 minutes, depending on the column. Times are estimated from bedtime.",
+          "Un chiffre par tranche de 30 secondes ou 5 minutes, selon la colonne. Les heures sont estimées depuis le coucher.",
         ), "hypnogram hypnogramme stages phases", overnight),
+        field("movement_30_sec", t("Movement", "Mouvements"), t(
+          "If present, choose <b>Movement</b> in a night. The viewer needs one digit per 30 seconds in bed. Times are estimated from bedtime. Sleep stages use different codes.",
+          "Si la colonne est présente, choisissez <b>Mouvements</b> dans une nuit. Il faut un chiffre par tranche de 30 secondes au lit. Les heures sont estimées depuis le coucher. Les phases ont leurs propres codes.",
+        ), "movement movements motion mouvement mouvements", overnight),
         id,
       ],
       tools: [link("sleep-trends", t("Chart my nights", "Tracer mes tendances")), overnight, napTotals],
