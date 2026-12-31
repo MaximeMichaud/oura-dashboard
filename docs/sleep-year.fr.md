@@ -972,6 +972,9 @@ qui peut remonter à plusieurs jours. Si un avis apparaît, lisez-le puis choisi
 et 28 jours précédents**. Pour voir une autre nuit, choisissez sa date sous le cercle
 et dépliez **Comparer cette nuit**.
 
+**Copier le lien de l’outil vide** permet à une autre personne de comparer sa propre
+dernière nuit. Le lien ne contient ni date ni mesure. Votre comparaison reste ouverte.
+
 Le lecteur indique la durée du sommeil, le sommeil profond et la variabilité de la
 fréquence cardiaque (VFC) selon les relevés disponibles. Il compare chaque mesure à
 sa médiane sur les 28 jours précédents. Pour le 3 janvier, la période va du 6 décembre

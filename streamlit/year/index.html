@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tfLw4FJk1574wtGnpylD7so89YGSF7KMEpHkF1TMuec='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4MK55Yx6PRtawxyWz9ZVOqXBEUDQ1nWxc0uAZAuMyxM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -1530,6 +1530,7 @@ text-align: left;
 font-variant-numeric: tabular-nums;
 }
 #prior summary { padding: 12px 0; }
+#prior-status { overflow-wrap: anywhere; }
 #prior[open] summary { margin-bottom: 10px; }
 #prior-days {
 background: var(--paper);
@@ -6493,6 +6494,11 @@ SOFTWARE.
 <p id="prior-window" class="hint"></p>
 <dl id="prior-days"></dl>
 <p id="prior-rule" class="hint" data-fr="Chaque médiane exige 5 nuits avec cette mesure avant la nuit choisie.">Each median needs 5 earlier nights with that reading.</p>
+<div class="steps-links">
+<button class="learn" id="prior-copy" data-fr="Copier le lien de l’outil vide">Copy link to the empty tool</button>
+<button class="learn" id="prior-share" hidden data-fr="Partager l’outil vide">Share the empty tool</button>
+<span class="hint" role="status" id="prior-status"></span>
+</div>
 </details>
 <div id="sleep-links" hidden></div>
 <details id="main-sleeps" hidden>
@@ -24185,6 +24191,7 @@ document.documentElement.lang=fr? "fr":"en";
 showStart(startMode);
 for(const link of all("a[data-guide]"))link.href=addressFor(link.dataset.guide);
 previewAddress();
+refreshPriorLinks();
 for(const[entry,english]of strings)entry.textContent=t(english,entry.dataset.fr);
 for(const[group,label]of publicGroups)group.label=t(label,group.dataset.labelFr);
 for(const[entry,label]of originalLabels)
@@ -24769,6 +24776,8 @@ function openTrace(){
 inspectNight((data.days[pin]??initialDate()).day);
 }
 action("open-trace",openTrace);
+const refreshPriorLinks=emptyToolLinks(id=>el("prior-" +id),t,()=>addressFor("latest"));
+el("prior").ontoggle=refreshPriorLinks;
 function showPrior(day){
 const list=el("prior-days");
 list.replaceChildren();
@@ -25340,6 +25349,7 @@ releaseZip();
 alertUser("");
 hideDropHint();
 previewAddress("viewer");
+refreshPriorLinks();
 
 
 if(startRoutes.get(location.hash)===startMode)nextReportLink=routeKey();

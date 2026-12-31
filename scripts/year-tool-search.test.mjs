@@ -15,6 +15,17 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     page.setDefaultTimeout(5000);
     const requests = [];
     page.on("request", r => { if (/^https?:/.test(r.url())) requests.push(r.url()); });
+    await page.addInitScript(() => {
+      window.sent = [];
+      Object.defineProperties(navigator, {
+        clipboard: { value: { writeText: async url => {
+          if (window.deny) throw new Error();
+          window.sent.push(url);
+        } } },
+        canShare: { value: () => true },
+        share: { value: async payload => { window.sent.push(payload); } },
+      });
+    });
     const open = async (extra = "") => {
       await page.setInputFiles("#picker", {
         name: "sleepmodel.csv", mimeType: "text/csv",
@@ -47,6 +58,21 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.fill("#date", "2026-12-30");
     assert.equal(await page.inputValue("#year"), "2026");
     assert.match((await rows())[0], /6 h 50.*2 \/ 28/);
+    const reply = await rows();
+    await page.selectOption("#link-to", "naps");
+    await page.locator("#prior summary").focus();
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "prior-copy");
+    await page.keyboard.press("Enter");
+    await page.locator("#prior-share").press("Enter");
+    const address = publicSite + "#last-night";
+    assert.deepEqual(await page.evaluate(() => window.sent), [address, { url: address }]);
+    assert.equal(await page.inputValue("#link-to"), "naps");
+    assert.equal(await page.inputValue("#date"), "2026-12-30");
+    assert.deepEqual(await rows(), reply);
+    await page.evaluate(() => { window.deny = true; });
+    await page.click("#prior-copy");
+    assert.equal(await page.innerText("#prior-status .manual-address"), address);
     await page.fill("#date", "2026-12-20");
     assert.equal((await rows()).length, 0);
     assert.match(await page.textContent("#prior-window"), /Aucune nuit/);
@@ -65,6 +91,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
     await page.click("#clear");
     assert.equal(await page.textContent("#prior-days"), "");
     assert.equal(await page.textContent("#prior-window"), "");
+    assert.equal(await page.textContent("#prior-status"), "");
     await open("\n2027-01-04,long_sleep,0,0,0");
     assert.equal(await page.locator("#prior").evaluate(el => el.open), false);
     await page.locator("#latest-jump").press("Enter");

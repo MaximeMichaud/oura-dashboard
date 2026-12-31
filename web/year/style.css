@@ -1504,6 +1504,7 @@ select option {
   font-variant-numeric: tabular-nums;
 }
 #prior summary { padding: 12px 0; }
+#prior-status { overflow-wrap: anywhere; }
 #prior[open] summary { margin-bottom: 10px; }
 #prior-days {
   background: var(--paper);

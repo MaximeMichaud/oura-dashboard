@@ -904,6 +904,9 @@ If a notice appears, read it and choose **See my last night**. In an open report
 use **Tools** → **Last night vs the previous 28 days**. For a different night,
 choose its date below the circle and expand **Compare this night**.
 
+**Copy link to the empty tool** lets someone else compare their own latest night.
+The link contains no dates or readings. It leaves your comparison open.
+
 You’ll see time asleep, deep sleep and heart rate variability (HRV) when available.
 Each row compares that night with the median of its own earlier readings. For 3 January,
 the window runs from 6 December through 2 January, even if you’re viewing only January.

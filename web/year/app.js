@@ -169,6 +169,7 @@ function translate() {
   showStart(startMode);
   for (const link of all("a[data-guide]")) link.href = addressFor(link.dataset.guide);
   previewAddress();
+  refreshPriorLinks();
   for (const [entry, english] of strings) entry.textContent = t(english, entry.dataset.fr);
   for (const [group, label] of publicGroups) group.label = t(label, group.dataset.labelFr);
   for (const [entry, label] of originalLabels)
@@ -753,6 +754,8 @@ function openTrace() {
   inspectNight((data.days[pin] ?? initialDate()).day);
 }
 action("open-trace", openTrace);
+const refreshPriorLinks = emptyToolLinks(id => el("prior-" + id), t, () => addressFor("latest"));
+el("prior").ontoggle = refreshPriorLinks;
 function showPrior(day) {
   const list = el("prior-days");
   list.replaceChildren();
@@ -1324,6 +1327,7 @@ function clearReport() {
   alertUser("");
   hideDropHint();
   previewAddress("viewer");
+  refreshPriorLinks();
   // The empty screen shares the home page. A new import can still open the
   // same tool. Restore its public link unless the visitor chooses another.
   if (startRoutes.get(location.hash) === startMode) nextReportLink = routeKey();
