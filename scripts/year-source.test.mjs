@@ -130,7 +130,10 @@ test("compact selector lists without changing a descendant or the spaces in a va
 test("the offline template keeps labels, examples and spaces inside attributes intact", () => {
   const untouched = [
     '<button class="round close">A</button>',
-    '<p title=\'<b class="note">\' class="note"></p>',
+    '<p title=\'<b class="note">\' class="two words"></p>',
+    '<p data-fr=\' type="radio" id="item"\'></p>',
+    '<template id="oura-year-data">example</template>',
+    '<!-- role="button" id="item" -->',
     '<pre><b class="note">  Keep spaces</b></pre>',
     '<textarea>\n    <b class="note">A</b></textarea>',
     '<!-- <button class="go"> -->',
@@ -140,6 +143,10 @@ test("the offline template keeps labels, examples and spaces inside attributes i
     '<span class="">',
   ];
   for (const item of untouched) assert.equal(inlineTemplate(item), item);
+  assert.equal(inlineTemplate('<button class="round close" id="more" type="button" aria-label="More tools">'),
+    '<button class="round close" id=more type=button aria-label="More tools">');
+  assert.equal(inlineTemplate('<p title=\'<b class="note">\' class="note"></p>'),
+    '<p title=\'<b class="note">\' class=note></p>');
   assert.equal(inlineTemplate('<p class="hint" lang="en">A</p>\n   <svg aria-hidden="true"></svg>'),
     '<p class=hint lang="en">A</p>\n<svg aria-hidden=true></svg>');
 });

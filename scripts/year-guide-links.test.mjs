@@ -17,7 +17,7 @@ const paths = ["oura-export/", "fr/export-oura/", "oura-vs-apple-watch/", "fr/ou
 
 test("the welcome page links directly to every guide in the delivered HTML", async () => {
   const html = await readFile(new URL("index.html", dir), "utf8");
-  const welcome = html.split('<section id="welcome">')[1].split('<section id="results"')[0];
+  const welcome = html.split(/<section id=(?:"welcome"|welcome)>/)[1].split(/<section id=(?:"results"|results) /)[0];
   const hrefs = [...welcome.matchAll(/<a [^>]*data-guide="[^"]+"[^>]*>/g)].map(([tag]) =>
     tag.match(/ href="([^"]+)"/)?.[1]);
   assert.deepEqual(new Set(hrefs), new Set(paths.filter(p => !p.startsWith("fr/")).map(p => site + p)));
