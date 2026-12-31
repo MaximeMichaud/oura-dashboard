@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZkAa8sSBUPovmliqcMc5AYTuzW4c0O849ZJUb1hO7IE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-y6nOYLdskxRbsombvjHcaPOvqGT2+/WDBN6yjdM2ZXM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -22306,6 +22306,13 @@ text(label,881,26,"#bad3dc");
 }
 
 
+function besideCode(text,link,y){
+const start = link.indexOf("/") + 1;
+text(link.slice(0,start),y,24,"#bad3dc",false,410);
+text(link.slice(start),y+30,24,"#bad3dc",false,410);
+}
+
+
 function comparisonPoster(canvas,{source,title,groups,change,caption,scale,link}){
 const{ctx,text}=paper(canvas);
 text(source,136,25,"#aacfd4");
@@ -22373,7 +22380,7 @@ ctx.restore();
 ctx.translate(-144,0);
 footer.forEach((line,i)=>text(line,700+i*33,26,"#c6dce6",false,410));
 text(invite,794,37,"#84f3d0",true,410);
-text(link,837,23,"#bad3dc",false,410);
+besideCode(text,link,837);
 }else{
 text(footer.join(" "),824,27,"#c6dce6");
 credit(text,link);
@@ -22469,7 +22476,7 @@ code(ctx);
 ctx.restore();
 ctx.translate(-130,0);
 text(invite,772,43,"#84f3d0",true,416);
-text(link,820,24,"#bad3dc",false,416);
+besideCode(text,link,820);
 }else credit(text,link);
 }
 
@@ -26271,7 +26278,7 @@ code.onchange=()=>{
 put("poster-status","");
 YearArt.dailyPoster(el("print"),{
 title:t("My Oura totals","Mon bilan Oura"),dates,rows,
-link:code.checked?posterAddress():posterAddress(kind),
+link:posterAddress(kind),
 invite:t("Make your own","Créez votre carte"),
 code:code.checked?ctx=>drawCode(ctx,addressFor("days"),5):null,
 });
@@ -26287,7 +26294,7 @@ code.onchange=()=>{
 put("poster-status","");
 YearArt.gapPoster(el("print"),{
 ...comparison,
-link:code.checked?posterAddress():posterAddress(kind),
+link:posterAddress(kind),
 invite:t("Compare your nights","Comparez vos nuits"),
 
 code:code.checked?ctx=>drawCode(ctx,addressFor("source"),5.5):null,

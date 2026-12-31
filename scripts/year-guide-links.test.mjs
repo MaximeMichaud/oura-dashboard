@@ -944,12 +944,21 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       "private,2026-12-31,long_sleep,25201,2026-12-30T22:30:00-05:00,2026-12-31T06:30:00-05:00",
       "second,2026-12-31,late_nap,900,2026-12-31T15:00:00-05:00,2026-12-31T15:18:00-05:00",
     ].join("\n");
-    async function checkSquare(name, hash = "") {
+    async function checkSquare(name, hash = "", code = false) {
       const ink = await page.evaluate(() => window.ink.splice(0));
-      assert.ok(ink.some(g => g.text === "OURA DASHBOARD"));
+      if (!["source", "days"].includes(name)) assert.ok(ink.some(g => g.text === "OURA DASHBOARD"));
       const url = site.slice("https://".length) + hash;
-      const credit = ink.find(g => g.text === url.replace(/\/$/, ""));
-      assert.ok(credit && credit.size >= 24, name + " has a readable viewer address");
+      if (code) {
+        const lines = ink.slice(-2);
+        assert.equal(lines.map(line => line.text).join(""), url);
+        assert.equal(lines[0].text, new URL(site).host + "/");
+        assert.ok(lines.every(line => line.size >= 22 && line.points.every(([x]) => x < 984)));
+        assert.ok(Math.max(...lines[0].points.map(p => p[1])) < Math.min(...lines[1].points.map(p => p[1])));
+      } else {
+        const credit = ink.find(g => g.text === url.replace(/\/$/, ""));
+        const minSize = name === "source" ? 23 : 24;
+        assert.ok(credit && credit.size >= minSize, name + " has a readable viewer address");
+      }
       for (const { text, points } of ink) {
         assert.doesNotMatch(String(text), /private|sleepmodel|dailyactivity/i);
         assert.ok(points.every(([x, y]) => x >= 0 && x <= 1600 && y >= 200 && y <= 1800),
@@ -1007,6 +1016,37 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         await page.check("#detailed");
         await checkSquare("details");
       }
+    }
+    const file = (name, rows) => ({ name, mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) });
+    const days = Array.from({ length: 5 }, (_, i) => "2026-12-" + (27 + i));
+    for (const [name, hash] of [["days", "#daily-csv"], ["source", "#compare-devices"]]) {
+      viewer.searchParams.set("source", "private-" + name);
+      await page.goto(viewer.href + hash);
+      if (name === "days") {
+        await page.check("#days-burn");
+        await page.setInputFiles("#days-picker", file("dailyactivity.csv", [
+          "day,steps,active_calories", ...days.map(d => d + ",6789,300"),
+        ]));
+        await page.click("#days-poster");
+      } else {
+        await page.setInputFiles("#picker", file("sleepmodel.csv", [
+          "day,type,total_sleep_duration", ...days.map(d => d + ",long_sleep,25200"),
+        ]));
+        await page.waitForSelector("#device-open");
+        await page.setInputFiles("#device-file", file("private.csv", [
+          "day,sleep_minutes", ...days.map(d => d + ",430"),
+        ]));
+        await page.click("#source-card");
+      }
+      await page.waitForSelector("#poster-dialog[open]");
+      await checkSquare(name, hash);
+      await page.check("#gap-code");
+      await checkSquare(name, hash, true);
+      await page.click("#poster-copy");
+      assert.deepEqual(await page.evaluate(() => window.copied), [site + hash]);
+      await page.uncheck("#gap-code");
+      await checkSquare(name, hash);
+      await page.keyboard.press("Escape");
     }
     assert.deepEqual(problems, []);
   });

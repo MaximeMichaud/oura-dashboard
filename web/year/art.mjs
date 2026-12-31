@@ -228,6 +228,13 @@ export const YearArt = (() => {
     text(label, 881, 26, "#bad3dc");
   }
 
+  // Fit the same address beside the QR code without shrinking a long path.
+  function besideCode(text, link, y) {
+    const start = link.indexOf("/") + 1;
+    text(link.slice(0, start), y, 24, "#bad3dc", false, 410);
+    text(link.slice(start), y + 30, 24, "#bad3dc", false, 410);
+  }
+
   // Two complete turns each represent 24 h. Use the same rounded minutes as the table.
   function comparisonPoster(canvas, { source, title, groups, change, caption, scale, link }) {
     const { ctx, text } = paper(canvas);
@@ -296,7 +303,7 @@ export const YearArt = (() => {
       ctx.translate(-144, 0);
       footer.forEach((line, i) => text(line, 700 + i * 33, 26, "#c6dce6", false, 410));
       text(invite, 794, 37, "#84f3d0", true, 410);
-      text(link, 837, 23, "#bad3dc", false, 410);
+      besideCode(text, link, 837);
     } else {
       text(footer.join(" "), 824, 27, "#c6dce6");
       credit(text, link);
@@ -392,7 +399,7 @@ export const YearArt = (() => {
       ctx.restore();
       ctx.translate(-130, 0);
       text(invite, 772, 43, "#84f3d0", true, 416);
-      text(link, 820, 24, "#bad3dc", false, 416);
+      besideCode(text, link, 820);
     } else credit(text, link);
   }
 

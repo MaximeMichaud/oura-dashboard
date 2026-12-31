@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* On totals and device comparison cards, the printed address now opens the same empty tool as the QR code.
 * [See how much of your sleep was deep or REM](docs/sleep-year.md#what-percentage-of-a-month-was-deep-or-rem-sleep) over any date range. Trends shows the average duration per night, the share of time asleep and the number of nights with a reading.
 * [Read overnight movement codes](docs/sleep-year.md#read-movement-codes-during-sleep) alongside sleep stages when a full series is available. The chart and CSV mark the start time as estimated.
 

@@ -2082,7 +2082,7 @@ function showPoster(kind, options) {
       put("poster-status", "");
       YearArt.dailyPoster(el("print"), {
         title: t("My Oura totals", "Mon bilan Oura"), dates, rows,
-        link: code.checked ? posterAddress() : posterAddress(kind),
+        link: posterAddress(kind),
         invite: t("Make your own", "Créez votre carte"),
         code: code.checked ? ctx => drawCode(ctx, addressFor("days"), 5) : null,
       });
@@ -2098,7 +2098,7 @@ function showPoster(kind, options) {
       put("poster-status", "");
       YearArt.gapPoster(el("print"), {
         ...comparison,
-        link: code.checked ? posterAddress() : posterAddress(kind),
+        link: posterAddress(kind),
         invite: t("Compare your nights", "Comparez vos nuits"),
         // The card uses a 2× context, so every module is 11 whole pixels.
         code: code.checked ? ctx => drawCode(ctx, addressFor("source"), 5.5) : null,
