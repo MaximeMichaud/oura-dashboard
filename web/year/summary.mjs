@@ -11,7 +11,16 @@ export const OuraYear = (() => {
     if (!values.length) return null;
     const ordered = [...values].sort((a, b) => a - b);
     const middle = Math.floor(ordered.length / 2);
-    return (ordered[middle] + ordered[ordered.length - middle - 1]) / 2;
+    const right = ordered[middle];
+    if (ordered.length % 2) return right;
+    const left = ordered[middle - 1];
+    // Add decimal readings as integers when that preserves both inputs.
+    // Otherwise 10.1 and 10.2 can average just below the 10.15 rounding tie.
+    const scale = 1e6;
+    const a = Math.round(left * scale), b = Math.round(right * scale);
+    if (a / scale === left && b / scale === right && Number.isSafeInteger(a + b))
+      return (a + b) / (2 * scale);
+    return (left + right) / 2;
   };
 
   // Cut a clock at the largest gap so 23:50 and 00:10 stay together. For ties prefer noon.

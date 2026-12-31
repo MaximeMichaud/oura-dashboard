@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8TjsaKjreKADM/Ydfakq7H2MtN/Az3E2wIMjnAF3JTE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AptT6i5ri/lkn5AZi/W5QIUZPLRGeNMg83kvp8hA6cg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -15873,7 +15873,16 @@ const median=(values)=>{
 if(!values.length)return null;
 const ordered=[...values].sort((a,b)=>a-b);
 const middle = Math.floor(ordered.length / 2);
-return (ordered[middle] + ordered[ordered.length - middle - 1]) / 2;
+const right=ordered[middle];
+if(ordered.length % 2)return right;
+const left=ordered[middle-1];
+
+
+const scale=1e6;
+const a=Math.round(left*scale),b=Math.round(right*scale);
+if (a / scale === left && b / scale === right && Number.isSafeInteger(a + b))
+return (a + b) / (2 * scale);
+return (left + right) / 2;
 };
 
 

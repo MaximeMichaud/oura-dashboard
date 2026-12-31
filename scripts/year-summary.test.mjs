@@ -372,3 +372,17 @@ test("one night needs five reference readings per measure, including zero deep s
   assert.equal(first[0].count, 0);
   assert.equal(first[0].change, null);
 });
+
+test("decimal readings on either side of a rounding tie give the same median across views", () => {
+  const raw = [10, 10.1, 10.1, 10.2, 10.2, 11];
+  const nights = [...raw, 11].map((hrv, i) => example("2026-01-0" + (i + 1), 25200, { hrv }));
+  const model = load(...nights);
+  assert.equal(year.median(raw), 10.15);
+  assert.equal(year.describe(load(...nights.slice(0, -1)), 2026, "hrv").median, 10.15);
+  const hrv = year.priorNights(model, nights.at(-1).day).rows.find(row => row.key === "hrv");
+  assert.equal(hrv.median, 10.15);
+  assert.equal(hrv.change, 0.8);
+  assert.equal(year.median([10.099999, 10.2]), 10.1499995);
+  assert.equal(year.delta("hrv", 11, year.median([10.099999, 10.2])), 0.9);
+  assert.equal(year.median([10.09999993, 10.09999993]), 10.09999993);
+});

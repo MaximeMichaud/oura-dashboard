@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Fix rounding when two decimal readings fall on either side of a half-tenth. For example, nightly HRV values of 10.1 and 10.2 ms now give a displayed median of 10.2 ms.
+
 * [Compare a night with the previous 28 days](docs/sleep-year.md#compare-one-night-with-the-previous-28-days) in the offline viewer. See time asleep, deep sleep and HRV beside the median and number of earlier nights with each reading.
 * [Export temperature deviation](docs/sleep-year.md#daily-spreadsheet-columns) from `dailyreadiness.csv` in °C. Choose it before you open the ZIP to see signed values, zeros and gaps by date in Excel or CSV.
 * [Daily totals](docs/sleep-year.md#make-one-card-with-my-sleep-steps-and-triple-crowns) show the last reading for each series that stops early. Only the selected date range appears on the card.
