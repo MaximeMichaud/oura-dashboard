@@ -96,8 +96,12 @@ ${sharing}
     'Ouvrez <a href="' + viewer + '#sleep-trends">Tendances</a> avec votre ZIP Oura. Entrez le premier et le dernier jour du mois dans <b>Du</b> et <b>Au</b>. Choisissez <b>Sommeil profond</b> ou <b>Sommeil paradoxal</b>. Au-dessus de la courbe, vous verrez la durée moyenne par nuit, la part du sommeil en pourcentage et le nombre de nuits mesurées.',
    )}</p>
    <p>${t(
-    'To check the result, choose the month in the <a href="' + viewer + '#spreadsheet">spreadsheet tool</a>. Keep <b>Time asleep</b>, <b>Deep sleep</b> and <b>REM sleep</b>. In the XLSX, add up deep sleep, then divide by total time asleep on just the nights with a deep sleep reading. Keep measured zeros. Do the same for REM sleep using its own nights.',
-    'Pour vérifier le résultat, choisissez le mois dans le <a href="' + viewer + '#spreadsheet">tableur</a>. Gardez <b>Sommeil</b>, <b>Sommeil profond</b> et <b>Sommeil paradoxal</b>. Dans le XLSX, additionnez le sommeil profond, puis divisez par le sommeil total des seules nuits où le sommeil profond est mesuré. Gardez les zéros mesurés. Refaites le calcul sur les nuits où le sommeil paradoxal est mesuré.',
+    'To compare deep and REM sleep, choose one on each chart and check <b>Use the same nights for both charts</b>. A night with either stage missing drops out of both percentages.',
+    'Pour comparer le sommeil profond au sommeil paradoxal, choisissez une phase par courbe et cochez <b>Utiliser les mêmes nuits pour les deux courbes</b>. Si une phase manque, la nuit sort des deux calculs.',
+   )}</p>
+   <p>${t(
+    'To check the result, choose the month in the <a href="' + viewer + '#spreadsheet">spreadsheet tool</a>. Keep <b>Time asleep</b>, <b>Deep sleep</b> and <b>REM sleep</b>. With the box unchecked, add up deep sleep in the XLSX, then divide by total time asleep on just the nights with a deep sleep reading. Keep measured zeros. Do the same for REM sleep using its own nights.',
+    'Pour vérifier le résultat, choisissez le mois dans le <a href="' + viewer + '#spreadsheet">tableur</a>. Gardez <b>Sommeil</b>, <b>Sommeil profond</b> et <b>Sommeil paradoxal</b>. Si la case est décochée, additionnez dans le XLSX le sommeil profond, puis divisez par le sommeil total des seules nuits où le sommeil profond est mesuré. Gardez les zéros mesurés. Refaites le calcul sur les nuits où le sommeil paradoxal est mesuré.',
    )}</p>
    <p>${t(
     'For rows 2 through 8 with time asleep in B and deep sleep in C, format this result as a percentage.',
@@ -108,6 +112,11 @@ ${sharing}
     'Change all three 8s to the last row. For REM in D, use D instead of C both times. If there are no readings for a stage, its share is unknown.',
     'Remplacez les trois 8 par le numéro de la dernière ligne. Pour le sommeil paradoxal en D, remplacez chaque C par D. Sans aucun relevé pour une phase, sa part est inconnue.',
    )}</p>
+   <p>${t(
+    'With the box checked, keep the same dates in the XLSX and use this formula for deep sleep. For REM, replace only the first C2:C8 with D2:D8. You need at least one night with both readings.',
+    'Si la case est cochée, gardez les mêmes dates dans le XLSX et utilisez cette formule pour le sommeil profond. Pour le sommeil paradoxal, remplacez seulement le premier C2:C8 par D2:D8. Il faut au moins une nuit avec les deux mesures.',
+   )}</p>
+   <p><code>${t('=SUMIFS(C2:C8,C2:C8,"&lt;&gt;",D2:D8,"&lt;&gt;")/SUMIFS(B2:B8,C2:C8,"&lt;&gt;",D2:D8,"&lt;&gt;")', '=SOMME.SI.ENS(C2:C8;C2:C8;"&lt;&gt;";D2:D8;"&lt;&gt;")/SOMME.SI.ENS(B2:B8;C2:C8;"&lt;&gt;";D2:D8;"&lt;&gt;")')}</code></p>
   </details>
   <details id="movement">
    <summary>${t("Can I see when the ring detected movement?", "Quand la bague a-t-elle détecté des mouvements ?")}</summary>

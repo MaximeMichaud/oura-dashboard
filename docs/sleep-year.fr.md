@@ -2227,6 +2227,14 @@ données absentes en blanc et gardez les zéros mesurés. Si la phase manque cha
 la proportion est inconnue. En additionnant les durées, on donne plus de poids aux
 nuits longues. Les médianes du mois ne permettent pas de calculer cette part.
 
+Si vous avez coché **Utiliser les mêmes nuits pour les deux courbes**, retenez seulement
+les nuits avec les deux phases mesurées. Gardez les mêmes dates et jours de la semaine
+que dans Tendances. Pour le sommeil profond, utilisez
+`=SOMME.SI.ENS(C2:C8;C2:C8;"<>";D2:D8;"<>")/SOMME.SI.ENS(B2:B8;C2:C8;"<>";D2:D8;"<>")`.
+Pour le sommeil paradoxal, remplacez seulement le premier `C2:C8` par `D2:D8`.
+Remplacez chaque 8 par le numéro de la dernière ligne. Sans nuit commune, aucune
+des deux proportions n’est disponible.
+
 ### Enregistrer une année en CSV
 
 Sous **Consulter les relevés par nuit**, choisissez **Enregistrer les nuits en CSV**. Le fichier

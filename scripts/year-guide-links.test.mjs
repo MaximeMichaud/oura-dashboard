@@ -748,7 +748,12 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       assert.equal(page.url(), guide.href);
       await page.locator("#stage-share summary").press("Enter");
       const share = page.locator("#stage-share");
-      assert.equal(await share.locator("code").innerText(),
+      assert.equal(await share.locator("code").count(), 2);
+      assert.equal(await share.locator("code").last().innerText(), lang === "en"
+        ? '=SUMIFS(C2:C8,C2:C8,"<>",D2:D8,"<>")/SUMIFS(B2:B8,C2:C8,"<>",D2:D8,"<>")'
+        : '=SOMME.SI.ENS(C2:C8;C2:C8;"<>";D2:D8;"<>")/SOMME.SI.ENS(B2:B8;C2:C8;"<>";D2:D8;"<>")');
+      assert.match(await share.innerText(), lang === "en" ? /Use the same nights for both charts/ : /Utiliser les mêmes nuits pour les deux courbes/);
+      assert.equal(await share.locator("code").first().innerText(),
         lang === "en" ? '=SUM(C2:C8)/SUMIF(C2:C8,"<>",B2:B8)' : '=SOMME(C2:C8)/SOMME.SI(C2:C8;"<>";B2:B8)');
       assert.deepEqual(await share.locator("a").evaluateAll(links => links.map(a => a.hash)), ["#sleep-trends", "#spreadsheet"]);
       await page.locator("#movement summary").press("Enter");

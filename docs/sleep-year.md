@@ -2062,6 +2062,12 @@ blank and keep a recorded zero. If the stage is missing for every night,
 there is no percentage to report. Adding the durations gives longer nights more weight.
 Do not divide the two monthly medians to get this share.
 
+If you checked **Use the same nights for both charts**, include only rows with both
+stage readings. Keep the same dates and days of the week as in Trends. For deep sleep,
+use `=SUMIFS(C2:C8,C2:C8,"<>",D2:D8,"<>")/SUMIFS(B2:B8,C2:C8,"<>",D2:D8,"<>")`.
+For REM, change only the first `C2:C8` to `D2:D8`. Replace each 8 with your last row
+number. Without a night with both readings, neither percentage is available.
+
 ### Save a year as CSV
 
 Under **See the nightly readings**, choose **Save nightly readings CSV**. The file includes
