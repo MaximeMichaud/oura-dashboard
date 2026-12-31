@@ -1130,6 +1130,7 @@ function manualState(state) {
 }
 const discardDialog = el("discard-dialog");
 function confirmDiscard(proceed) {
+  el("discard-watch").hidden = editingNights || !sources.entered();
   el("discard-confirm").onclick = () => {
     discardDialog.close();
     proceed();

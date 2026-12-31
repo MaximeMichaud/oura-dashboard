@@ -824,8 +824,14 @@ la seconde près. Un même fichier peut couvrir plusieurs années, dans la limit
 et de 1 Mio. Pour une période plus longue, le modèle se limite à l’année choisie.
 
 Pour une montre saisie à la main, **Toute la période saisie** va de la première à la dernière
-date de B, même si des nuits manquent ou que la semaine chevauche deux années. Gardez ce réglage
-pour enregistrer toutes les nuits de B dans le CSV des écarts. Le bilan HTML privé garde seulement A.
+date de B, même si des nuits manquent ou que la semaine chevauche deux années.
+
+**Vous attendez votre ZIP Oura ?** Avant d’effacer le bilan, choisissez **Enregistrer les nuits de ma montre (CSV)**.
+Gardez `watch-nights.csv` dans un dossier privé. Il contient toutes les dates de réveil et les durées de B
+en minutes, même si vous ne regardez qu’un mois. Le bilan HTML privé garde seulement A.
+À la réception du ZIP, [ouvrez-le comme source A](https://maximemichaud.github.io/oura-dashboard/?lang=fr#compare-devices)
+puis choisissez **Ouvrir le CSV rempli** pour B. Vous pouvez corriger ce fichier dans un tableur.
+Le CSV des écarts contient les deux sources en secondes. Le lecteur le refuse comme source B.
 
 Pour un fichier, la comparaison reprend d’abord l’année choisie en haut du bilan. Sélectionnez un mois pour
 limiter la période ou **Toutes les années** pour inclure toutes les dates des deux appareils. Quatre dates communes

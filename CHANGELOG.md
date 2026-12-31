@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Save the nights you entered for your watch as a two-column CSV. Reopen it with your Oura ZIP later, even if you entered the nights across New Year.
+
 * When a preview blocks JavaScript, the empty viewer links to the export instructions and a saved report explains how to [reopen it](docs/sleep-year.md#work-offline).
 * Fix rounding when two decimal readings fall on either side of a half-tenth. For example, nightly HRV values of 10.1 and 10.2 ms now give a displayed median of 10.2 ms.
 

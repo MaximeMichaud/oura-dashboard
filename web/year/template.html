@@ -771,7 +771,9 @@
     </div>
     <div id="source-transient" hidden>
      <button class="learn" id="source-revise" data-fr="Ajouter ou corriger les nuits de ma montre">Add or edit watch nights</button>
-     <p class="hint" data-fr="La saisie B reste dans cet onglet. Pour la garder, enregistrez les écarts CSV sur toute la période saisie. Le bilan HTML contient seulement A.">Entries for B stay in this tab. To keep them, save the differences CSV for the full entry period. The HTML report contains only A.</p>
+     <button class="secondary" id="source-keep" aria-describedby="source-keep-note" data-fr="Enregistrer les nuits de ma montre (CSV)">Save watch nights (CSV)</button>
+     <p class="hint" id="source-keep-note" data-fr="Ce CSV garde toutes les nuits saisies pour B, même hors de la période affichée. Après avoir ouvert votre ZIP, choisissez « Ouvrir le CSV rempli ». Le bilan HTML garde seulement A.">This CSV keeps every night entered for B, even outside the dates shown. After opening your ZIP, choose “Open filled CSV”. The HTML report keeps only A.</p>
+     <p class="hint" id="source-units" hidden data-fr="Toutes les durées font 24 min ou moins. Vérifiez les unités. Pour rouvrir ce CSV, au moins une durée doit dépasser 24 min.">All durations are 24 minutes or less. Check the units. To reopen this CSV, at least one duration must exceed 24 minutes.</p>
     </div>
     <p id="source-stage" class="hint" hidden data-fr="Un zéro compte, même si cette phase est absente d’une nuit entièrement classée par Santé. Un tiret indique une durée inconnue. Les appareils peuvent classer le sommeil différemment.">Zero counts, including a stage absent from a fully classified night in Health. A dash means the duration is unknown. Devices can classify sleep differently.</p>
     <p class="hint" id="source-outside" hidden></p>
@@ -949,7 +951,10 @@
 </dialog>
 <dialog id="discard-dialog" aria-labelledby="discard-title" aria-describedby="discard-note">
  <h2 id="discard-title" data-fr="Abandonner les modifications ?">Discard changes?</h2>
- <p id="discard-note" data-fr="Vos modifications ne sont pas enregistrées. Vous perdrez les durées et les corrections que vous venez de saisir.">These changes are unsaved. You will lose the entries and corrections you just made.</p>
+ <div id="discard-note">
+ <p data-fr="Vos modifications ne sont pas enregistrées. Vous perdrez les durées et les corrections que vous venez de saisir.">These changes are unsaved. You will lose the entries and corrections you just made.</p>
+ <p id="discard-watch" hidden data-fr="Pour garder les nuits de B, revenez à la comparaison et choisissez « Enregistrer les nuits de ma montre (CSV) ».">To keep B, return to the comparison and choose “Save watch nights (CSV)”.</p>
+ </div>
  <button id="discard-keep" class="primary" autofocus data-fr="Garder mes modifications">Keep my changes</button>
  <button id="discard-confirm" class="learn" data-fr="Abandonner">Discard changes</button>
 </dialog>
@@ -1102,6 +1107,7 @@
  <p id="save-daily" hidden data-fr="Les scores et les pas associés aux nuits sont aussi enregistrés.">The file also includes scores and step counts matched to your nights.</p>
  <p id="save-primary" hidden data-fr="Seule la source A est incluse. Pour conserver la comparaison, enregistrez le CSV des écarts séparément.">Only source A is included. Save the differences CSV separately to keep the comparison.</p>
  <p data-fr="Le fichier HTML contient toutes les nuits du bilan. Il n’est pas chiffré. Gardez-le dans un dossier privé.">The HTML file includes all nights in the report. It is not encrypted. Keep it in a private folder.</p>
+ <p id="save-watch" hidden data-fr="Pour réutiliser B avec un autre export, choisissez « Enregistrer les nuits de ma montre (CSV) » dans la comparaison.">To reuse B with a new export, choose “Save watch nights (CSV)” in the comparison.</p>
  <p id="save-marks" hidden data-fr="Vos marques restent dans cet onglet. La copie HTML ne les conserve pas.">Your marks stay in this tab. The HTML copy won’t include them.</p>
  <p id="trace-private" hidden class="hint" data-fr="Le bilan contient les totaux par nuit. Pour revoir les relevés au fil de la nuit, gardez votre export Oura.">The report keeps nightly summaries. Keep your Oura export to see readings throughout the night again.</p>
  <button class="primary" id="save-report"><svg aria-hidden="true"><use href="#save"/></svg><span data-fr="Télécharger le bilan HTML">Download private HTML</span></button>

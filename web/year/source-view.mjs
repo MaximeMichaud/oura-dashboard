@@ -376,7 +376,8 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
       : primary?.manual ? t("Compare with my watch", "Comparer avec ma montre")
       : t("Add another device", "Ajouter un autre appareil"));
     el("source-intro").hidden = !!second;
-    el("source-transient").hidden = !entered();
+    el("source-transient").hidden = el("save-watch").hidden = !entered();
+    el("source-units").hidden = !entered() || second.nights.some(n => n.sleep > 24 * 60);
     put(
       "source-title",
       second
@@ -583,6 +584,12 @@ export const SourceView = ({ el, put, node, t, download, choose, requested, ente
     });
   };
   el("source-jump").onclick = show;
+  el("source-keep").onclick = () => {
+    if (!entered()) return;
+    const lines = second.nights.map(({ day, sleep }) => day + "," + sleep / 60);
+    const csv = ["day,sleep_minutes", ...lines, ""].join("\n");
+    download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "watch-nights.csv");
+  };
   el("source-download").onclick = () => {
     if (!result?.rows.length) return;
     const file = new Blob([SourceDifferences.csv(result)], { type: "text/csv;charset=utf-8" });

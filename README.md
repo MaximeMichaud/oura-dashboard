@@ -139,7 +139,8 @@ with the median gap and counts at 5, 15 and 30 minutes. The card leaves out date
   even across New Year's Day. The viewer opens the latest year with a measured night. Use the year in the title
   to switch years or compare the same calendar dates across years.
 * **Do my ring and watch agree?** [Compare the same nights](docs/sleep-year.md#compare-two-sources).
-  For a watch outside Apple Health, fill in the two-column CSV template with wake dates and minutes asleep.
+  Type the times asleep from your watch or fill in the two-column CSV template.
+  Still waiting for your Oura ZIP? Save the watch entries as a CSV and open it alongside your ZIP later.
   Choose **All years** to compare December and January together. See the difference on each
   shared date and the median across at least five pairs.
 * **Do I sleep longer after a more active day?** In [Correlations](https://maximemichaud.github.io/oura-dashboard/#correlations),

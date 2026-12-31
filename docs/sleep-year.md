@@ -769,8 +769,14 @@ with a comma header. The viewer rounds minutes to the nearest second. The file c
 years, up to 20,000 dates and 1 MiB. For a longer span the template lists just the selected year.
 
 When you enter watch nights by hand, the comparison starts on **Full entry period**, from the first through the last
-date you entered for B, including gaps and dates across New Year. Save the differences CSV
-on that setting to keep all of B. The private HTML report keeps only A.
+date you entered for B, including gaps and dates across New Year.
+
+**Waiting for your Oura ZIP?** Before you clear the report, choose **Save watch nights (CSV)**.
+Keep `watch-nights.csv` private. It contains every wake date and duration you entered for B,
+in minutes, even if you are viewing just one month. The private HTML report keeps only A.
+When your ZIP arrives, [open it as A](https://maximemichaud.github.io/oura-dashboard/#compare-devices)
+and choose **Open filled CSV** for B. You can edit this file in a spreadsheet.
+The differences CSV uses seconds and includes both sources. It cannot be reopened as B.
 
 For a file, the comparison starts with the year above. Choose a month to narrow it down or **All years**
 to include every date from either device. Four shared dates in December and four in January

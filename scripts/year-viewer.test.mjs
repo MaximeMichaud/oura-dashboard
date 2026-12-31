@@ -1808,23 +1808,54 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           "2026-01-01,,27420,", "2026-01-02,25200,25380,180", "2026-01-03,25200,25500,300",
           "2026-01-04,25200,25440,240",
         ]);
+        // A download of B is independent of the visible range. It keeps the
+        // correction and the watch-only date, without exporting a single A value.
+        await tab.selectOption("#source-period", "-1");
+        assert.ok(await tab.isVisible("#source-keep"));
+        assert.ok(await tab.isHidden("#source-units"));
+        const watch = await getDownload(tab, "#source-keep", root);
+        assert.equal(watch.name, "watch-nights.csv");
+        assert.equal(watch.bytes.toString(), [
+          "day,sleep_minutes", "2025-12-29,432", "2025-12-30,419", "2026-01-01,457",
+          "2026-01-02,423", "2026-01-03,425", "2026-01-04,424", "",
+        ].join("\n"));
         await tab.click("#export");
         assert.ok(await tab.isVisible("#save-primary"));
+        assert.ok(await tab.isVisible("#save-watch"));
         const report = await getDownload(tab, "#save-report", root);
         const payload = JSON.parse(Buffer.from(report.bytes.toString().match(privateTemplate)[1], "base64"));
         assert.deepEqual(payload.nights.map(n => [n.day, n.sleep]), rows.map(day => [day, 25200]));
         await tab.click("#clear");
+        assert.ok(await tab.isVisible("#discard-watch"));
         await tab.click("#discard-keep");
         await tab.click("#source-remove");
         await tab.click("#discard-confirm");
+        assert.ok(await tab.isHidden("#source-keep"));
         assert.equal(await guard(), false);
         assert.equal(await tab.evaluate(() => document.activeElement.id), "source-enter");
         await tab.click("#source-enter");
         assert.equal(await boxes.first().inputValue(), "");
-        await tab.keyboard.press("Escape");
+        await boxes.first().fill("0");
+        await boxes.nth(1).fill("24");
+        await tab.click("#quick-view");
+        assert.ok(await tab.isVisible("#source-units"));
         await tab.click("#clear");
+        await tab.click("#discard-confirm");
         await tab.waitForSelector("#quick-start");
         assert.equal(await tab.locator("#source-rows tr").count(), 0);
+        await tab.setInputFiles("#picker", {
+          name: "sleepmodel.csv", mimeType: "text/csv",
+          buffer: Buffer.from("day;type;total_sleep_duration\n" + rows.slice(1).map(d => d + ";long_sleep;25260").join("\n")),
+        });
+        await tab.waitForSelector("#device-open");
+        await tab.setInputFiles("#device-file", watch.path);
+        await tab.waitForSelector("#source-result");
+        await tab.selectOption("#source-period", "all");
+        assert.match(await tab.innerText("#source-counts"), /Shared dates · 5.*A only · 1.*B only · 1/);
+        assert.equal(await tab.locator("#source-stats b").first().innerText(), "+3 min");
+        assert.ok(await tab.isHidden("#source-keep"));
+        assert.ok(await tab.isHidden("#source-units"));
+        assert.equal(await guard(), false);
       } finally {
         await tab.close();
       }
