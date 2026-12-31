@@ -20,10 +20,10 @@ from 6 h 48 to 7 h 18. The viewer opens empty.*
 
 ## Quick start
 
-* **Oura ZIP** · [Check your dates](https://maximemichaud.github.io/oura-dashboard/#check-export) or [convert the ZIP to CSV in the terminal](docs/cli.md#read-an-oura-zip-offline).
-  To reuse the ZIP for steps, scores, workouts and tags, check the box above **View my nights**.
-* **No file yet** · [Enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights)
-  by hand or paste wake dates and sleep durations from a spreadsheet. Compare two weeks with five nights in each.
+* **Oura ZIP** · [Check dates](https://maximemichaud.github.io/oura-dashboard/#check-export) or [export CSV in the terminal](docs/cli.md#read-an-oura-zip-offline).
+  Select **Keep my ZIP** for steps, scores, workouts and tags. Open a new ZIP for updates.
+* **No file yet** · [Request your ZIP](https://maximemichaud.github.io/oura-dashboard/oura-without-subscription/#get-zip) even without a subscription.
+  [Enter your nights](https://maximemichaud.github.io/oura-dashboard/#enter-nights) or paste wake dates and durations. Compare two weeks with five nights in each.
 * **Saved files** · [Open a sleep CSV](https://maximemichaud.github.io/oura-dashboard/) or
   [reopen a private HTML report](https://maximemichaud.github.io/oura-dashboard/#reopen).
 * **Docker** · [Start Streamlit](#connect-for-one-session) or
@@ -225,7 +225,8 @@ and **Previous 7 days**. A live connection can read new days. Files cover only t
 a local CSV session or a static HTML viewer.
 
 Use the full stack for sleep, recovery, activity and stress. The Python importer keeps your
-history in PostgreSQL 19. Explore it in Streamlit or Grafana, or [query it from your terminal](#read-your-history-from-the-terminal).
+history in PostgreSQL 19. Explore it in Streamlit and Grafana or [query it from your terminal](#read-your-history-from-the-terminal).
+[Preview the Grafana dashboard](docs/images/grafana.png).
 
 Sync uses an Oura OAuth app you can register during setup.
 Gen3 and newer rings also require an active Oura Membership for API access.

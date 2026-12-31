@@ -23,8 +23,8 @@ export function hostingGuide({ t, viewer, arrow, sharing }) {
   <p class="eyebrow">Oura Ring · Docker Compose</p>
   <h1>${t("Host your <em>Oura dashboard.</em>", "Hébergez votre <em>tableau Oura.</em>")}</h1>
   <p class="lead">${t(
-    "Want new nights to appear automatically? Connect your ring through Oura’s API. You can explore your history in Streamlit and Grafana while your computer keeps a copy in PostgreSQL.",
-    "Vous voulez voir les nouvelles nuits automatiquement ? Connectez votre bague via l’API Oura. Consultez votre historique dans Streamlit et Grafana. Votre ordinateur en garde une copie dans PostgreSQL.",
+    "Open a new ZIP for each update, or connect to the Oura API to sync automatically. With Docker, Streamlit and Grafana read your history from PostgreSQL.",
+    "Ouvrez un nouveau ZIP à chaque mise à jour ou utilisez l’API Oura pour la synchronisation automatique. Avec Docker, Streamlit et Grafana lisent votre historique dans PostgreSQL.",
   )}</p>
   <a href="${viewer}">${t("Already have a ZIP? Open it in this browser", "Vous avez le ZIP ? Ouvrez-le dans ce navigateur")} ${arrow}</a>
  </div>
@@ -42,16 +42,19 @@ export function hostingGuide({ t, viewer, arrow, sharing }) {
       'For a new installation on Linux or macOS, use Git, Make, Python 3.10+ and Docker Compose v2. You need an Oura account, an OAuth app and, for Gen3 and newer rings, <a href="' + support + '4415266939155">an active membership</a>.',
       'Pour une nouvelle installation sous Linux ou macOS, utilisez Git, Make, Python 3.10 ou plus et Docker Compose v2. Il faut un compte Oura, une application OAuth et, à partir de la Gen3, <a href="' + support + '4415266939155">un abonnement actif</a>.',
     )}</p>
+    <p><a href="https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/images/grafana.png">${t(
+      "Preview the Grafana dashboard", "Voir le tableau de bord Grafana",
+    )} ${arrow}</a></p>
+    <p><a href="${docs("main")}#run-on-a-home-server-over-ssh">${t(
+      "Headless home server? Set up SSH first",
+      "Serveur sans navigateur ? Configurez d’abord SSH (guide en anglais)",
+    )} ${arrow}</a></p>
     <pre><code>git clone --branch v0.6.0 https://github.com/MaximeMichaud/oura-dashboard.git oura-home &amp;&amp;
 cd oura-home &amp;&amp;
 make setup</code></pre>
     <p class="note">${t("Stable release v0.6.0. Run these commands with Docker on this computer.",
       "Version stable v0.6.0. Exécutez ces commandes avec Docker sur cet ordinateur.")}</p>
     <a class="start" href="#connect">${t("Connect my ring", "Connecter ma bague")} ${arrow}</a>
-    <p><a href="${docs("main")}#run-on-a-home-server-over-ssh">${t(
-      "No browser on your home server? Connect from a laptop over SSH",
-      "Serveur sans navigateur ? Connectez-vous depuis un portable par SSH",
-    )} ${arrow}</a></p>
    </div>
    <div id="from-csv">
     <h2>${choices[1][1]}</h2>

@@ -515,6 +515,15 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
           assert.equal(await ssh.getAttribute("href"),
             "https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/setup.md#run-on-a-home-server-over-ssh");
           assert.match(await ssh.innerText(), lang === "fr" ? /Serveur sans navigateur/ : /home server/);
+          if (lang === "fr") assert.match(await ssh.innerText(), /en anglais/);
+          const image = selected.getByRole("link", { name: /Grafana/ });
+          assert.equal(await image.count(), 1);
+          assert.equal(await image.getAttribute("href"),
+            "https://github.com/MaximeMichaud/oura-dashboard/blob/main/docs/images/grafana.png");
+          for (const link of [ssh, image]) {
+            assert.ok(await link.evaluate(a => a.compareDocumentPosition(a.closest("#from-sync").querySelector("pre"))
+              & Node.DOCUMENT_POSITION_FOLLOWING));
+          }
           assert.equal(await selected.locator("code").textContent(),
             "git clone --branch v0.6.0 https://github.com/MaximeMichaud/oura-dashboard.git oura-home &&\ncd oura-home &&\nmake setup");
         } else if (id === "csv") {
