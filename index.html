@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a141d">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4deXzL0mUYDWz3N1WquTEGk0qjXVJ08nmPUSFp08BVg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-J7lKfkqxdKasqZYL6Bcs2yuPvFvn0XAWJuX6SrWvVOU='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"> <!-- pragma: allowlist secret (public script digest) -->
 <title>Your year in sleep | Oura Ring export viewer</title>
 <meta name="description" content="Open your Oura Ring ZIP, sleep CSV or Apple Health export, or enter one night by hand. Compare sleep and HRV offline and save nights as Excel or CSV.">
 <link rel="canonical" href="https://maximemichaud.github.io/oura-dashboard/">
@@ -480,8 +480,9 @@ display: block;
 margin-right: 16px;
 }
 #quick-dialog {
-width: 490px;
-max-width: 95vw;
+container-type: inline-size;
+width: 30rem;
+max-width: calc(100vw - 1rem);
 --inset: clamp(14px, 4vw, 25px);
 padding: 0;
 font-variant-numeric: tabular-nums;
@@ -489,6 +490,9 @@ font-variant-numeric: tabular-nums;
 #quick-dialog[open] {
 display: flex;
 flex-direction: column;
+}
+#quick-panel {
+display: contents;
 }
 #quick-scroll {
 overflow: auto;
@@ -633,6 +637,27 @@ font-size: 0.85rem;
 color: var(--sub);
 margin: 9px 0;
 }
+#quick-dialog:has(#quick-values:disabled) #quick-summary {
+display: none;
+}
+#quick-summary {
+padding: 8px var(--inset);
+border-top: 1px solid var(--line);
+font-size: 0.84rem;
+color: var(--sub);
+line-height: 1.4;
+}
+#quick-summary div {
+display: flex;
+flex-wrap: wrap;
+justify-content: space-between;
+column-gap: 8px;
+}
+#quick-summary b {
+display: block;
+font-size: 1rem;
+color: var(--mint);
+}
 #quick-prompt {
 margin: 15px 0 6px;
 font-size: 0.94rem;
@@ -666,7 +691,7 @@ font-size: 0.86rem;
 color: var(--muted);
 }
 #quick-rows input {
-scroll-margin-block-start: 3rem;
+scroll-margin-block: 3rem 5px;
 text-align: center;
 min-height: 44px;
 min-width: 0;
@@ -702,7 +727,15 @@ color: var(--sub);
 text-align: right;
 margin-left: auto;
 }
+/* Let the totals scroll away with the fields when larger type needs the space. */
+@container (width < 18rem) {
+#quick-panel {
+display: block;
+overflow: auto;
+}
+}
 @media (max-height: 360px) {
+#quick-panel,
 #quick-scroll {
 overflow: visible;
 }
@@ -6977,6 +7010,7 @@ SOFTWARE.
 </dialog>
 <dialog id="quick-dialog" aria-labelledby="quick-title">
 <div id="quick-drop" role="status" hidden data-fr="Fichier non ouvert. Terminez d’abord la saisie de vos nuits.">File not opened. Finish entering your nights first.</div>
+<div id="quick-panel">
 <div id="quick-scroll">
 <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
 <h2 id="quick-title" tabindex="-1" autofocus></h2>
@@ -7017,6 +7051,8 @@ SOFTWARE.
 <button id="quick-compare" class="learn" data-fr="Choisir ces semaines">Use these weeks</button>
 </div>
 </fieldset>
+</div>
+<div id="quick-summary" role="status" hidden></div>
 </div>
 <div class="quick-actions">
 <button class="primary" id="quick-view"><span id="quick-begin" data-fr="Saisir la durée">Enter time asleep</span><span id="quick-done" hidden></span><svg aria-hidden="true"><use href="#forward"/></svg></button>
@@ -16527,6 +16563,32 @@ const edits=new Set();
 const retry=el("quick-retry-date");
 let periods,selected,dates,weekday,original,lastKnown,reportEnd,choseWeeks,comparison;
 
+const summary=el("quick-summary");
+function showWeek(count){
+summary.replaceChildren();
+
+summary.hidden= !!comparison||count<2||[...rows.children].some(row=>{
+const[h,m]=row.querySelectorAll("input");
+return typeof duration(h.value,m.value)=== "string";
+});
+if(summary.hidden)return;
+const days=periods[selected];
+const fmt=format();
+const{seconds,mean}=SleepTotals.readings(days.map(day=>({sleep:readings.get(day)})));
+const header=node("div","");
+header.append(node("span", fmt.span(days[0], days[6], true)), node("span", count + t(" / 7 nights", " / 7 nuits")));
+const values=node("div","");
+for(const[title,value]of[
+[t("Total sleep","Sommeil cumulé"),seconds],
+[t("Per recorded night","Par nuit mesurée"),mean],
+]){
+const label=node("span",title);
+label.append(node("b",SleepTotals.duration(value,fmt)));
+values.append(label);
+}
+summary.append(header,values);
+}
+
 function update(){
 const{counts,medians,change}=compare(periods,readings,median);
 const ceiling=Math.max(36000,...periods.flat().map((day)=>readings.get(day)||0));
@@ -16546,6 +16608,7 @@ return bar;
 button.querySelector(".quick-bars").replaceChildren(...bars);
 });
 put("quick-change",comparison? "":difference(change,t));
+showWeek(counts[selected]);
 const outside=readings.size-counts[0]-counts[1];
 el("quick-outside").hidden=outside===0;
 put(
@@ -16756,6 +16819,8 @@ const value=duration(h.value,m.value);
 setReading(day,value);
 setEditing(edits.size>0);
 update();
+
+if(!comparison&&row.contains(document.activeElement))document.activeElement.scrollIntoView({block:"nearest"});
 };
 row.onpaste=(event)=>{
 const raw = event.clipboardData?.getData("text/plain");
@@ -16940,6 +17005,8 @@ put("quick-date-error","");
 for(const tab of tabs){
 for(const child of tab.querySelectorAll(".quick-period, b, small, .quick-bars"))child.replaceChildren();
 }
+summary.hidden=true;
+summary.replaceChildren();
 for(const name of["quick-change","quick-count","quick-outside"])put(name,"");
 warn();
 periods=null;
@@ -16983,7 +17050,7 @@ anchors.add(end.value);
 paint(1);
 dialog.showModal();
 dialog.scrollTop=0;
-el("quick-scroll").scrollTop=0;
+el("quick-panel").scrollTop=el("quick-scroll").scrollTop=0;
 };
 }
 
