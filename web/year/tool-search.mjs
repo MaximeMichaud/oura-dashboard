@@ -119,7 +119,8 @@ export const ToolSearch = (() => {
     for (const token of tokens) {
       if (primary.includes(token) || label.includes(token) || other.includes(token)) {
         points += primary.includes(token) ? 5 : label.includes(token) ? 4 : 3;
-        exact++;
+        // The file format and a month alone cannot identify the requested data.
+        if (mode !== "partial" || !isMonth(token) || tokens.some(w => /^(sleep|sommeil|nuits?|nights?|scores?|steps?)$/.test(w))) exact++;
         if (subjects.has(token)) subject = true;
       } else if (label.some(w => w.startsWith(token))) points += 2;
       else if (other.some(w => w.startsWith(token))) points++;
@@ -299,7 +300,8 @@ export const ToolSearch = (() => {
   const stepWeekWords = new Set(words(
     "week weeks weekly steps step count each every last daily days day total totals average sum csv export download " +
     "pas semaine semaines hebdo hebdomadaire hebdomadaires chaque dernière dernières " +
-    "jour jours faits totaux moyenne somme exporter télécharger"
+    "jour jours faits totaux moyenne somme exporter télécharger " +
+    "all year years history across several whole since tout tous toute toutes année années historique plusieurs depuis"
   ));
   function weeklySteps(text, tokens) {
     return /\b(steps?|pas (?:par|chaque|cette|la|de|hebdo(?:madaire)?s?|semaine)|(?:mes|les|de|des|semaine|hebdo) pas)\b/.test(text) &&
@@ -339,7 +341,7 @@ export const ToolSearch = (() => {
     "zip including inclure together ensemble last previous before yesterday s veille avant precedent"
   ));
   function datedSheet(text, tokens) {
-    if (!tokens.every(w => sheetWords.has(w))) return;
+    if (!tokens.every(w => sheetWords.has(w) || isMonth(w))) return;
     if (!tokens.some(w => /^(csv|xlsx|excel|spreadsheet|tableur|export|exporter)$/.test(w)) &&
         !/\b(row per (day|date)|ligne par (jour|date))\b/.test(text)) return;
     const steps = tokens.includes("steps") || /\bstep count\b/.test(text) ||
@@ -347,7 +349,43 @@ export const ToolSearch = (() => {
     if (steps && /\b(sleep|sommeil|nuits?|nights?|hrv|vfc)\b/.test(text) &&
         /\b(previous day|day before|yesterday|veille|jour d avant|jour precedent)\b/.test(text))
       return "sheet";
+    if (tokens.some(isMonth)) return;
     if (steps || /\b(readiness|preparation|activity score|score d activite)\b/.test(text)) return "days";
+  }
+
+  // One high per recorded score. A question about the scale is different.
+  const highWords = new Set(words(
+    "score scores sleep readiness activity best highest high peak personal ever record maximum all over time career " +
+    "day date dates days year years reach reached hit got earn earned 100 s " +
+    "sommeil préparation activité note notes meilleur meilleurs meilleure élevée élevé élevés haut haute " +
+    "plus déjà atteint eu obtenu jour jours date dates année années quand ai tout toute historique"
+  ));
+  function highScores(text, tokens) {
+    if (!tokens.every(w => highWords.has(w)) || /^record (my|a|the|this)\b/.test(text)) return false;
+    if (tokens.includes("100") && !/\b(ever|when|hit|got|reach(?:ed)?|deja|quand|obtenu|atteint|eu)\b/.test(text)) return false;
+    return /\b(scores?|readiness|preparation|note de sommeil)\b/.test(text) &&
+      /\b(best|highest|peak|(?:all time|career) high|record|maximum|100|meilleure?s?|plus (?:haute?|elevee?s?))\b/.test(text);
+  }
+
+  // A month names a range inside these tools. Never apply a date from a query.
+  const monthWords = new Set(words(
+    "month monthly mois mensuel mensuelle seul seule dernier dernière précédent précédente uniquement seulement pour veux " +
+    "one single specific selected just only data données log journal pdf print imprimer rapport report " +
+    "timeinbed avghr deep profond light léger rem paradoxal"
+  ));
+  const isMonth = w => /^(mois|month|monthly|mensuel|mensuelle)$/.test(w);
+  function monthFile(query, text, tokens) {
+    // Read one complete YYYY-MM or MM/YYYY here only. Never treat part of
+    // a date, filename or path as a calendar month.
+    const period = query.replace(/(^|\s)(?:20\d\d-(?:0[1-9]|1[012])|(?:0[1-9]|1[012])\/20\d\d)(?=\s|[.,?!]?$)/, " month");
+    if (period !== query) tokens = question(period).split(" ").filter(w => !filler.has(w));
+    if (!tokens.some(isMonth) || !tokens.every(w => sheetWords.has(w) || monthWords.has(w)) ||
+        /\b(ne|sans|pas (de (donnees|fichier|sommeil|nuits?|csv|zip)|mon|mes)|may i|by month|per month|par mois|every|each|chaque|previous day|day before|veille|yesterday)\b/.test(text)) return;
+    const daily = tokens.some(w => /^(steps?|pas|scores?|readiness|preparation|activity|activite)$/.test(w));
+    if (/\b(pdf|print|imprimer|sleep log|journal (?:du |de )?sommeil)\b/.test(text))
+      return daily || tokens.includes("timeinbed") || tokens.includes("avghr") ? undefined : "log";
+    if (!tokens.some(w => /^(csv|excel|xlsx|tableur|spreadsheet|export|exporter|download|telecharger)$/.test(w))) return;
+    return daily ? "days" : "sheet";
   }
 
   // Workout history has its own file. Leave pulse, sleep and tag questions to their tools.
@@ -519,8 +557,11 @@ export const ToolSearch = (() => {
     if (definition) tokens = [];
     const activity = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && activityPair(text, tokens);
     const week = /\b(weeks?|weekly|semaines?|hebdo(?:madaire)?s?)\b/.test(text);
-    const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && weeklySteps(text, tokens);
-    const dated = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query) && datedSheet(text, tokens);
+    const weekly = week && !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query.replace(/\b20\d\d\b/g, "")) && weeklySteps(text, tokens);
+    const table = !weekly && !files && !/[_:]|\.[\p{L}\p{N}]/u.test(query);
+    const highs = table && highScores(text, tokens);
+    const month = table && monthFile(query, text, tokens);
+    const dated = table && datedSheet(text, tokens);
     const needed = dated === "sheet" ? "steps" : activity;
     const missingActivity = needed && available && !available.includes(needed);
     const rank = (mode, tool, alternate) => original.map(({ section, items }) => {
@@ -569,8 +610,8 @@ export const ToolSearch = (() => {
     const peak = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && peakTrend(tokens);
     const minimum = !files && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && minimumTrend(text);
     const weekday = !files && !definition && !/[\d_:]|\.[\p{L}\p{N}]/u.test(query) && byWeekday(text, tokens);
-    if (weekly || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || picks || combined || dated || weekday) hint = true;
-    let ranked = weekly ? rank("partial", "steps") : omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
+    if (highs || month || weekly || timed || omit || range || mean || watchEntry || years || monthPair || tagCsv || tagDays || activity || trained || workouts || peak || minimum || picks || combined || dated || weekday) hint = true;
+    let ranked = highs ? rank("partial", "crowns") : month ? rank("partial", month) : weekly ? rank("partial", "steps") : omit || trained ? rank("partial", "marks") : watchEntry ? rank("partial", "source") : timed ? rank("all", ...timed) : range ? rank("partial", "sheet")
       : combined ? rank("partial", "naps")
       : mean || picks ? rank("partial", "totals") : years ? rank("partial", "years")
       : minimum || peak ? rank("partial", "trends")
@@ -617,7 +658,7 @@ export const ToolSearch = (() => {
     const byMeasure = available && (trained || years || weekday || matches[0]?.dataset.tool === "trends");
     const missingHrv = byMeasure && !available.includes("hrv") && tokens.some(token => token === "hrv" || token === "vfc");
     const missingBed = byMeasure && !available.includes("inBed") && tokens.includes("timeinbed");
-    return { matches, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years,
+    return { matches, weekly, highs, month, picks, combined, peak, minimum, trained, omit, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years,
       suggested: (missingHrv || missingBed || hint || suggested) && matches.length > 0 };
   }
 

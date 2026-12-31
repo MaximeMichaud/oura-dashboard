@@ -12,8 +12,8 @@ Cela réactive les dates communes pour la mesure choisie. Vérifiez les deux ann
 et le nombre de nuits sous chaque médiane. Il faut cinq dates communes pour afficher un écart.
 **Changer l’année du bilan** permet de choisir l’année à comparer. Si un avertissement apparaît
 à l’ouverture, lisez-le puis descendez jusqu’à la comparaison. Avec moins de cinq dates communes,
-vous voyez les années sans écart chiffré. La recherche par VFC ou heure du coucher trouve l’outil.
-Sélectionnez la mesure dans le bilan.
+vous voyez les années sans écart chiffré. Essayez `ma VFC par rapport à l’an passé`
+dans **Outils**, puis sélectionnez la VFC dans le bilan.
 
 Ouvrez [**Outils**](https://maximemichaud.github.io/oura-dashboard/?lang=fr#find-tool) et posez une question comme `combien de pas cette année`,
 `ma nuit la plus longue` ou `combien de siestes`. Vous pouvez aussi saisir `Garmin`, `VFC`, `Apple Excel`,
@@ -25,6 +25,11 @@ Choisissez **Confidentialité** pour savoir ce que lit le lecteur avant de lui d
 Si vous venez de recevoir votre ZIP, essayez `J’ai reçu mon ZIP, et maintenant ?`
 puis choisissez **Vérifier le ZIP Oura**.
 Partagez **Chercher un outil** pour envoyer le champ de recherche vide. Le lien ne contient pas votre question.
+
+Pour un seul mois, essayez `exporter mon sommeil de mars`, `CSV sommeil 03/2026` ou `rapport PDF de mars`.
+Choisissez l’année et le mois dans **Mois**, puis vérifiez les deux dates. La recherche laisse les dates inchangées.
+Pour inclure les pas à la date de l’activité, ouvrez [Scores et pas par jour](https://maximemichaud.github.io/oura-dashboard/?lang=fr#daily-csv)
+et cochez **Ajouter les nuits** avant d’ouvrir le ZIP.
 
 Vous utilisez un tableur ? [Trouvez un fichier ou une colonne dans votre ZIP](https://maximemichaud.github.io/oura-dashboard/fr/fichiers-export-oura/).
 Cherchez `VFC`, `pas` ou un en-tête de colonne pour vérifier l’unité et la date retenue.
@@ -298,6 +303,7 @@ téléchargez de nouveau le ZIP pour retrouver ces scores.
 
 ### Quand ai-je obtenu mon meilleur score de sommeil Oura ?
 
+Dans **Outils**, essayez `mon record de préparation` et choisissez **Calendrier des scores et couronnes**.
 Ouvrez **Mes meilleurs scores**. Pour le sommeil, la préparation
 et l’activité, le lecteur retient les jours où ce score est disponible, même
 s’il est inférieur à 85. Si plusieurs dates se partagent la première place,

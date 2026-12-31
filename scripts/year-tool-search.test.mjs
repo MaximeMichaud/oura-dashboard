@@ -264,11 +264,63 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
       }
       for (const q of ["pas par semaine", "mes pas de la semaine dernière", "nombre de pas hebdomadaire",
         "total steps per week", "weekly steps CSV", "step count last week", "how many steps did I take this week?",
-        "combien de pas ai-je faits la semaine dernière ?"]) await query(q, "steps");
+        "combien de pas ai-je faits la semaine dernière ?", "weekly steps all", "weekly steps across several years",
+        "total weekly steps since 2022", "weekly steps csv for the whole history", "pas par semaine toutes les années",
+        "pas hebdomadaires sur tout l’historique", "total de pas par semaine en 2026", "mes pas par semaine de 2024 à 2026"]) {
+        await query(q, "steps");
+        assert.match(await notice.innerText(), /all years in the file|toutes les années du fichier/i);
+      }
       for (const q of ["Pourquoi je ne dors pas cette semaine ?", "Pas de ZIP cette semaine",
-        "steps and sleep per week", "les pas de la veille et la VFC par semaine"]) {
+        "steps and sleep per week", "les pas de la veille et la VFC par semaine", "weekly steps 12345",
+        "weekly steps 2025-03-14", "les pas par semaine sur Strava", "toutes les semaines sans sommeil",
+        "compare my last week with this week"]) {
         await input.fill(q);
         assert.notEqual((await results(page))[0], "steps", q);
+      }
+      for (const question of ["Export my sleep in March", "CSV for one specific month", "Excel pour novembre",
+        "Oura selected month sleep data export", "REM sleep to Google Sheets for March",
+        "csv sommeil 2025-03", "CSV 03/2025", "Download sleep 2024-02",
+        "Exporter mon sommeil de mars", "Télécharger mes nuits de février 2026"]) {
+        await query(question, "sheet");
+        assert.match(await notice.innerText(), /month and year|mois et l’année/i);
+      }
+      for (const question of ["Print a sleep report for March", "PDF for a single month", "Journal du sommeil pour un mois",
+        "PDF du 12/2025", "Sleep log for 2026-11"]) {
+        await query(question, "log");
+        assert.match(await notice.innerText(), /month and year|mois et l’année/i);
+      }
+      for (const question of ["Excel with steps and sleep in December", "Exporter mes pas de mars en CSV",
+        "Exporter mes pas du mois de mars en CSV", "Export steps 2025-12", "Scores 03/2025 CSV"]) {
+        await query(question, "days");
+        assert.match(await notice.innerText(), /Add nights|Ajouter les nuits/);
+      }
+      for (const question of ["CSV de glucose en mars", "GPS export for July", "mon stress en PDF en mars",
+        "February steps by week", "a monthly average of my sleep", "pas de fichier en mars", "steps by month CSV",
+        "export tags to Excel", "naps every month", "CSV sommeil 2025-13", "Excel 00/2025",
+        "Excel 2025-03-01", "CSV 05/03/2026", "CSV 03/2025/12", "PDF de 2025-03.5", "data_2025-03.csv",
+        "2025-03 2025-04 CSV", "mars 2025-03 50 xlsx"]) {
+        await input.fill(question);
+        assert.doesNotMatch(await notice.innerText(), /month and year|mois et l’année/i);
+      }
+      for (const q of ["My all-time high for Readiness", "What is my career high sleep score?",
+        "Highest Oura activity score", "Was my sleep score ever 100?", "My best score in 2025",
+        "Highest score over all years", "Peak sleep score", "All-time highest Readiness",
+        "Quand ai-je obtenu mon meilleur score de sommeil ?", "Mon record de préparation",
+        "Quelle est ma meilleure note de sommeil ?", "Est-ce que j’ai déjà eu 100 au score de sommeil ?"]) {
+        await query(q, "crowns");
+        assert.match(await notice.innerText(), /My highest scores|Mes meilleurs scores/);
+        assert.match(await notice.innerText(), /All years in these files|Toutes les années de ces fichiers/);
+      }
+      for (const q of ["My highest score in my whole history", "Mon meilleur score Oura depuis le début"]) {
+        await input.fill(q);
+        assert.equal((await results(page))[0], "crowns", q);
+      }
+      for (const q of ["World record for the best Oura score", "Highest possible score", "My HRV record",
+        "How can I get a higher score?", "Record my sleep", "My biggest step count", "Record a workout",
+        "Mon record de course", "What is a 100 Sleep Score?", "Quelle dose pour une meilleure note de sommeil ?",
+        "Quel est le meilleur score possible ?", "Une note à mon réveil", "Record de température"]) {
+        await input.fill(q);
+        assert.doesNotMatch(await notice.innerText(), /My highest scores|Mes meilleurs scores/);
       }
       await query("My steps and sleep on one card", "days");
       await query("Une carte avec mon sommeil et mes pas", "days");
@@ -279,7 +331,7 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         assert.match(await notice.innerText(), /activity date|date de l’activité/);
         assert.match(await notice.innerText(), /Add nights|Ajouter les nuits/);
       }
-      for (const question of ["sleep with previous day steps CSV", "Excel sommeil et pas de la veille"]) {
+      for (const question of ["sleep with previous day steps CSV", "Excel sommeil et pas de la veille", "Sommeil et pas de la veille en CSV en mars"]) {
         await query(question, "sheet");
         assert.match(await notice.innerText(), /previous.day steps|pas de la veille/);
       }
@@ -287,6 +339,10 @@ for (const engine of (process.env.YEAR_VIEWER_BROWSERS || "chromium").split(",")
         "How to export tags to CSV", "total steps by month CSV", "My workout heart rate in CSV"]) {
         await input.fill(question);
         assert.doesNotMatch(await notice.innerText(), /activity date|date de l’activité/);
+      }
+      for (const q of ["export GPS for March", "export de mon stress en mars", "importation CSV de glucose en mars"]) {
+        await input.fill(q);
+        assert.deepEqual(await results(page), [], q);
       }
       await query("Share my Oura totals", "days");
       await query("Une image de mes totaux Oura", "days");

@@ -2271,7 +2271,7 @@ function filterTools() {
   const list = el("tools-list");
   el("current-zip").hidden = !toolZip || !!query;
   const metrics = model && [...el("trend-primary").options].map(option => option.value);
-  const { matches, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
+  const { matches, weekly, highs, month, picks, combined, peak, minimum, trained, omit, suggested, homeTool, activity, dated, stageTime, samples, duration, missingHrv, missingBed, range, mean, watchEntry, years } = ToolSearch.search(list, toolGroups, query, OuraArchive.csvName, metrics);
   const totals = list.querySelector("[data-tool=totals]");
   if (totals && totals.hasAttribute("data-picks") !== picks) {
     totals.toggleAttribute("data-picks", picks);
@@ -2308,7 +2308,16 @@ function filterTools() {
           "Suggestion · Ouvrez Marquer des nuits, puis Utiliser mes séances Oura. Choisissez la première nuit de chaque séance.")
     : activity && (!model || homeTool)
     ? activityHint(activity, !!model)
-    : dated === "days"
+    : weekly
+    ? t("Suggestion · Open Weekly steps and daily counts. Weeks cover all years in the file.",
+        "Suggestion · Ouvrez Pas par semaine et détail des 7 jours. Les semaines couvrent toutes les années du fichier.")
+    : highs
+    ? t("Suggestion · Open My highest scores. To include older scores, check All years in these files.",
+        "Suggestion · Ouvrez Mes meilleurs scores. Pour inclure les scores plus anciens, cochez Toutes les années de ces fichiers.")
+    : month === "sheet" || month === "log"
+    ? t("Suggestion · Choose the month and year under Month. Check both dates before saving.",
+        "Suggestion · Choisissez le mois et l’année dans Mois. Vérifiez les deux dates avant d’enregistrer.")
+    : dated === "days" || month === "days"
     ? t("Suggestion · Steps stay on the activity date. For sleep or HRV, select Add nights before opening your Oura ZIP.",
         "Suggestion · Les pas gardent la date de l’activité. Pour le sommeil ou la VFC, cochez Ajouter les nuits avant d’ouvrir votre ZIP Oura.")
     : dated && homeTool

@@ -12,8 +12,8 @@ This turns matching back on for the current measure. Check both years
 and the number of nights under each median. The difference needs five dates in common.
 Use **Change report year** to switch the year you’re comparing. If a file warning appears,
 read it first, then scroll down to the comparison. With fewer than five matching dates
-you’ll still see the years, without a difference. Searching for HRV or bedtime finds the tool.
-Select the measure on the report itself.
+you’ll still see the years, without a difference. Try `compare HRV over two years` in **Tools**,
+then select HRV on the report itself.
 
 Open [**Tools**](https://maximemichaud.github.io/oura-dashboard/#find-tool) and type a question such as `how many steps this year`,
 `my longest night` or `how many naps`. You can also search for `Garmin`, `Apple Excel`, `tags`,
@@ -24,6 +24,11 @@ and clears when you close the menu or leave the page.
 Choose **Privacy** to see what the viewer reads before you pick a file. If your ZIP
 has just arrived, try `I got my ZIP, now what?` and choose **Check an Oura ZIP**.
 Share **Find a tool** to send the empty search box. Your question stays out of the link.
+
+For just one month, try `export my sleep in March`, `sleep CSV 2026-03` or `print a sleep report for March`.
+Choose the year and month under **Month** and check both dates. The search leaves the dates unchanged.
+To include steps on their activity dates, use [Daily scores and steps](https://maximemichaud.github.io/oura-dashboard/#daily-csv)
+and select **Add nights** before opening the ZIP.
 
 Looking at a spreadsheet? [Find a file or column in your ZIP](https://maximemichaud.github.io/oura-dashboard/oura-export-files/).
 Search for `HRV`, `steps` or a column header to see its unit and which date the viewer uses.
@@ -280,6 +285,7 @@ If a file fails its ZIP integrity check, download a fresh archive to recover tho
 
 ### When was my highest Oura Sleep Score?
 
+In **Tools**, try `my highest sleep score` and choose **Score calendar and crowns**.
 Open **My highest scores**. Sleep, Readiness and Activity each use
 their own days with a score, including scores below 85. If you reached the same
 high more than once, pick a date to see your other two scores that day. A dash
