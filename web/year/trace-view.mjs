@@ -311,7 +311,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
         const matches = rows.flatMap((row, i) => row.value === v ? [i] : []);
         const count = matches.length;
         if (count > 1) ties = true;
-        const when = count === 1 ? clock(rows[matches[0]].at) : count + t(" times", " fois");
+        const when = count === 1 ? slotTime(rows[matches[0]].at) : count + t(" times", " fois");
         const button = node("button", name + " · " + value(v) + " · " + when);
         let last = -1;
         button.onclick = () => {
@@ -343,8 +343,8 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
         notes.push(t("Select a tied value again to visit the next time.",
           "En cas d’égalité, choisissez de nouveau la valeur pour voir l’heure suivante."));
       if (series.assumed)
-        notes.push(t("The series has no start time. Its first slot is placed at bedtime.",
-          "L’heure de début de la série manque. Le premier créneau est placé au coucher."));
+        notes.push(t("Times marked ≈ are estimates. The series has no start time, so the first slot is placed at bedtime.",
+          "Les heures marquées ≈ sont estimées. Faute d’heure de début, le premier créneau est placé au coucher."));
       if (key === "pulse") notes.push(t("The lowest point here can differ from Oura’s nightly minimum.",
         "Le point le plus bas peut différer du minimum nocturne d’Oura."));
     }
@@ -371,6 +371,12 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     pick(found >= 0 ? found : old > rows.at(-1).at ? rows.length - 1 : 0, old);
   }
 
+  // Mark only the series that lacks its own timestamp. Bedtime, the stage
+  // boundaries and any other series can still have known times.
+  function slotTime(at) {
+    return (state.series?.assumed ? "≈ " : "") + state.clock(at);
+  }
+
   function pick(index, anchor) {
     state.preview = undefined;
     put("trace-hover", "");
@@ -388,7 +394,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
           "Aucun créneau à " + from + ". Le plus proche est affiché.");
     }
     put("trace-shift", shift);
-    const when = clock(at) + (series ? "" : " – " + clock(end));
+    const when = series ? slotTime(at) : clock(at) + " – " + clock(end);
     const what = series ? value(reading) : labels[stage];
     const phase = !series ? t("Duration ", "Durée ") + duration(end - at) :
       trace.phases ? labels[stage] || t("No stage", "Phase inconnue") : "";
@@ -397,7 +403,8 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     put("trace-phase", phase);
     put("trace-index", index + 1 + " / " + rows.length);
     canvas.setAttribute("aria-valuenow", index + 1);
-    canvas.setAttribute("aria-valuetext", [when, what, phase, shift].filter(Boolean).join(" · "));
+    const spoken = series?.assumed ? t("Estimated time ", "Heure estimée ") + clock(at) : when;
+    canvas.setAttribute("aria-valuetext", [spoken, what, phase, shift].filter(Boolean).join(" · "));
     const buttons = [el("trace-prev"), el("trace-next")];
     buttons[0].disabled = index === 0;
     buttons[1].disabled = index === rows.length - 1;
@@ -456,7 +463,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
       if (code && row.stage !== code) continue;
       const tr = items.insertRow();
       tr.dataset.row = i;
-      const button = node("button", clock(row.at));
+      const button = node("button", slotTime(row.at));
       button.onclick = () => {
         pick(i);
         focusSelection();
@@ -611,7 +618,7 @@ export const NightTraceView = ({ el, node, put, t, downloadTrace, readings, neig
     state.preview = row;
     const text = !row ? t("No data here", "Aucun relevé ici")
       : stages ? clock(row.at) + " – " + clock(row.end) + " · " + labels[row.stage]
-      : clock(row.at) + " · " + value(row.value);
+      : slotTime(row.at) + " · " + value(row.value);
     put("trace-hover", t("Preview · ", "Survol · ") + text);
     draw();
   }

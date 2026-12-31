@@ -1795,7 +1795,8 @@ The HRV reading at 02:25 is 52 ms. Select a reading or **Show this stage** to mo
   It follows the interval and start time in the file, including any offset from bedtime.
   A timestamp must include a UTC offset or `Z`. A reading exactly at wake-up is outside
   the window. A missing start time and an unreadable one are different. The chart assumes
-  bedtime only when no start time is supplied.
+  bedtime only when no start time is supplied. In that case, **≈** marks estimated times
+  on the chart and in the readings table. The CSV flags the same series with `assumed_start=1`.
 * For example, a reading every five minutes for eight hours gives 96 slots. If the series
   stops 90 minutes early, you see 78 of 96, just as if the last 18 slots were blank.
   Check the counts at the start, between readings and at the end. Even 96 of 96 describes

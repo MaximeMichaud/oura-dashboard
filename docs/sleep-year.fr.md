@@ -1937,7 +1937,8 @@ Dans cet exemple, tapez `2 h 25`, `0225` ou `02:25`, puis choisissez **Chercher*
   l’heure de début et de l’intervalle de la série. Un horodatage doit préciser le décalage
   par rapport à UTC ou porter la mention `Z`. Un relevé à l’heure exacte du lever est exclu.
   Si l’heure de début est illisible, le lecteur écarte la série. Il ne suppose un début
-  au coucher que si cette heure est absente.
+  au coucher que si cette heure est absente. Dans ce cas, le signe **≈** indique les heures
+  estimées sur le graphique et dans le tableau des relevés. Le CSV indique alors `assumed_start=1`.
 * Par exemple, un relevé toutes les cinq minutes pendant huit heures donne 96 créneaux.
   Si la série s’arrête 90 minutes trop tôt, vous voyez 78 relevés sur 96, comme si les
   18 derniers créneaux étaient vides. Les manques au début, entre les relevés et à la fin
